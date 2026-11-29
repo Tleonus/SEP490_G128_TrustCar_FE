@@ -18,6 +18,8 @@ export const ADMIN_PATHS = {
   userManagement: '/admin/nguoi-dung',
   // KAN-96: dịch vụ showroom (CRUD + xem lịch)
   services: '/admin/dich-vu',
+  // Quản lý Blog / Tin tức & đồng bộ API xe cũ
+  blog: '/admin/tin-tuc',
   // Lãi suất các ngân hàng cho trang tính trả góp (chỉ ADMIN)
   loanSettings: '/admin/lai-suat-tra-gop',
 }

@@ -15,6 +15,7 @@ const NAV_ITEMS = [
   { to: '/xe', label: 'Danh sách xe' },
   { to: '/dich-vu', label: 'Dịch vụ' },
   { to: '/installment', label: 'Tính trả góp' },
+  { to: '/tin-tuc', label: 'Tin tức' },
   { to: '/lien-he', label: 'Liên hệ' },
 ]
 
