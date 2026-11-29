@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import styles from '../styles/VehicleIntake.module.css';
 import VehicleIntakeField from './VehicleIntakeField.jsx';
+import VehicleImageUploadSection from './VehicleImageUploadSection.jsx';
 import { BODY_TYPE_OPTIONS } from '../constants/vehicleIntakeConstants.js';
 import Icon from './VehicleIntakeIcon.jsx';
 
@@ -22,6 +23,8 @@ export default function VehicleDetailsForm({
   attachments = [],
   onAddFiles,
   onRemoveFile,
+  images = [],
+  onImagesChange,
 }) {
   const fileInputRef = useRef(null);
 
@@ -53,6 +56,7 @@ export default function VehicleDetailsForm({
                   </div></div>
                   <div className={[styles["subsection"], styles["pricing-section"]].join(' ')}><div className={styles["subsection-title"]}><span className={styles["subsection-number"]}>C</span><div><strong>Giá cả & phân loại</strong><span>Xác định chính sách sở hữu và biên độ giá bán</span></div></div><div className={styles["ownership-toggle"]}><span className={styles["field-label"]}>Loại hình sở hữu <span className={styles["required"]}>*</span></span><div className={styles["segmented"]}><button type="button" className={car.ownership === 'company' ? styles.selected : ''} aria-pressed={car.ownership === 'company'} onClick={() => onOwnershipChange('company')}>Xe công ty sở hữu</button><button type="button" className={car.ownership === 'consignment' ? styles.selected : ''} aria-pressed={car.ownership === 'consignment'} onClick={() => onOwnershipChange('consignment')}>Xe ký gửi</button></div></div><div className={[styles["field-grid"], styles["two-col"]].join(' ')}><VehicleIntakeField label="Giá niêm yết ban đầu" name="listedPrice" value={car.listedPrice} onChange={onChange} error={errors.listedPrice} required type="number" placeholder="850,000,000" suffix="VNĐ" /><VehicleIntakeField label="Giá sàn bán tối thiểu" name="floorPrice" value={car.floorPrice} onChange={onChange} error={errors.floorPrice} required type="number" placeholder="810,000,000" suffix="VNĐ" /><VehicleIntakeField label="Giá xe mới lăn bánh (gạch ngang tham khảo)" name="marketPrice" value={car.marketPrice ?? ''} onChange={onChange} error={errors.marketPrice} type="number" placeholder="1,150,000,000" suffix="VNĐ" /></div><div className={styles["price-hint"]}><Icon name="info" size={15} /><span>Giá sàn dùng để cảnh báo khi giao dịch. Giá xe mới lăn bánh lưu vào Database (`marketPrice`) để hiển thị giá gạch ngang & độ chênh lệch tiết kiệm trên trang chi tiết xe.</span></div></div>
                 </section>
+                <VehicleImageUploadSection images={images} onImagesChange={onImagesChange} />
                 <section className={[styles["panel"], styles["upload-panel"]].join(' ')}>
                   <div className={styles["upload-copy"]}>
                     <div className={styles["upload-icon"]}><Icon name="upload" size={21} /></div>

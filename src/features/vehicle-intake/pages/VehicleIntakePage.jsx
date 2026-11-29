@@ -13,6 +13,7 @@ export default function VehicleIntakePage({ onSave = saveVehicleIntake }) {
   const [checks, setChecks] = useState(() => ({ ...initialInspectionChecks }));
   const [notes, setNotes] = useState('');
   const [attachments, setAttachments] = useState([]);
+  const [images, setImages] = useState([]);
   const [errors, setErrors] = useState({});
   const [notice, setNotice] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -47,6 +48,11 @@ export default function VehicleIntakePage({ onSave = saveVehicleIntake }) {
 
   const handleRemoveAttachment = (index) => {
     setAttachments((current) => current.filter((_, i) => i !== index));
+    setNotice(null);
+  };
+
+  const handleImagesChange = (nextImages) => {
+    setImages(nextImages);
     setNotice(null);
   };
 
@@ -101,6 +107,8 @@ export default function VehicleIntakePage({ onSave = saveVehicleIntake }) {
               attachments={attachments}
               onAddFiles={handleAddAttachments}
               onRemoveFile={handleRemoveAttachment}
+              images={images}
+              onImagesChange={handleImagesChange}
             />
             <div className={styles["right-column"]}>
               <TrustCarInspectionChecklist
