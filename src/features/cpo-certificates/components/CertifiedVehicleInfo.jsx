@@ -13,17 +13,17 @@ import { REPORT_LEVEL } from '../constants/cpoCertificateConstants'
 export default function CertifiedVehicleInfo({ report, vehicleCode, showLevel = true }) {
   const { vehicle } = report
   const items = [
-    { key: 'car', label: 'Xe', children: getCarTitle(vehicle) || '—' },
-    { key: 'code', label: 'Mã xe', children: vehicleCode || '—' },
-    { key: 'year', label: 'Năm sản xuất', children: vehicle?.year ?? '—' },
-    { key: 'color', label: 'Màu', children: vehicle?.color || '—' },
-    { key: 'mileage', label: 'Số km xác nhận', children: formatMileage(vehicle?.mileage) },
-    { key: 'issued', label: 'Ngày cấp', children: formatDate(report.issuedAt) },
-    { key: 'inspector', label: 'Kiểm định viên', children: report.inspector || '—' },
+    (vehicle?.make || vehicle?.model) && { key: 'car', label: 'Xe', children: getCarTitle(vehicle) },
+    vehicleCode && { key: 'code', label: 'Mã xe', children: vehicleCode },
+    vehicle?.year && { key: 'year', label: 'Năm sản xuất', children: vehicle.year },
+    vehicle?.color && { key: 'color', label: 'Màu', children: vehicle.color },
+    Number.isFinite(vehicle?.mileage) && { key: 'mileage', label: 'Số km xác nhận', children: formatMileage(vehicle.mileage) },
+    showLevel && report.issuedAt && { key: 'issued', label: 'Ngày cấp', children: formatDate(report.issuedAt) },
+    report.inspector && { key: 'inspector', label: 'Kiểm định viên', children: report.inspector },
     showLevel && {
       key: 'level',
       label: 'Loại báo cáo',
-      children: report.level === REPORT_LEVEL.FULL ? 'Đầy đủ (checklist số)' : 'Tối thiểu (duyệt theo quy trình cũ)',
+      children: report.level === REPORT_LEVEL.FULL ? 'Kiểm định tại showroom' : 'Kiểm định theo quy trình cũ',
     },
   ].filter(Boolean)
   return <Descriptions bordered size="small" column={{ xs: 1, sm: 2 }} items={items} />

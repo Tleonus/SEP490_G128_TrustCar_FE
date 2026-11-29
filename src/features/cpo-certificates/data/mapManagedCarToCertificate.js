@@ -39,7 +39,7 @@ export function toCertificateListItem(car) {
       make: car.make ?? null,
       model: car.model ?? null,
       variant: car.variant ?? null,
-      color: car.specifications?.color ?? null,
+      color: car.color ?? car.specifications?.color ?? null,
       year: car.year ?? null,
       mileage: null,
     },

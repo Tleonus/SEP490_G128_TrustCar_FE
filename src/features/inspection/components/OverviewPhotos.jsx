@@ -34,7 +34,7 @@ export default function OverviewPhotos({ value = {}, onChange, uploadEvidence, d
           type="warning"
           showIcon
           className={styles.inlineAlert}
-          message={`Còn thiếu ${OVERVIEW_POSITIONS.length - filled} ảnh tổng thể, chưa thể gửi biên bản.`}
+          title={`Còn thiếu ${OVERVIEW_POSITIONS.length - filled} ảnh tổng thể.`}
         />
       )}
 

@@ -106,7 +106,9 @@ export default function MinorDefectEditor({ groupDef, defects = [], onChange, up
             <span className={styles.fieldLabel}>Ảnh lỗi (bắt buộc)</span>
             <PhotoUploader
               photos={defect.photos || []}
-              onAdd={(url) => updateAt(index, { photos: [...(defect.photos || []), url] })}
+              onAdd={(url) => onChange((current) => current.map((entry, i) => i === index
+                ? { ...entry, photos: [...(entry.photos || []), url].slice(0, L.MINOR_DEFECT_PHOTOS_MAX) }
+                : entry))}
               onRemove={(photoIndex) => updateAt(index, {
                 photos: (defect.photos || []).filter((_, i) => i !== photoIndex),
               })}

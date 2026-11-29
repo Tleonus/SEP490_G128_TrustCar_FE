@@ -17,11 +17,21 @@ const MESSAGE_BY_CODE = {
   [INSPECTION_ERROR_CODE.MILEAGE_DECREASE]: 'Số km thực tế không được nhỏ hơn số km đang lưu trên hệ thống.',
   [INSPECTION_ERROR_CODE.VALIDATION_ERROR]: 'Dữ liệu gửi lên không hợp lệ.',
   [INSPECTION_ERROR_CODE.UPLOAD_NOT_CONFIGURED]: 'Hệ thống chưa cấu hình lưu trữ ảnh (Cloudinary). Báo quản trị viên.',
+  INSPECTION_PENDING_APPROVAL: 'Xe này đã có biên bản chờ duyệt.',
+  INSPECTION_NOT_PENDING_APPROVAL: 'Biên bản đã được xử lý. Hãy tải lại để xem trạng thái hiện tại.',
+  INSPECTION_SELF_APPROVAL: 'Người nộp biên bản cần chuyển cho một quản trị viên khác duyệt.',
+  INSPECTION_TEMPLATE_NOT_AVAILABLE: 'Chưa có mẫu kiểm định cho loại nhiên liệu của xe này.',
+  INSPECTION_FORM_TYPE_MISMATCH: 'Loại nhiên liệu của xe đã thay đổi. Hãy kiểm tra lại hồ sơ với quản trị viên.',
+  CPO_CERTIFICATE_NOT_FOUND: 'Chưa có chứng nhận hiện hành để hiển thị.',
+  INSPECTION_CRITERIA_REQUIRED: 'Mẫu hiện hành yêu cầu chấm trên phiếu kiểm định.',
+  TEMPLATE_PROPOSAL_NOT_FOUND: 'Không tìm thấy bản soạn mẫu kiểm định.',
+  TEMPLATE_PROPOSAL_STATE_CONFLICT: 'Bản soạn vừa đổi trạng thái. Hãy tải lại để xem phiên bản hiện tại.',
+  FORM_REVISION_CONFLICT: 'Mẫu kiểm định đã có phiên bản mới. Hãy tải lại mẫu trước khi tiếp tục.',
 }
 
 /** Lấy mã lỗi Backend nếu có. */
 export function errorCodeOf(error) {
-  return error?.response?.data?.code || error?.code || null
+  return error?.response?.data?.error_code || error?.response?.data?.code || error?.code || null
 }
 
 /** Danh sách lỗi chi tiết [{ field, message|code }] Backend gửi kèm (422/400). */

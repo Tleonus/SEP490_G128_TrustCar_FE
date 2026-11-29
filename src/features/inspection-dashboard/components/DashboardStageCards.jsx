@@ -13,12 +13,12 @@ function CardBody({ stage, count }) {
 }
 
 // Mỗi thẻ là số liệu của một giai đoạn và dẫn sang màn xử lý giai đoạn đó.
-export default function DashboardStageCards({ counts, roleName }) {
+export default function DashboardStageCards({ counts }) {
   return (
     <div className={styles.stageRow}>
       {DASHBOARD_STAGES.map((stage) => {
         const className = `${styles.stageCard} ${styles[`stage${stage.color}`] ?? ''}`
-        const link = getStageLink(stage.status, roleName)
+        const link = getStageLink(stage.status)
         const count = counts[stage.status]
         return link ? (
           <Link key={stage.status} to={link} className={`${className} ${styles.stageLink}`} aria-label={`${stage.label}: ${count ?? 'chưa rõ'} xe. Mở danh sách`}>

@@ -93,7 +93,6 @@ function StockTile({ label, value, icon, tone, to, loading }) {
 
 export default function AdminDashboardPage() {
   const { cars, leads, leadsAvailable, partial, carTotal, loading, error, reload } = useDashboardData()
-  // /admin/approval chỉ ADMIN vào được; SALES_STAFF xem thẻ chờ duyệt nhưng không có link.
   const isAdmin = useAuthStore((state) => state.user?.roleName === 'ADMIN')
 
   // KAN-100 — chỉ ADMIN mới được xem phân tích chi tiết; SALES_STAFF hiển thị
@@ -242,16 +241,13 @@ export default function AdminDashboardPage() {
               loading={loading}
             />
             <KpiCard
-              title="Yêu cầu chờ duyệt"
+              title="Xe cần xử lý CPO"
               value={kpis.pendingApprovals}
               suffix="xe"
               formatter={countFormatter}
-              description={`${countFormatter(kpis.inspectionQueue)} chờ duyệt thẩm định · ${countFormatter(kpis.saleQueue)} chờ duyệt mở bán`}
+              description={`${countFormatter(kpis.inspectionQueue)} đang kiểm định · ${countFormatter(kpis.saleQueue)} đã cấp CPO, chưa mở bán`}
               icon={<WarningOutlined />}
               tone="kpiPending"
-              to={isAdmin ? ADMIN_PATHS.approval : undefined}
-              linkLabel={isAdmin ? 'Đi tới trang duyệt' : undefined}
-              hint={isAdmin ? undefined : 'Chỉ Quản trị viên mới mở được trang duyệt.'}
               loading={loading}
             />
           </section>

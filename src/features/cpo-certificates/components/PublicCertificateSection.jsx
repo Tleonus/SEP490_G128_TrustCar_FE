@@ -23,7 +23,7 @@ function CertifiedBadge() {
  * @param {{ carKey: string|null, vehicleCode: string|null, cpoCertificateId: string|null }} props
  */
 export default function PublicCertificateSection({ carKey, vehicleCode, cpoCertificateId }) {
-  const { report, loading, failed, reload } = usePublicCertificate(cpoCertificateId ? carKey : null)
+  const { report, loading, failed, reload } = usePublicCertificate(cpoCertificateId ? carKey : null, cpoCertificateId)
   const [open, setOpen] = useState(false)
 
   if (!cpoCertificateId) return null
@@ -49,15 +49,14 @@ export default function PublicCertificateSection({ carKey, vehicleCode, cpoCerti
     )
   }
 
-  const passedCount = report.groups.filter((group) => group.passed).length
+  const groups = report.groups ?? []
+  const passedCount = groups.filter((group) => group.passed).length
 
   return (
     <section className={styles.card} aria-labelledby="cpo-certificate-heading">
       <div className={styles.cardHead}>
         <CertifiedBadge />
-        <span className={styles.passCount}>
-          Đạt {passedCount}/{report.groups.length} nhóm tiêu chí
-        </span>
+        {passedCount > 0 && <span className={styles.passCount}>{passedCount} tiêu chí đã đạt</span>}
       </div>
       <h2 id="cpo-certificate-heading" className={styles.cardTitle}>
         Xe đạt chứng nhận TrustCar CPO
@@ -76,14 +75,14 @@ export default function PublicCertificateSection({ carKey, vehicleCode, cpoCerti
           <dd>{formatMileage(report.vehicle?.mileage)}</dd>
         </div>
       </dl>
-      <ul className={styles.checks}>
-        {report.groups.map((group) => (
+      {groups.length > 0 && <ul className={styles.checks}>
+        {groups.map((group) => (
           <li key={group.key}>
             <CheckCircleFilled className={group.passed ? styles.pass : styles.fail} aria-hidden="true" />
             {group.label}
           </li>
         ))}
-      </ul>
+      </ul>}
       <Button type="primary" size="large" block onClick={() => setOpen(true)} className={styles.touch}>
         Xem chứng nhận
       </Button>
@@ -100,7 +99,7 @@ export default function PublicCertificateSection({ carKey, vehicleCode, cpoCerti
           Tải báo cáo lịch sử xe (PDF)
         </Button>
       )}
-      <PublicCertificateModal open={open} onClose={() => setOpen(false)} report={report} vehicleCode={vehicleCode} />
+      <PublicCertificateModal open={open} onClose={() => setOpen(false)} report={report} carKey={carKey} vehicleCode={vehicleCode} />
     </section>
   )
 }
