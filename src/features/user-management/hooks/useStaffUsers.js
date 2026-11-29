@@ -15,33 +15,34 @@ import { buildRoleIdsPayload, validateRoleSelection } from '../utils/roleSelecti
  * trình bày. BE vẫn là nơi kiểm quyền cuối cùng.
  */
 export function useStaffUsers() {
-  const [items, setItems] = useState([])
-  const [meta, setMeta] = useState(null)
-  const [roles, setRoles] = useState([])
-  const [status, setStatus] = useState('idle')   // idle | loading | ready | error
-  const [error, setError] = useState(null)
+  const [response, setResponse] = useState({ items: [], meta: null, roles: [], error: null })
   const [page, setPage] = useState(1)
+  const [reloadKey, setReloadKey] = useState(0)
   const [savingId, setSavingId] = useState(null)
 
-  const load = useCallback(async (targetPage = page) => {
-    setStatus('loading')
-    setError(null)
-    try {
-      const [list, roleList] = await Promise.all([
-        fetchStaffUsers({ page: targetPage, limit: 20 }),
-        fetchAssignableRoles(),
-      ])
-      setItems(list.items)
-      setMeta(list.meta)
-      setRoles(roleList)
-      setStatus('ready')
-    } catch (err) {
-      setError(err?.response?.data?.message || 'Không tải được danh sách nhân sự.')
-      setStatus('error')
-    }
-  }, [page])
+  useEffect(() => {
+    const controller = new AbortController()
+    const request = { page, reloadKey }
+    Promise.all([
+      fetchStaffUsers({ page, limit: 20 }, controller.signal),
+      fetchAssignableRoles(controller.signal),
+    ])
+      .then(([list, roles]) => {
+        if (!controller.signal.aborted) setResponse({ ...request, ...list, roles, error: null })
+      })
+      .catch((error) => {
+        if (controller.signal.aborted) return
+        const text = error?.response?.data?.message || 'Không tải được danh sách nhân sự.'
+        setResponse((previous) => ({ ...previous, ...request, error: text }))
+      })
+    return () => controller.abort()
+  }, [page, reloadKey])
 
-  useEffect(() => { load(page) }, [load, page])
+  const { items, meta, roles } = response
+  const current = response.page === page && response.reloadKey === reloadKey
+  const error = current ? response.error : null
+  const status = current ? (error ? 'error' : 'ready') : 'loading'
+  const load = useCallback(() => setReloadKey((key) => key + 1), [])
 
   /**
    * Lưu tập role mới cho một nhân sự. Trả về true khi BE chấp nhận.
@@ -58,11 +59,14 @@ export function useStaffUsers() {
     setSavingId(user._id)
     try {
       const updated = await updateUserRoles(user._id, roleIds)
-      setItems((prev) => prev.map((u) => (
-        u._id === user._id
-          ? { ...u, roleNames: updated.roleNames, roleName: updated.roleName, roles: updated.roles }
-          : u
-      )))
+      setResponse((previous) => ({
+        ...previous,
+        items: previous.items.map((entry) => (
+          entry._id === user._id
+            ? { ...entry, roleNames: updated.roleNames, roleName: updated.roleName, roles: updated.roles }
+            : entry
+        )),
+      }))
       message.success('Đã cập nhật vai trò. Người dùng sẽ phải đăng nhập lại.')
       return true
     } catch (err) {
@@ -93,7 +97,7 @@ export function useStaffUsers() {
       } else {
         return false
       }
-      await load(page)
+      load()
       return true
     } catch (err) {
       message.error(err?.response?.data?.message || 'Thao tác thất bại.')
@@ -101,7 +105,7 @@ export function useStaffUsers() {
     } finally {
       setSavingId(null)
     }
-  }, [load, page])
+  }, [load])
 
   return { items, meta, roles, status, error, page, setPage, load, saveRoles, savingId, runAction }
 }

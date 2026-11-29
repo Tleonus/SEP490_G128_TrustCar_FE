@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Button, Result, Spin, Typography } from 'antd'
 import { CheckCircleFilled, InfoCircleFilled, WarningFilled } from '@ant-design/icons'
-import { fetchDeposit } from '../api/depositApi'
 import {
   VNPAY_MESSAGE_BY_CODE,
   VNPAY_RESPONSE_CODE,

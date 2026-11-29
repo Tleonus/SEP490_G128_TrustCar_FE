@@ -1,13 +1,19 @@
 import { useMemo, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { App, Button, Dropdown, Input, Select, Pagination, Tag, Tooltip } from 'antd'
+import { DeleteOutlined, EditOutlined, EllipsisOutlined, FacebookFilled, HistoryOutlined, SearchOutlined, ShoppingCartOutlined } from '@ant-design/icons'
 import { Link, useSearchParams } from 'react-router-dom'
 import { App, Button, Input, Select, Pagination, Tag, Tooltip } from 'antd'
 import { FacebookFilled, HistoryOutlined, PictureOutlined, SearchOutlined, ShoppingCartOutlined } from '@ant-design/icons'
+import { useInspectionAccess } from '../../features/inspection/hooks/useInspectionAccess'
+import { getInspectionDetailLink } from '../../features/inspection-dashboard/constants/inspectionDashboardConstants'
 import { useAdminCars } from '../../hooks/useAdminCars'
 import { useDebounce } from '../../hooks/useDebounce'
 import { useBrands } from '../../hooks/useCatalog'
 import { LoadingState, ErrorState, EmptyState } from '../../components/common/StateBlock'
 import { formatPrice, formatMileage, formatDate } from '../../utils/format'
 import { getCarTitle, getCoverImage, computeAging } from '../../utils/car'
+import api from '../../services/api'
 import {
   CAR_STATUS_LABEL,
   CAR_STATUS_COLOR,
@@ -35,13 +41,17 @@ function primaryImageUrl(car) {
 }
 
 export default function AdminCarsPage() {
+  const navigate = useNavigate()
+  const { notification, modal } = App.useApp()
   const { notification } = App.useApp()
+  const inspectionAccess = useInspectionAccess()
   const [searchParams, setSearchParams] = useSearchParams()
   const [checkoutCar, setCheckoutCar] = useState(null)
   // Xe đang mở modal nhập ảnh / tạo bài đăng Facebook / xem lịch sử giá.
   const [imageCar, setImageCar] = useState(null)
   const [postCar, setPostCar] = useState(null)
   const [historyCar, setHistoryCar] = useState(null)
+  const [deletingId, setDeletingId] = useState(null)
   const keyword = searchParams.get('search') || ''
   const debouncedKeyword = useDebounce(keyword, 400)
   const brands = useBrands()
@@ -76,6 +86,32 @@ export default function AdminCarsPage() {
       placement: 'topRight',
     })
     reload()
+  }
+
+  async function handleDeleteCar(car) {
+    if (deletingId) return
+    setDeletingId(car._id)
+    try {
+      await api.delete(`/manage/cars/${encodeURIComponent(car._id)}`)
+      notification.success({
+        message: 'Đã xóa xe',
+        description: `Xe ${car.vehicleCode || getCarTitle(car)} đã bị xóa khỏi kho.`,
+        placement: 'topRight',
+      })
+      reload()
+    } catch (err) {
+      notification.error({
+        message: 'Không xóa được xe',
+        description: err?.response?.data?.message || 'Vui lòng thử lại sau.',
+        placement: 'topRight',
+      })
+    } finally {
+      setDeletingId(null)
+    }
+  }
+
+  function handleEditCar(car) {
+    navigate(ADMIN_PATHS.editCar(car._id))
   }
 
   function updateParams(changes) {
@@ -188,7 +224,9 @@ export default function AdminCarsPage() {
                     </td>
                     <td className={styles.carCol}>
                       <Tooltip title={`VIN: ${car.vin || '—'} · Biển số: ${car.licensePlate || '—'}`}>
-                        <span className={styles.carName}>{getCarTitle(car)}</span>
+                        {inspectionAccess?.read && car._id ? (
+                          <Link className={styles.carName} to={getInspectionDetailLink(car._id)}>{getCarTitle(car)}</Link>
+                        ) : <span className={styles.carName}>{getCarTitle(car)}</span>}
                       </Tooltip>
                       <span className={styles.carCode}>{car.vehicleCode}</span>
                     </td>
@@ -209,46 +247,63 @@ export default function AdminCarsPage() {
                       </div>
                     </td>
                     <td className={styles.actionCol}>
-                      <div className={styles.actionGroup}>
-                        {/* Thay màn "Ảnh chia sẻ mạng xã hội" cũ (cần endpoint Backend chưa có):
-                            ảnh chính trong gallery do Backend dùng làm ảnh chia sẻ. */}
+                      <Dropdown
+                        menu={{
+                          items: [
+                            {
+                              key: 'post',
+                              label: 'Đăng bài',
+                              onClick: () => setPostCar(car),
+                            },
+                            {
+                              key: 'edit',
+                              label: 'Sửa',
+                              children: [
+                                {
+                                  key: 'edit-info',
+                                  label: 'Sửa thông tin',
+                                  onClick: () => handleEditCar(car),
+                                },
+                                {
+                                  key: 'delete',
+                                  label: 'Xóa xe',
+                                  danger: true,
+                                  onClick: () => {
+                                    modal.confirm({
+                                      title: 'Xóa xe này?',
+                                      content: `Xe ${car.vehicleCode || getCarTitle(car)} sẽ bị xóa vĩnh viễn khỏi kho.`,
+                                      okText: 'Xóa',
+                                      okType: 'danger',
+                                      cancelText: 'Hủy',
+                                      onOk: () => handleDeleteCar(car),
+                                    })
+                                  },
+                                },
+                              ],
+                            },
+                            {
+                              key: 'history',
+                              label: 'Lịch sử giá',
+                              onClick: () => setHistoryCar(car),
+                            },
+                            ...(isSellableStatus(car.status) ? [{
+                              type: 'divider',
+                            }, {
+                              key: 'checkout',
+                              label: 'Chốt đơn',
+                              onClick: () => setCheckoutCar(toCarVM(car)),
+                            }] : []),
+                          ],
+                        }}
+                        trigger={['click']}
+                      >
                         <Button
                           size="small"
-                          icon={<PictureOutlined />}
-                          onClick={() => setImageCar(car)}
-                          aria-label={`Nhập ảnh cho xe ${car.vehicleCode || getCarTitle(car)}`}
+                          aria-label={`Thao tác cho xe ${car.vehicleCode || getCarTitle(car)}`}
                         >
-                          Nhập ảnh xe
+                          Chi tiết
                         </Button>
-                        <Button
-                          size="small"
-                          icon={<HistoryOutlined />}
-                          onClick={() => setHistoryCar(car)}
-                          aria-label={`Xem lịch sử giá xe ${car.vehicleCode || getCarTitle(car)}`}
-                        >
-                          Lịch sử giá
-                        </Button>
-                        <Button
-                          size="small"
-                          icon={<FacebookFilled />}
-                          onClick={() => setPostCar(car)}
-                          aria-label={`Tạo bài đăng Facebook cho xe ${car.vehicleCode || getCarTitle(car)}`}
-                        >
-                          Tạo bài đăng
-                        </Button>
-                        {isSellableStatus(car.status) && (
-                          <Button
-                            size="small"
-                            type="primary"
-                            ghost
-                            icon={<ShoppingCartOutlined />}
-                            onClick={() => setCheckoutCar(toCarVM(car))}
-                            aria-label={`Chốt đơn xe ${car.vehicleCode || getCarTitle(car)}`}
-                          >
-                            Chốt đơn
-                          </Button>
-                        )}
-                      </div>
+                      </Dropdown>
                     </td>
                   </tr>
                   )

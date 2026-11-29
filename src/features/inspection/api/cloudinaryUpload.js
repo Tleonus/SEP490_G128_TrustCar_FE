@@ -71,7 +71,7 @@ export async function uploadEvidencePhoto(file, signature, { onProgress, signal 
     },
   })
 
-  const url = data?.secure_url || data?.url
+  const url = data?.secure_url
   if (!url) throw new Error('Cloudinary không trả về URL ảnh.')
   return { url: String(url), publicId: data?.public_id || null, folder: signature.folder }
 }

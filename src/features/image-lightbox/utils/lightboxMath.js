@@ -64,8 +64,8 @@ export function clampOffset(offset, scale, fitSize, container) {
   const maxX = Math.max(0, (fitSize.w * scale - container.w) / 2)
   const maxY = Math.max(0, (fitSize.h * scale - container.h) / 2)
   return {
-    x: Math.min(maxX, Math.max(-maxX, offset.x)),
-    y: Math.min(maxY, Math.max(-maxY, offset.y)),
+    x: maxX === 0 ? 0 : Math.min(maxX, Math.max(-maxX, offset.x)),
+    y: maxY === 0 ? 0 : Math.min(maxY, Math.max(-maxY, offset.y)),
   }
 }
 

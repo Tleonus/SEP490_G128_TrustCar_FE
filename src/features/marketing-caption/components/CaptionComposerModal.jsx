@@ -11,9 +11,10 @@
  */
 
 import { useEffect, useRef, useState } from 'react'
-import { App, Alert, Button, Modal, Radio, Segmented } from 'antd'
+import { App, Alert, Button, Input, Modal, Radio, Segmented } from 'antd'
 import {
   CheckCircleOutlined,
+  EditOutlined,
   FacebookFilled,
   ReloadOutlined,
   SendOutlined,
@@ -56,6 +57,9 @@ export default function CaptionComposerModal({ open, car, onClose, imageUrl: pre
     loading, error, generate,
   } = useCaptionSuggestions(car?._id)
   const [chosenIndex, setChosenIndex] = useState(0)
+  // Ô sửa caption thủ công
+  const [editing, setEditing] = useState(false)
+  const [editedCaption, setEditedCaption] = useState('')
   // KAN-91: trạng thái đăng thật lên Facebook Page.
   const [publishing, setPublishing] = useState(false)
   const [published, setPublished] = useState(null) // { postId, permalinkUrl, key }
@@ -65,18 +69,35 @@ export default function CaptionComposerModal({ open, car, onClose, imageUrl: pre
   const selectedIndex = options.length ? Math.min(chosenIndex, options.length - 1) : 0
   const selectedCaption = options[selectedIndex] ?? null
 
+  // Caption cuối cùng để hiển thị: nếu đang sửa thì dùng editedCaption, không thì dùng selectedCaption
+  const finalCaption = editing ? editedCaption : selectedCaption
+
   const imageUrl = previewImageUrl(car, imageSuggestion, preferredImageUrl)
   const tags = normalizeHashtags(hashtags)
 
   // Cùng một phương án thì không đăng lặp lại (mỗi lần đăng là một bài thật trên Page).
-  const publishKey = selectedCaption ? `${selectedIndex}|${selectedCaption}` : null
+  const publishKey = finalCaption ? `${selectedIndex}|${finalCaption}` : null
   const alreadyPublished = Boolean(published && published.key === publishKey)
 
   /** Đổi phương án: xoá kết quả/lỗi của lần đăng trước để không gây hiểu nhầm. */
   function selectOption(index) {
     setChosenIndex(index)
+    setEditing(false)
+    setEditedCaption('')
     setPublishError(null)
     if (published && published.key !== `${index}|${options[index]}`) setPublished(null)
+  }
+
+  /** Bật chế độ sửa caption */
+  function startEditing() {
+    setEditing(true)
+    setEditedCaption(selectedCaption || '')
+  }
+
+  /** Hủy sửa, quay về caption gốc */
+  function cancelEditing() {
+    setEditing(false)
+    setEditedCaption('')
   }
 
   // Tự soạn caption ngay khi mở modal để không phải bấm thêm một bước.
@@ -95,6 +116,8 @@ export default function CaptionComposerModal({ open, car, onClose, imageUrl: pre
 
   async function handleGenerate() {
     setChosenIndex(0)
+    setEditing(false)
+    setEditedCaption('')
     setPublished(null)
     setPublishError(null)
     const result = await generate()
@@ -106,12 +129,12 @@ export default function CaptionComposerModal({ open, car, onClose, imageUrl: pre
    * postId/permalink của Graph API; mọi lỗi (thiếu cấu hình, token hết hạn…) hiện nguyên nhân.
    */
   async function handlePublish() {
-    if (!selectedCaption || publishing || alreadyPublished) return
+    if (!finalCaption || publishing || alreadyPublished) return
     const key = publishKey
     setPublishing(true)
     setPublishError(null)
     try {
-      const result = await publishCaptionToFacebook(car?._id, captionToClipboard(selectedCaption, tags))
+      const result = await publishCaptionToFacebook(car?._id, captionToClipboard(finalCaption, tags))
       setPublished({ ...result, key })
       message.success('Đã đăng bài lên Facebook Page')
     } catch (err) {
@@ -200,6 +223,42 @@ export default function CaptionComposerModal({ open, car, onClose, imageUrl: pre
                   />
                 ))}
               </div>
+
+              {selectedCaption && (
+                <div className={styles.editSection}>
+                  {!editing ? (
+                    <Button
+                      icon={<EditOutlined />}
+                      onClick={startEditing}
+                      className={styles.editBtn}
+                    >
+                      Sửa caption
+                    </Button>
+                  ) : (
+                    <>
+                      <Input.TextArea
+                        value={editedCaption}
+                        onChange={(e) => setEditedCaption(e.target.value)}
+                        placeholder="Nhập caption của bạn..."
+                        autoSize={{ minRows: 4, maxRows: 8 }}
+                        className={styles.editTextarea}
+                      />
+                      <div className={styles.editActions}>
+                        <Button size="small" onClick={cancelEditing}>
+                          Hủy
+                        </Button>
+                        <Button
+                          type="primary"
+                          size="small"
+                          onClick={() => setEditing(false)}
+                        >
+                          Xong
+                        </Button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
             </>
           )}
         </div>
@@ -209,7 +268,7 @@ export default function CaptionComposerModal({ open, car, onClose, imageUrl: pre
           <FacebookPostPreview
             car={car}
             imageUrl={imageUrl}
-            caption={options[selectedIndex]}
+            caption={finalCaption}
             hashtags={tags}
           />
 
@@ -219,7 +278,7 @@ export default function CaptionComposerModal({ open, car, onClose, imageUrl: pre
             icon={<CheckCircleOutlined />}
             onClick={handlePublish}
             loading={publishing}
-            disabled={!selectedCaption || alreadyPublished}
+            disabled={!finalCaption || alreadyPublished}
             className={styles.publishBtn}
           >
             {alreadyPublished ? 'Đã đăng phương án này' : 'Đăng lên Facebook'}

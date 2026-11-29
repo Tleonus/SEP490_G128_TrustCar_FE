@@ -1,4 +1,5 @@
 .root {
+  display: var(--floating-contact-display, block);
   position: fixed;
   left: 18px;
   bottom: 118px;

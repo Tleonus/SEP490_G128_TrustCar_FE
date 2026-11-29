@@ -32,6 +32,12 @@ export function buildPublicCarUrl({ baseUrl, carId }) {
   return `${base}${PUBLIC_CAR_PATH}/${encodeURIComponent(id)}`
 }
 
+export function buildVerificationUrl({ baseUrl, verificationPath }) {
+  const base = normalizePublicBaseUrl(baseUrl)
+  if (!base || !/^\/verify\/[a-f0-9]{24}$/.test(verificationPath ?? '')) return null
+  return base + verificationPath
+}
+
 /**
  * Base URL công khai lấy từ cấu hình (VITE_PUBLIC_BASE_URL), mặc định là origin đang chạy.
  * Tách khỏi buildPublicCarUrl để hàm dựng URL thuần, dễ test.

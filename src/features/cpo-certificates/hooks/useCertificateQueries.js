@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { getCertificateDetail, listCertificates } from '../data/cpoCertificateRepository'
+import { getCertificateDetail, getCertificateVerification, listCertificates } from '../data/cpoCertificateRepository'
+import { queryCertificates } from '../data/queryCertificates'
 import { classifyCertificateError } from '../utils/certificateErrors'
 
 /**
@@ -31,10 +32,15 @@ function useAsyncQuery(fetcher, key) {
 
 /** @param {ReturnType<import('../utils/certificateListParams').parseCertificateListParams>} query */
 export function useCertificateList(query) {
-  return useAsyncQuery(() => listCertificates(query), JSON.stringify(query))
+  const state = useAsyncQuery(() => listCertificates(query.search), query.search)
+  return { ...state, data: state.data && queryCertificates(state.data, { ...query, search: '' }) }
 }
 
 /** @param {string} carId */
 export function useCertificateDetail(carId) {
   return useAsyncQuery(() => getCertificateDetail(carId), carId)
+}
+
+export function useCertificateVerification(carId) {
+  return useAsyncQuery(() => getCertificateVerification(carId), carId)
 }

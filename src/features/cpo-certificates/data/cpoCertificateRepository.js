@@ -1,38 +1,44 @@
-import { getManagedCarSummary, getPublicInspectionReport, listAllManagedCars } from '../api/cpoCertificateApi'
+import { getPublicInspectionReport, getStaffCertificate, listStaffCertificates } from '../api/cpoCertificateApi'
 import { toCertificateListItem } from './mapManagedCarToCertificate'
-import { queryCertificates } from './queryCertificates'
 
-/**
- * Lớp truy cập dữ liệu chứng nhận CPO. Giao diện chỉ gọi 2 hàm ở đây.
- *
- * Danh sách: BE chưa có API liệt kê chứng nhận, nên lấy mọi xe từ /manage/cars, giữ xe có
- * cpoCertificateId rồi tìm kiếm, lọc, sắp xếp, phân trang trong bộ nhớ.
- * Chi tiết: trạng thái xe (khu quản trị) + báo cáo công khai.
- */
+const REPORTABLE_STATUSES = ['APPROVED_CPO', 'AVAILABLE']
 
-/** @param {ReturnType<import('../utils/certificateListParams').parseCertificateListParams>} query */
-export async function listCertificates(query) {
-  const cars = await listAllManagedCars()
-  const certificates = cars.filter((car) => car.cpoCertificateId).map(toCertificateListItem)
-  return queryCertificates(certificates, query)
+/** Liệt kê các chứng nhận khớp từ khóa cho bộ lọc và sắp xếp của giao diện. */
+export async function listCertificates(search) {
+  const certificates = new Map()
+  let totalPages = 1
+  // API lọc từ khóa. Duyệt các trang chứng nhận để giữ bộ lọc ngày cấp/trạng thái đang có.
+  for (let page = 1; page <= totalPages; page += 1) {
+    const result = await listStaffCertificates({ search: search || undefined, page, limit: 100 })
+    totalPages = result.totalPages
+    for (const item of result.items) {
+      certificates.set(item._id, {
+        ...toCertificateListItem(item),
+        hasVerificationQr: item.hasVerificationQr === true,
+      })
+    }
+  }
+  return [...certificates.values()]
 }
 
-/**
- * Chứng nhận của một xe. Hai yêu cầu chạy song song.
- * Báo cáo công khai chỉ có khi xe APPROVED_CPO/AVAILABLE; xe đã bán, đang giữ chỗ hoặc ngừng bán
- * nhận 404, khi đó vẫn trả report = null để trang hiện mã và trạng thái thay vì báo không tìm thấy.
- *
- * @param {string} carId
- * @returns {Promise<{ summary: object, report: import('../constants/cpoCertificateConstants').PublicInspectionReport|null }>}
- */
+export async function getCertificateVerification(carId) {
+  const current = await getStaffCertificate(carId)
+  const car = current?.car
+  if (!car?.cpoCertificateId) throw Object.assign(new Error('Certificate not found'), { response: { status: 404 } })
+  return { summary: { ...toCertificateListItem(car), isActive: car.isActive }, current }
+}
+
+/** Đọc báo cáo công khai khi trạng thái xe cho phép. */
 export async function getCertificateDetail(carId) {
-  const [summary, report] = await Promise.all([
-    getManagedCarSummary(carId),
-    getPublicInspectionReport(carId).catch((error) => {
+  const { summary, current } = await getCertificateVerification(carId)
+  let report = null
+  if (summary.isActive !== false && REPORTABLE_STATUSES.includes(summary.carStatus)) {
+    report = await getPublicInspectionReport(carId).catch((error) => {
       if (error?.response?.status === 404) return null
       throw error
-    }),
-  ])
-  if (!summary.certificateId && !report) throw Object.assign(new Error('Not found'), { response: { status: 404 } })
-  return { summary, report: report ?? null }
+    })
+    // Lượt tái kiểm định có thể cấp mã mới giữa hai yêu cầu.
+    if (report?.certificateId !== summary.certificateId) report = null
+  }
+  return { summary, report, current }
 }
