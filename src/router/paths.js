@@ -3,6 +3,7 @@ export const ADMIN_PATHS = {
   overview: '/admin/overview',
   inventory: '/admin/inventory',
   vehicleIntake: '/admin/vehicle-intake',
+  editCar: (id) => `/admin/cars/${id}/edit`,
   inspection: '/admin/inspection',
   inspectionTemplates: '/admin/inspection/templates',
   inspectionDashboard: '/admin/inspection-dashboard',

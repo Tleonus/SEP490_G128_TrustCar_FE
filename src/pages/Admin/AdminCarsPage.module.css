@@ -161,7 +161,7 @@
 
 .table th,
 .table td {
-  padding: 13px 14px;
+  padding: 14px 16px;
   text-align: center;
   white-space: nowrap;
   border-bottom: 1px solid #edf2f9;
@@ -180,14 +180,16 @@
 }
 
 .table .colImage {
-  width: 76px;
+  width: 80px;
+  padding-left: 16px;
 }
 
 .table .carCol {
-  min-width: 210px;
-  max-width: 280px;
+  width: 280px;
   text-align: left;
   white-space: normal;
+  padding-left: 12px;
+  padding-right: 12px;
 }
 
 .carName {
@@ -240,35 +242,31 @@ a.carName:is(:hover, :focus-visible) {
 }
 
 .table .colYear {
-  width: 110px;
+  width: 130px;
 }
 
 .table .colPrice {
-  width: 144px;
+  width: 165px;
   font-family: var(--font-display);
   font-weight: 800;
   color: var(--navy);
   font-variant-numeric: tabular-nums;
 }
 
-.priceCol {
-  font-weight: 700;
-  color: var(--navy);
-}
-
 .table .colStatus {
-  width: 132px;
+  width: 155px;
 }
 
 .table .agingCol {
-  width: 184px;
+  width: 185px;
 }
 
 .agingCell {
-  display: inline-flex;
+  display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
+  width: 100%;
 }
 
 .agingMeta {
@@ -278,26 +276,32 @@ a.carName:is(:hover, :focus-visible) {
   font-variant-numeric: tabular-nums;
 }
 
-/* Cụm 4 nút thao tác 2×2: mỗi cột tối thiểu 118px để chữ không bao giờ tràn khỏi nút hoặc đè lên nhau */
-.actionGroup {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(118px, 1fr));
-  gap: 6px;
-  min-width: 242px;
-  justify-items: stretch;
+/* Cột thao tác: nút dropdown đơn giản, không quá lòe */
+.table .actionCol {
+  position: sticky;
+  right: 0;
+  width: 135px;
+  min-width: 135px;
+  background: var(--color-surface);
+  text-align: center;
+  padding: 14px 16px;
+  box-shadow: -8px 0 16px -10px rgba(15, 33, 55, 0.18);
+  transition: background-color 150ms ease;
 }
 
-.actionGroup > :global(.ant-btn) {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+.table .actionCol :global(.ant-btn) {
   width: 100%;
-  min-width: 118px;
-  height: 30px;
-  padding-inline: 10px;
-  font-size: 12.5px;
-  border-radius: 8px;
-  white-space: nowrap;
+  font-weight: 500;
+  background: #f8fafc;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+  transition: all 0.15s ease;
+}
+
+.table .actionCol :global(.ant-btn:hover) {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+  color: #334155;
 }
 
 .table tbody tr {
@@ -310,17 +314,6 @@ a.carName:is(:hover, :focus-visible) {
 
 .table tbody tr:hover {
   background: #f2f7ff;
-}
-
-.table .actionCol {
-  position: sticky;
-  right: 0;
-  width: 270px;
-  min-width: 270px;
-  background: var(--color-surface);
-  text-align: center;
-  box-shadow: -8px 0 16px -10px rgba(15, 33, 55, 0.18);
-  transition: background-color 150ms ease;
 }
 
 .table thead .actionCol {
@@ -368,4 +361,64 @@ a.carName:is(:hover, :focus-visible) {
   .toolbar > :global(.ant-select) { width: 100%; min-width: 0 !important; }
   .statCard { min-width: 0; width: 100%; }
   .primaryAction { width: 100%; }
+}
+
+/* Custom dropdown menu styling - màu pastel nhẹ nhàng */
+:global(.ant-dropdown-menu-item) {
+  font-weight: 500;
+  padding: 10px 16px;
+  font-size: 14px;
+}
+
+:global(.ant-dropdown-menu-submenu-title) {
+  font-weight: 500;
+  padding: 10px 16px;
+  font-size: 14px;
+}
+
+/* Đăng bài - màu xanh Facebook nhẹ */
+:global(.ant-dropdown-menu-item[data-menu-id*="post"]) {
+  color: #1d4ed8;
+}
+
+:global(.ant-dropdown-menu-item[data-menu-id*="post"]:hover) {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+/* Lịch sử giá - màu xanh dương nhẹ */
+:global(.ant-dropdown-menu-item[data-menu-id*="history"]) {
+  color: #0369a1;
+}
+
+:global(.ant-dropdown-menu-item[data-menu-id*="history"]:hover) {
+  background: #e0f2fe;
+  color: #0c4a6e;
+}
+
+/* Chốt đơn - màu xanh lá nhẹ */
+:global(.ant-dropdown-menu-item[data-menu-id*="checkout"]) {
+  color: #059669;
+  font-weight: 600;
+}
+
+:global(.ant-dropdown-menu-item[data-menu-id*="checkout"]:hover) {
+  background: #d1fae5;
+  color: #047857;
+}
+
+/* Sửa - màu cam nhẹ */
+:global(.ant-dropdown-menu-submenu-title:hover) {
+  background: #fed7aa;
+  color: #c2410c;
+}
+
+/* Xóa xe - màu đỏ nhẹ */
+:global(.ant-dropdown-menu-item.ant-dropdown-menu-item-danger) {
+  color: #dc2626;
+}
+
+:global(.ant-dropdown-menu-item.ant-dropdown-menu-item-danger:hover) {
+  background: #fee2e2;
+  color: #b91c1c;
 }

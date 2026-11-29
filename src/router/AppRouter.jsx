@@ -17,6 +17,7 @@ import CompleteProfilePage from '../pages/CompleteProfile/CompleteProfilePage'
 import ContactPage from '../pages/Contact/ContactPage'
 import NotFoundPage from '../pages/NotFound/NotFoundPage'
 import AdminCarsPage from '../pages/Admin/AdminCarsPage'
+import EditCarPage from '../pages/Admin/EditCarPage'
 import { LoadingState } from '../components/common/StateBlock'
 import PrivateRoute from './PrivateRoute'
 import LegacyRedirect from './LegacyRedirect'
@@ -159,6 +160,7 @@ export default function AppRouter() {
         {/* Đường dẫn cũ của KAN-35: giữ để link đã chia sẻ không chết. */}
         <Route path="dashboard" element={<LegacyRedirect to={ADMIN_PATHS.overview} />} />
         <Route path="inventory" element={<AdminCarsPage />} />
+        <Route path="cars/:id/edit" element={<EditCarPage />} />
         {/* Quản lý bán hàng & chốt đơn (KAN-18): ADMIN, SALES_STAFF */}
         <Route path="sales" element={<Suspense fallback={<LoadingState />}><SalesCrmPage /></Suspense>} />
         {/* KAN-22: quản lý đặt cọc. BE cho ADMIN + SALES_STAFF đọc/xác nhận;
