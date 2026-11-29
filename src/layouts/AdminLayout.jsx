@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { ConfigProvider, Dropdown, theme } from 'antd'
 import {
-  AuditOutlined,
   BankOutlined,
   CalendarOutlined,
   ClockCircleOutlined,
+  FormOutlined,
   HistoryOutlined,
   HomeOutlined,
   KeyOutlined,
@@ -15,6 +15,7 @@ import {
   ToolOutlined,
   WalletOutlined,
 } from '@ant-design/icons'
+import { useInspectionSession } from '../features/inspection/hooks/useInspectionAccess'
 import Icon from '../features/vehicle-intake/components/VehicleIntakeIcon'
 import { useAuthStore } from '../store/useAuthStore'
 import { ADMIN_PATHS } from '../router/paths'
@@ -27,7 +28,6 @@ const NAV_GROUPS = [
     title: 'Điều hành & Phân tích',
     items: [
       { to: ADMIN_PATHS.overview, label: 'Tổng quan kinh doanh', shortLabel: 'Tổng quan', icon: 'chart', groupLabel: 'ĐIỀU HÀNH' },
-      { to: ADMIN_PATHS.inspectionDashboard, label: 'Tổng quan kiểm định', shortLabel: 'TK Kiểm định', icon: 'chart', groupLabel: 'ĐIỀU HÀNH' },
     ],
   },
   {
@@ -35,10 +35,10 @@ const NAV_GROUPS = [
     title: 'Kho xe & Chuẩn CPO',
     items: [
       { to: ADMIN_PATHS.inventory, label: 'Quản lý kho xe', shortLabel: 'Kho xe', icon: 'car', groupLabel: 'KHO & CPO' },
-      { to: ADMIN_PATHS.vehicleIntake, label: 'Nhập xe & Thẩm định', shortLabel: 'Nhập xe', icon: 'clipboard', groupLabel: 'KHO & CPO' },
+      { to: ADMIN_PATHS.vehicleIntake, label: 'Nhập xe vào kho', shortLabel: 'Nhập xe', icon: 'clipboard', groupLabel: 'KHO & CPO' },
       { to: ADMIN_PATHS.inspection, label: 'Kiểm định xe', shortLabel: 'Kiểm định', icon: 'shield', groupLabel: 'KHO & CPO' },
-      { to: ADMIN_PATHS.approval, label: 'Duyệt kiểm định', shortLabel: 'Duyệt CPO', iconNode: <AuditOutlined />, adminOnly: true, groupLabel: 'KHO & CPO' },
-      { to: '/admin/chung-nhan', label: 'Chứng nhận CPO', shortLabel: 'Chứng nhận', iconNode: <SafetyCertificateOutlined />, groupLabel: 'KHO & CPO' },
+      { to: ADMIN_PATHS.inspectionTemplates, label: 'Mẫu kiểm định', shortLabel: 'Mẫu CPO', iconNode: <FormOutlined />, groupLabel: 'KHO & CPO' },
+      { to: ADMIN_PATHS.cpoCertificates, label: 'Chứng nhận CPO', shortLabel: 'Chứng nhận', iconNode: <SafetyCertificateOutlined />, groupLabel: 'KHO & CPO' },
     ],
   },
   {
@@ -146,6 +146,7 @@ function formatRealtimeClock(date) {
 
 export default function AdminLayout() {
   const user = useAuthStore((state) => state.user)
+  const inspectionAccess = useInspectionSession(user)
   const logout = useAuthStore((state) => state.logout)
   const navigate = useNavigate()
   const { pathname } = useLocation()
@@ -207,7 +208,11 @@ export default function AdminLayout() {
 
           <nav className={styles['main-nav']} aria-label="Điều hướng quản lý">
             {NAV_GROUPS.map((group) => {
-              const visibleItems = group.items.filter((item) => !item.adminOnly || isAdmin)
+              const visibleItems = group.items.filter((item) => {
+                if ([ADMIN_PATHS.inspection, ADMIN_PATHS.inspectionTemplates].includes(item.to)) return inspectionAccess.read
+                if (item.to === ADMIN_PATHS.cpoCertificates) return inspectionAccess.certificates
+                return !item.adminOnly || isAdmin
+              })
               if (visibleItems.length === 0) return null
               return (
                 <div key={group.key} className={styles['nav-group']}>
@@ -219,6 +224,7 @@ export default function AdminLayout() {
                         to={item.to}
                         title={item.label}
                         aria-label={item.label}
+                        end={item.to === ADMIN_PATHS.inspection && pathname.startsWith(ADMIN_PATHS.inspectionTemplates)}
                         className={({ isActive }) => isActive ? styles.active : undefined}
                       >
                         <span className={styles['nav-icon']} aria-hidden="true">
@@ -300,7 +306,7 @@ export default function AdminLayout() {
           </header>
 
           <main id="management-content" className={styles.content} key={pathname}>
-            <Outlet />
+            <Outlet context={inspectionAccess} />
           </main>
         </div>
       </div>

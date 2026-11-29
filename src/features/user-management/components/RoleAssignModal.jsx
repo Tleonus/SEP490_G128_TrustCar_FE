@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Modal } from 'antd'
 import { roleBadgeClass, roleLabel } from '../constants/userManagementConstants'
 import RoleCheckboxGroup from './RoleCheckboxGroup'
@@ -11,14 +11,8 @@ import styles from '../styles/UserManagementPage.module.css'
  * phiên đang mở của nhân sự đó bị thu hồi ngay — họ phải đăng nhập lại.
  */
 export default function RoleAssignModal({ user, roles, open, saving, onCancel, onSave }) {
-  const [selected, setSelected] = useState([])
-
-  useEffect(() => {
-    if (!open || !user) return
-    setSelected(user.roleNames?.length ? [...user.roleNames] : (user.roleName ? [user.roleName] : []))
-  }, [open, user])
-
   const current = user?.roleNames?.length ? user.roleNames : (user?.roleName ? [user.roleName] : [])
+  const [selected, setSelected] = useState(() => [...current])
   const willRemove = current.filter((n) => !selected.includes(n))
 
   return (

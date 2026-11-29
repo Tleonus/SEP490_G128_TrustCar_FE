@@ -61,14 +61,15 @@ export default function ServiceBookingPage() {
     return () => controller.abort()
   }, [serviceId])
 
-  // Chỉ tải slot khi bước 2 mở lần đầu, hoặc khi người dùng quay lại từ bước 3.
+  // Tải khung giờ khi mở bước 2 hoặc khi người dùng thử lại.
   useEffect(() => {
     if (step !== 1 || slots.status !== 'idle') return
     const controller = new AbortController()
     const { from, to } = vnDateRange()
-    setSlots({ status: 'loading', data: null, error: null })
     fetchServiceSlots({ from, to }, controller.signal)
-      .then((data) => setSlots({ status: 'ready', data, error: null }))
+      .then((data) => {
+        if (!controller.signal.aborted) setSlots({ status: 'ready', data, error: null })
+      })
       .catch((error) => {
         if (controller.signal.aborted) return
         setSlots({ status: 'error', data: null, error })
@@ -144,7 +145,7 @@ export default function ServiceBookingPage() {
           <Title level={4}>Chọn khung giờ bạn muốn đến</Title>
           <Paragraph type="secondary">Các khung giờ cố định: 08:00, 10:00, 13:00, 15:00. Chỉ hiện các khung còn trống.</Paragraph>
 
-          {slots.status === 'loading' && <LoadingState text="Đang tải khung giờ..." />}
+          {slots.status === 'idle' && <LoadingState text="Đang tải khung giờ..." />}
           {slots.status === 'error' && (
             <ErrorState
               message={slots.error?.response?.data?.message || 'Không tải được khung giờ.'}

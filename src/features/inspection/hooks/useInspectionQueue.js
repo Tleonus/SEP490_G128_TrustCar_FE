@@ -1,6 +1,6 @@
 /**
  * KAN-55 – Hook tải danh sách xe cần kiểm định cho màn /admin/inspection.
- * Gọi GET /manage/cars với tham số `status` lặp lại (DRAFT, UNDER_INSPECTION, REJECTED).
+ * Trạng thái và phiếu đang mở được lấy từ GET /inspections/queue.
  */
 
 import { useCallback, useEffect, useState } from 'react'

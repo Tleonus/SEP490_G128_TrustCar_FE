@@ -18,28 +18,31 @@ const PAGE_SIZE = 10
 export default function MyServiceAppointmentsTab() {
   const { message } = App.useApp()
   const [page, setPage] = useState(1)
-  const [state, setState] = useState({ status: 'loading', items: [], meta: null, error: null })
+  const [response, setResponse] = useState(null)
+  const [reloadKey, setReloadKey] = useState(0)
   const [cancelling, setCancelling] = useState(null)
 
-  const load = () => {
+  useEffect(() => {
     const controller = new AbortController()
-    setState((prev) => ({ ...prev, status: 'loading', error: null }))
+    const request = { page, reloadKey }
     fetchMyServiceAppointments({ page, limit: PAGE_SIZE }, controller.signal)
-      .then(({ items, meta }) => setState({ status: 'ready', items, meta, error: null }))
+      .then(({ items, meta }) => {
+        if (!controller.signal.aborted) setResponse({ ...request, items, meta, error: null })
+      })
       .catch((error) => {
-        if (controller.signal.aborted) return
-        setState({ status: 'error', items: [], meta: null, error })
+        if (!controller.signal.aborted) setResponse({ ...request, items: [], meta: null, error })
       })
     return () => controller.abort()
-  }
-  useEffect(load, [page])
+  }, [page, reloadKey])
+
+  const reload = () => setReloadKey((key) => key + 1)
 
   const onCancel = async (record) => {
     setCancelling(record.id)
     try {
       await cancelMyServiceAppointment(record.id)
       message.success('Đã huỷ lịch dịch vụ.')
-      load()
+      reload()
     } catch (error) {
       message.error(error?.response?.data?.message || 'Không huỷ được lịch.')
     } finally {
@@ -47,16 +50,17 @@ export default function MyServiceAppointmentsTab() {
     }
   }
 
-  if (state.status === 'loading') return <Skeleton active paragraph={{ rows: 6 }} />
-  if (state.status === 'error') {
+  if (response?.page !== page || response?.reloadKey !== reloadKey) return <Skeleton active paragraph={{ rows: 6 }} />
+  const { error, items, meta } = response
+  if (error) {
     return (
       <div className={styles.error}>
-        <Text type="danger">{state.error?.response?.data?.message || 'Không tải được danh sách lịch dịch vụ.'}</Text>
-        <Button type="link" onClick={load}>Thử lại</Button>
+        <Text type="danger">{error?.response?.data?.message || 'Không tải được danh sách lịch dịch vụ.'}</Text>
+        <Button type="link" onClick={reload}>Thử lại</Button>
       </div>
     )
   }
-  if (state.items.length === 0) {
+  if (items.length === 0) {
     return (
       <Empty description="Bạn chưa đặt lịch dịch vụ nào">
         <Link to="/dich-vu"><Button type="primary">Xem các gói dịch vụ</Button></Link>
@@ -69,7 +73,7 @@ export default function MyServiceAppointmentsTab() {
       <List
         className={styles.list}
         itemLayout="vertical"
-        dataSource={state.items}
+        dataSource={items}
         renderItem={(item) => {
           const status = SERVICE_STATUS[item.status] ?? { label: item.status, color: 'default' }
           const canCancel = ['PENDING', 'CONFIRMED'].includes(item.status)
@@ -121,11 +125,11 @@ export default function MyServiceAppointmentsTab() {
           )
         }}
       />
-      {state.meta && state.meta.total > PAGE_SIZE && (
+      {meta && meta.total > PAGE_SIZE && (
         <Pagination
-          current={state.meta.page}
+          current={meta.page}
           pageSize={PAGE_SIZE}
-          total={state.meta.total}
+          total={meta.total}
           onChange={setPage}
           showSizeChanger={false}
           className={styles.pagination}

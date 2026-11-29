@@ -22,6 +22,7 @@ export default function PhotoUploader({
   disabled = false,
   emptyHint = 'Chưa có ảnh bằng chứng.',
   label = 'Thêm ảnh',
+  ariaLabel = label,
   accept = '.jpg,.jpeg,.png,.webp',
   compact = false,
 }) {
@@ -126,7 +127,7 @@ export default function PhotoUploader({
             type="button"
             className={styles.photoAdd}
             onClick={() => inputRef.current?.click()}
-            aria-label={label}
+            aria-label={ariaLabel}
           >
             <PlusOutlined />
             <span>{label}</span>

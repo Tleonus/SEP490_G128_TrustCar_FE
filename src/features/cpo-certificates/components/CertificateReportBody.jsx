@@ -1,4 +1,4 @@
-import { Alert, Card } from 'antd'
+import { Card, Empty } from 'antd'
 import CertificateGroupResults, { PhotoGrid } from './CertificateGroupResults'
 import CertifiedVehicleInfo from './CertifiedVehicleInfo'
 import { REPORT_LEVEL } from '../constants/cpoCertificateConstants'
@@ -6,10 +6,6 @@ import styles from '../styles/CpoCertificateDetailPage.module.css'
 
 const OVERVIEW_LABELS = { FRONT: 'Phía trước', REAR: 'Phía sau', LEFT: 'Bên trái', RIGHT: 'Bên phải' }
 
-const MINIMAL_NOTE = {
-  staff: 'Xe được duyệt theo quy trình cũ nên chỉ có kết quả 5 nhóm và ảnh chung, không có chi tiết từng hạng mục.',
-  public: 'Chứng nhận này hiển thị kết quả 5 nhóm tiêu chí và ảnh kiểm định chung.',
-}
 
 /**
  * Nội dung báo cáo chứng nhận, dùng chung cho trang quản trị và SCR-M05 công khai.
@@ -24,8 +20,9 @@ const MINIMAL_NOTE = {
  *   forPrint: ảnh tải ngay (không lazy) để bản in có đủ ảnh.
  */
 export default function CertificateReportBody({ report, vehicleCode, audience = 'staff', forPrint = false }) {
+  const showEvidence = audience === 'staff'
   const overview =
-    report.level === REPORT_LEVEL.FULL ? Object.entries(report.overviewPhotos || {}).filter(([, src]) => src) : []
+    showEvidence && report.level === REPORT_LEVEL.FULL ? Object.entries(report.overviewPhotos || {}).filter(([, src]) => src) : []
   const minimal = report.level === REPORT_LEVEL.MINIMAL
 
   return (
@@ -47,18 +44,18 @@ export default function CertificateReportBody({ report, vehicleCode, audience = 
         </Card>
       )}
 
-      <Card title="Kết quả 5 nhóm kiểm định" size={forPrint ? 'small' : undefined}>
-        {minimal && <Alert type="info" showIcon className={styles.minimalNote} title={MINIMAL_NOTE[audience]} />}
-        <CertificateGroupResults groups={report.groups} level={report.level} forPrint={forPrint} />
+      <Card title="Tiêu chí kiểm định đã đạt" size={forPrint ? 'small' : undefined}>
+        {report.groups?.length ? <CertificateGroupResults groups={report.groups} level={report.level}
+          forPrint={forPrint} showEvidence={showEvidence} /> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa có tiêu chí để hiển thị." />}
       </Card>
 
-      {minimal && report.photos.length > 0 && (
+      {showEvidence && minimal && report.photos?.length > 0 && (
         <Card title="Ảnh kiểm định" size={forPrint ? 'small' : undefined}>
           <PhotoGrid photos={report.photos} alt="Ảnh kiểm định" forPrint={forPrint} />
         </Card>
       )}
 
-      <p className={styles.scope}>{report.scopeNote}</p>
+      {report.scopeNote && <p className={styles.scope}>{report.scopeNote}</p>}
     </div>
   )
 }

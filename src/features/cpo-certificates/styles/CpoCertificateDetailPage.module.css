@@ -3,78 +3,42 @@
    Đồng bộ hệ thống TrustCar Executive Studio
    ========================================================================== */
 
-.page {
-  width: 100%;
-  max-width: 1440px;
-  margin: 0 auto;
-  padding: 28px 32px 48px;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
 .back {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  min-height: 38px;
-  padding: 6px 13px;
-  border-radius: 999px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  color: var(--navy);
-  font-family: var(--font-display);
+  min-height: 36px;
+  justify-self: start;
+  width: fit-content;
+  color: var(--blue);
   font-size: 13px;
-  font-weight: 700;
-  align-self: flex-start;
-  box-shadow: var(--shadow-xs);
+  font-weight: 650;
 }
 
 .back:hover {
-  border-color: #93b8e8;
-  background: #f0f6ff;
-  color: var(--blue);
-  transform: translateX(-2px);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .header {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 22px 24px;
-  border-radius: 16px;
-  background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
-  border: 1px solid var(--color-border);
-  border-top: 3.5px solid var(--navy);
-  color: var(--navy);
-  box-shadow: var(--shadow-card);
+  justify-content: space-between;
+  align-items: start;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  padding: 20px 22px;
 }
 
-.badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  align-self: flex-start;
-  padding: 4px 13px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, rgba(29, 78, 216, 0.1) 0%, rgba(29, 78, 216, 0.14) 100%);
-  border: 1px solid rgba(29, 78, 216, 0.22);
-  color: var(--blue);
-  font-family: var(--font-display);
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.8px;
-  text-transform: uppercase;
+.header :global(.ant-tag) {
+  margin-inline-end: 0;
 }
 
 .code {
-  margin: 0;
   font-family: var(--font-mono);
-  font-size: clamp(22px, 2.2vw, 28px);
+  font-size: 14px;
   font-weight: 700;
-  color: var(--navy);
-  word-break: break-all;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
 }
 
 .headerMeta {
@@ -82,19 +46,13 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-}
-
-.vehicleTitle {
-  font-family: var(--font-display);
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--color-text-secondary);
+  margin-top: 8px;
 }
 
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
-  gap: 20px;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 330px);
+  gap: 16px;
   align-items: start;
 }
 
@@ -102,7 +60,7 @@
 .sideCol {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 14px;
   min-width: 0;
 }
 
@@ -116,9 +74,18 @@
   height: 220px !important;
 }
 
-.touch {
-  min-height: 44px;
-  border-radius: 11px;
+.documentActions {
+  display: grid;
+  gap: 8px;
+}
+
+.documentActions a:not(:global(.ant-btn)) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  color: var(--blue);
+  font-size: 14px;
+  font-weight: 650;
 }
 
 .minimalNote {
@@ -136,7 +103,7 @@
 
 .group {
   padding-bottom: 14px;
-  border-bottom: 1px solid #edf2f9;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .group:last-child {
@@ -152,20 +119,20 @@
 
 .groupTitle {
   font-family: var(--font-display);
-  font-weight: 700;
-  color: var(--navy);
+  font-weight: 650;
+  color: var(--color-text);
 }
 
 .passIcon {
   margin-top: 3px;
   font-size: 18px;
-  color: #0f766e;
+  color: var(--color-success);
 }
 
 .failIcon {
   margin-top: 3px;
   font-size: 18px;
-  color: #b91c1c;
+  color: var(--color-danger);
 }
 
 .itemList {
@@ -261,8 +228,8 @@
   padding: 12px 14px;
   border-left: 3.5px solid var(--blue);
   border-radius: 8px;
-  background: #f5f8fd;
-  color: #334e68;
+  background: var(--color-surface-alt);
+  color: var(--color-text-secondary);
   font-size: 13px;
 }
 
@@ -273,27 +240,19 @@
 }
 
 @media (max-width: 991px) {
-  .page { padding: 24px; }
   .layout {
     grid-template-columns: minmax(0, 1fr);
   }
   .sideCol {
     position: static;
-    order: -1;
   }
   .overviewGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 760px) {
-  .page { padding: 20px 16px 36px; }
-}
-
 @media (max-width: 575px) {
-  .code {
-    font-size: 20px;
-  }
+  .header { padding: 16px; }
   .itemList,
   .defects {
     margin-left: 0;

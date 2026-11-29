@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Alert, Button, Dropdown, Skeleton, Table, Tag } from 'antd'
 import { ReloadOutlined, MoreOutlined } from '@ant-design/icons'
 import { roleBadgeClass, roleLabel } from '../constants/userManagementConstants'
@@ -19,12 +19,13 @@ import styles from '../styles/UserManagementPage.module.css'
  * vẫn do BE giữ (CANNOT_MODIFY_SELF).
  */
 
+function isLockedAt(user, now) {
+  return Boolean(user.lockedUntil && new Date(user.lockedUntil).getTime() > now)
+}
+
 /** Hiển thị trạng thái người dùng (active / locked + lý do). */
-function StatusCell({ user, styles }) {
-  const now = Date.now()
-  const lockedUntil = user.lockedUntil ? new Date(user.lockedUntil).getTime() : 0
-  const isLocked = lockedUntil > now
-  if (isLocked) {
+function StatusCell({ user, styles, now }) {
+  if (isLockedAt(user, now)) {
     const label = user.lockedReason === 'AUTO_RATE_LIMIT'
       ? 'Khoá tự động (đăng nhập sai nhiều lần)'
       : 'Đã khoá (quản trị viên)'
@@ -68,6 +69,12 @@ export default function UserManagementPage() {
   const [editing, setEditing] = useState(null)
   const [action, setAction] = useState(null) // { user, type }
   const currentUser = useAuthStore((st) => st.user)
+  const [now, setNow] = useState(Date.now)
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 60_000)
+    return () => clearInterval(timer)
+  }, [])
 
   const closeAction = () => setAction(null)
 
@@ -106,7 +113,7 @@ export default function UserManagementPage() {
     {
       title: 'Trạng thái',
       key: 'status',
-      render: (_, row) => <StatusCell user={row} styles={styles} />,
+      render: (_, row) => <StatusCell user={row} styles={styles} now={now} />,
     },
     {
       title: '',
@@ -115,8 +122,7 @@ export default function UserManagementPage() {
       render: (_, row) => {
         const isSelf    = currentUser?._id === row._id || currentUser?.id === row._id
         const isCust    = row.roleName === 'CUSTOMER'
-        const now       = Date.now()
-        const isLocked  = row.lockedUntil && new Date(row.lockedUntil).getTime() > now
+        const isLocked  = isLockedAt(row, now)
 
         const items = []
         if (!isCust) {
@@ -161,7 +167,7 @@ export default function UserManagementPage() {
             Một nhân sự có thể giữ nhiều vai trò cùng lúc. Quyền của họ là hợp quyền của mọi vai trò được gán.
           </p>
         </div>
-        <Button size="large" icon={<ReloadOutlined />} onClick={() => s.load(s.page)} loading={s.status === 'loading'}>
+        <Button size="large" icon={<ReloadOutlined />} onClick={s.load} loading={s.status === 'loading'}>
           Tải lại
         </Button>
       </header>
@@ -172,7 +178,7 @@ export default function UserManagementPage() {
           showIcon
           message="Không tải được danh sách nhân sự"
           description={s.error}
-          action={<Button size="small" onClick={() => s.load(s.page)}>Thử lại</Button>}
+          action={<Button size="small" onClick={s.load}>Thử lại</Button>}
         />
       )}
 
@@ -195,27 +201,32 @@ export default function UserManagementPage() {
         </div>
       )}
 
-      <RoleAssignModal
-        user={editing}
-        roles={s.roles}
-        open={Boolean(editing)}
-        saving={Boolean(s.savingId)}
-        onCancel={() => setEditing(null)}
-        onSave={async (names) => {
-          if (!editing) return
-          const ok = await s.saveRoles(editing, names)
-          if (ok) setEditing(null)
-        }}
-      />
+      {editing && (
+        <RoleAssignModal
+          key={editing._id}
+          user={editing}
+          roles={s.roles}
+          open
+          saving={Boolean(s.savingId)}
+          onCancel={() => setEditing(null)}
+          onSave={async (names) => {
+            const ok = await s.saveRoles(editing, names)
+            if (ok) setEditing(null)
+          }}
+        />
+      )}
 
-      <ConfirmReasonModal
-        open={Boolean(action)}
-        user={action?.user}
-        config={action ? ACTION_CONFIG[action.type] : null}
-        saving={Boolean(s.savingId)}
-        onCancel={closeAction}
-        onConfirm={runAction}
-      />
+      {action && (
+        <ConfirmReasonModal
+          key={`${action.user._id}:${action.type}`}
+          open
+          user={action.user}
+          config={ACTION_CONFIG[action.type]}
+          saving={Boolean(s.savingId)}
+          onCancel={closeAction}
+          onConfirm={runAction}
+        />
+      )}
     </div>
   )
 }
