@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { App, Button, Input, Select, Pagination, Tag, Tooltip } from 'antd'
 import { FacebookFilled, HistoryOutlined, PictureOutlined, SearchOutlined, ShoppingCartOutlined } from '@ant-design/icons'
+import { useInspectionAccess } from '../../features/inspection/hooks/useInspectionAccess'
+import { getInspectionDetailLink } from '../../features/inspection-dashboard/constants/inspectionDashboardConstants'
 import { useAdminCars } from '../../hooks/useAdminCars'
 import { useDebounce } from '../../hooks/useDebounce'
 import { useBrands } from '../../hooks/useCatalog'
@@ -36,6 +38,7 @@ function primaryImageUrl(car) {
 
 export default function AdminCarsPage() {
   const { notification } = App.useApp()
+  const inspectionAccess = useInspectionAccess()
   const [searchParams, setSearchParams] = useSearchParams()
   const [checkoutCar, setCheckoutCar] = useState(null)
   // Xe đang mở modal nhập ảnh / tạo bài đăng Facebook / xem lịch sử giá.
@@ -188,7 +191,9 @@ export default function AdminCarsPage() {
                     </td>
                     <td className={styles.carCol}>
                       <Tooltip title={`VIN: ${car.vin || '—'} · Biển số: ${car.licensePlate || '—'}`}>
-                        <span className={styles.carName}>{getCarTitle(car)}</span>
+                        {inspectionAccess?.read && car._id ? (
+                          <Link className={styles.carName} to={getInspectionDetailLink(car._id)}>{getCarTitle(car)}</Link>
+                        ) : <span className={styles.carName}>{getCarTitle(car)}</span>}
                       </Tooltip>
                       <span className={styles.carCode}>{car.vehicleCode}</span>
                     </td>

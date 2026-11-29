@@ -145,8 +145,9 @@ export default function Header() {
               icon={<UserOutlined />}
               onClick={() => navigate('/dang-nhap')}
               className={styles.loginBtn}
+              aria-label="Đăng nhập"
             >
-              Đăng nhập
+              <span className={styles.loginText}>Đăng nhập</span>
             </Button>
           )}
 
