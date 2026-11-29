@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Modal, Input, Alert } from 'antd'
 
 /**
@@ -16,10 +16,6 @@ const DEFAULT_MAX = 200
 export default function ConfirmReasonModal({ open, config, user, saving, onCancel, onConfirm }) {
   const [reason, setReason] = useState('')
   const [touched, setTouched] = useState(false)
-
-  useEffect(() => {
-    if (open) { setReason(''); setTouched(false) }
-  }, [open])
 
   if (!config || !user) return null
 

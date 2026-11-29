@@ -25,4 +25,4 @@ export const SERVICE_STATUS = Object.freeze({
 })
 
 /** Biển số: viết hoa, cho phép chữ cái, số, '.', '-'. */
-export const SERVICE_PLATE_REGEX = /^[A-Z0-9.\-]{5,15}$/
+export const SERVICE_PLATE_REGEX = /^[A-Z0-9.-]{5,15}$/
