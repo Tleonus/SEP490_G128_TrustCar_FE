@@ -21,7 +21,7 @@ export const RECENT_LEADS_LIMIT = 10
 export const RECENT_SOLD_LIMIT = 5
 export const RECENT_NEW_CARS_LIMIT = 5
 
-/** Trạng thái xe chờ duyệt: tab thẩm định + tab mở bán của /admin/approval. */
+/** Trạng thái của xe đang kiểm định hoặc đã cấp CPO và chưa đăng bán. */
 export const PENDING_INSPECTION_STATUS = 'UNDER_INSPECTION'
 export const PENDING_SALE_STATUS = 'APPROVED_CPO'
 

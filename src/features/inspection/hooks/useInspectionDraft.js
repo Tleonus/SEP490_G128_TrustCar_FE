@@ -1,525 +1,300 @@
-/**
- * KAN-55 – Hook điều phối toàn bộ màn lập biên bản kiểm định /admin/inspection/:carId.
- *
- * Luồng thật theo API Backend đang có:
- *   1. GET  /manage/cars/:carId                      thông tin xe + trạng thái
- *   2. POST /inspections/cars/:carId/draft           tạo nháp; nếu 409 (đã có nháp) thì
- *                                                    lấy id từ lỗi và GET /inspections/:id
- *   3. PATCH /inspections/:id                        lưu từng section đã thay đổi
- *   4. POST /inspections/:id/upload-signature        chữ ký upload ảnh bằng chứng
- *   5. POST /inspections/:id/submit                  BE chấm CPO trên bản ghi ĐÃ LƯU
- *
- * Hai ràng buộc phải tôn trọng:
- *   - Submit đọc dữ liệu trong DB, nên luôn PATCH phần đang bẩn TRƯỚC khi submit.
- *   - Biên bản đã SUBMITTED thì bị khoá (BE trả 409 INSPECTION_LOCKED cho mọi ghi).
- */
-
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  getInspection,
-  getManagedCar,
-  loadOrCreateInspectionDraft,
-  saveInspectionDraft,
-  submitInspection,
-  requestDraftUploadSignature,
+  getCurrentCertificate, getInspection, getInspectionTemplate, getInspectionVehicle, loadOrCreateInspectionDraft,
+  requestDraftUploadSignature, saveInspectionDraft, submitInspection,
 } from '../api/inspectionApi'
 import { createSignatureCache, uploadEvidencePhoto, validateEvidenceFile } from '../api/cloudinaryUpload'
-import {
-  INSPECTABLE_CAR_STATUSES,
-  INSPECTION_STATUS,
-  SUPPORTED_CHECKLIST_VERSION,
-  getChecklistByVersion,
-} from '../constants/inspectionConstants'
-import {
-  DIRTY,
-  buildDraftPatch,
-  cloneState,
-  countEvidencePhotos,
-  hasPatchContent,
-  hydrateState,
-  isGroupPassed,
-} from '../data/draftState'
+import { INSPECTABLE_CAR_STATUSES } from '../constants/inspectionConstants'
 import { clearDraftCache, readDraftCache, writeDraftCache } from '../data/draftCache'
-import { collectViolations, translateBackendViolations } from '../utils/inspectionValidation'
-import { errorCodeOf, errorDetailsOf, inspectionErrorMessage, isLockedError } from '../utils/inspectionErrors'
+import { criteriaErrorFields, criteriaIssues, criteriaPatch, hydrateCriteria, isReinspectionCar, ODO_FIELD, resultField } from '../data/criteriaForm'
+import { DIRTY, hydrateState } from '../data/draftState'
+import {
+  answerKey, collectFormViolations, formErrorDetails, getRecordChecklist, getRecordForm,
+  isInspectionId, makeInspectionPatch, TEMPLATE_LABELS,
+} from '../data/inspectionForm'
+import { errorCodeOf, errorDetailsOf, inspectionErrorMessage } from '../utils/inspectionErrors'
 
-/** Trạng thái xe cho phép mở màn lập biên bản. */
-export function canInspectCar(car) {
-  return Boolean(car) && INSPECTABLE_CAR_STATUSES.includes(car.status)
+function initializeDraft(record, permissions, restore = true) {
+  if (!record) return null
+  const checklist = getRecordChecklist(record)
+  if (!checklist) return { record, state: null, dirty: new Set() }
+  const state = record.template?.format === 'CRITERIA' ? hydrateCriteria(record) : {
+    ...hydrateState(record, checklist),
+    templateRevision: record.templateRevision ?? getRecordForm(record)?.revision,
+    answers: Object.fromEntries((record.answers ?? []).map(({ questionId, value }) => [questionId, value])),
+  }
+  const cached = restore && permissions.write && record.status === 'DRAFT' && readDraftCache(record.carId)
+  if (cached && cached.owner === permissions.actor && cached.inspectionId === record._id &&
+    cached.state?.templateRevision === state.templateRevision && cached.serverUpdatedAt === record.updatedAt &&
+    cached.dirty?.length) {
+    return { record, state: cached.state, dirty: new Set(cached.dirty), restored: true }
+  }
+  return { record, state, dirty: new Set() }
 }
 
-export function useInspectionDraft(carId) {
+export function useInspectionDraft({ carId, inspectionId, permissions }) {
   const [car, setCar] = useState(null)
-  const [loadingCar, setLoadingCar] = useState(true)
+  const [draft, setDraft] = useState(null)
+  const [certificate, setCertificate] = useState({ loading: true })
+  const [currentTemplate, setCurrentTemplate] = useState(null)
+  const [templateError, setTemplateError] = useState(null)
   const [loadError, setLoadError] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [attempt, setAttempt] = useState(0)
+  const [action, setAction] = useState(null)
+  const [error, setError] = useState(null)
+  const [serverIssues, setServerIssues] = useState([])
+  const [uploading, setUploading] = useState(0)
+  const inFlight = useRef(false)
+  const uploadCount = useRef(0)
+  const signature = useRef(null)
 
-  const [record, setRecord] = useState(null)
-  const [state, setState] = useState(null)
-  const [dirty, setDirty] = useState(() => new Set())
-  const [restoredFromCache, setRestoredFromCache] = useState(false)
+  async function readCertificate(id) {
+    try {
+      return { value: await getCurrentCertificate(id) }
+    } catch (cause) {
+      return { error: inspectionErrorMessage(cause, 'Không tải được chứng nhận hiện hành.') }
+    }
+  }
 
-  const [starting, setStarting] = useState(false)
-  const [saving, setSaving] = useState(false)
-  const [submitting, setSubmitting] = useState(false)
-  const [uploadingCount, setUploadingCount] = useState(0)
-  const [actionError, setActionError] = useState(null)
-  const [submitResult, setSubmitResult] = useState(null)
-
-  const signatureCacheRef = useRef(null)
-
-  const checklist = useMemo(
-    () => getChecklistByVersion(state?.checklistVersion || SUPPORTED_CHECKLIST_VERSION),
-    [state?.checklistVersion],
-  )
-  const checklistSupported = Boolean(checklist)
-  const isLocked = state?.status === INSPECTION_STATUS.SUBMITTED
-  const readOnly = !checklistSupported || isLocked
-  const busy = starting || saving || submitting
-
-  // ── 1. Tải thông tin xe ─────────────────────────────────────────────────
   useEffect(() => {
     let active = true
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setLoadingCar(true)
-    setLoadError(null)
-    setCar(null)
-
-    getManagedCar(carId)
-      .then((data) => {
-        if (!active) return
-        if (!data) {
-          setLoadError('Không tìm thấy xe này trong hệ thống.')
-          return
+    async function load() {
+      try {
+        if (!isInspectionId(inspectionId ?? carId)) throw new Error('Mã hồ sơ không hợp lệ.')
+        const requestedRecord = inspectionId ? await getInspection(inspectionId) : null
+        if (inspectionId && !requestedRecord?._id) throw new Error('Không tìm thấy phiếu kiểm định.')
+        const id = requestedRecord?.carId ?? carId
+        const [vehicle, nextCertificate] = await Promise.all([
+          getInspectionVehicle(id),
+          readCertificate(id),
+        ])
+        const nextCar = vehicle?.car
+        if (!nextCar) throw new Error('Không tìm thấy xe.')
+        const openId = vehicle.openInspection?._id
+        const record = requestedRecord ?? (openId ? await getInspection(openId) : null)
+        if (openId && !record?._id) throw new Error('Không tìm thấy phiếu kiểm định đang mở.')
+        if (active) {
+          setCar(nextCar)
+          setCertificate(nextCertificate)
+          setDraft(initializeDraft(record, permissions))
+          setLoadError(null)
         }
-        setCar(data)
-      })
-      .catch((error) => {
-        if (!active) return
-        setLoadError(inspectionErrorMessage(error, 'Không tải được thông tin xe.'))
-      })
-      .finally(() => {
-        if (active) setLoadingCar(false)
-      })
-
-    return () => {
-      active = false
-    }
-  }, [carId])
-
-  // ── Chữ ký upload gắn với biên bản đang mở ──────────────────────────────
-  const getSignatureCache = useCallback((inspectionId) => {
-    if (!inspectionId) return null
-    if (!signatureCacheRef.current || signatureCacheRef.current.inspectionId !== inspectionId) {
-      signatureCacheRef.current = {
-        inspectionId,
-        cache: createSignatureCache(() => requestDraftUploadSignature(inspectionId)),
-      }
-    }
-    return signatureCacheRef.current.cache
-  }, [])
-
-  /** Nhận state từ BE, khôi phục bản soạn dở nếu có (chống mất dữ liệu khi quay lại). */
-  const adoptRecord = useCallback((nextRecord, { allowCacheRestore = true } = {}) => {
-    const nextChecklist = getChecklistByVersion(nextRecord?.checklistVersion || SUPPORTED_CHECKLIST_VERSION)
-    if (!nextChecklist) {
-      setRecord(nextRecord)
-      setState(null)
-      return
-    }
-    const hydrated = hydrateState(nextRecord, nextChecklist)
-    const cached = allowCacheRestore ? readDraftCache(carId) : null
-
-    if (
-      cached
-      && cached.inspectionId === hydrated.inspectionId
-      && Array.isArray(cached.dirty)
-      && cached.dirty.length > 0
-    ) {
-      setRecord(nextRecord)
-      setState(cached.state)
-      setDirty(new Set(cached.dirty))
-      setRestoredFromCache(true)
-      return
-    }
-
-    setRecord(nextRecord)
-    setState(hydrated)
-    setDirty(new Set())
-    setRestoredFromCache(false)
-  }, [carId])
-
-  /**
-   * Tạo hoặc tải biên bản nháp của xe.
-   * Với xe UNDER_INSPECTION thì gọi ngay khi mở màn (nháp gần như chắc chắn đã tồn tại,
-   * lời gọi chỉ để lấy id). Với xe DRAFT/INCOMING/REJECTED thì chờ Sale bấm nút, vì tạo
-   * nháp sẽ đổi trạng thái xe sang UNDER_INSPECTION — không tự đổi khi người dùng chỉ xem.
-   */
-  const startDraft = useCallback(async () => {
-    if (!carId || starting) return null
-    setStarting(true)
-    setActionError(null)
-    try {
-      const { record: draftRecord, created } = await loadOrCreateInspectionDraft(carId)
-      adoptRecord(draftRecord, { allowCacheRestore: !created })
-      // Xe vừa được BE chuyển sang UNDER_INSPECTION khi tạo nháp mới.
-      if (created) setCar((current) => (current ? { ...current, status: 'UNDER_INSPECTION' } : current))
-      return draftRecord
-    } catch (error) {
-      if (isLockedError(error)) {
-        // Xe đã có biên bản gửi rồi: mở ở chế độ chỉ xem.
-        const existingId = errorDetailsOf(error).find((entry) => entry?.field === 'inspectionId')?.message
-        if (existingId) {
+        if (!record && permissions.write && isReinspectionCar(nextCar)) {
+          if (!Object.hasOwn(TEMPLATE_LABELS, nextCar.fuelType)) return
           try {
-            const submitted = await getInspection(existingId)
-            adoptRecord(submitted, { allowCacheRestore: false })
-            return submitted
-          } catch {
-            /* rơi xuống báo lỗi bên dưới */
+            const template = await getInspectionTemplate(nextCar.fuelType)
+            if (active) setCurrentTemplate(template)
+          } catch (cause) {
+            if (active) setTemplateError(inspectionErrorMessage(cause, 'Không tải được mẫu kiểm định hiện hành.'))
           }
         }
+      } catch (cause) {
+        if (active) setLoadError(inspectionErrorMessage(cause, cause.response ? 'Không tải được hồ sơ kiểm định.' : cause.message))
+      } finally {
+        if (active) setLoading(false)
       }
-      const message = inspectionErrorMessage(error, 'Không mở được biên bản kiểm định.')
-      setActionError(message)
-      return null
-    } finally {
-      setStarting(false)
     }
-  }, [adoptRecord, carId, starting])
+    void load()
+    return () => { active = false }
+  }, [attempt, carId, inspectionId, permissions])
+
+  const record = draft?.record
+  const state = draft?.state
+  const form = getRecordForm(record)
+  const checklist = useMemo(() => getRecordChecklist(record), [record])
+  const criteria = form?.format === 'CRITERIA'
+  const reinspection = isReinspectionCar(car)
+  const isDraft = record?.status === 'DRAFT' && Boolean(form && state?.templateRevision)
+  const canEdit = isDraft && permissions.write
+  const canSubmit = isDraft && permissions.submit
+  const missingOpenInspection = car?.status === 'UNDER_INSPECTION' && !record
+  const canStart = permissions.write && !record && !missingOpenInspection && isInspectionId(carId) &&
+    car?.isActive !== false && (INSPECTABLE_CAR_STATUSES.includes(car?.status) || (reinspection && currentTemplate?.format === 'CRITERIA'))
+  const violations = useMemo(
+    () => {
+      if (!isDraft) return []
+      return criteria ? criteriaIssues(state, checklist, car?.mileage, draft.dirty) : collectFormViolations(state, checklist, car)
+    },
+    [car, checklist, criteria, draft, isDraft, state],
+  )
 
   useEffect(() => {
-    if (!car || car.status !== 'UNDER_INSPECTION' || state || starting) return
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    startDraft()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [car?.status, car?._id]);
-
-  // ── Cập nhật state + đánh dấu section bẩn ───────────────────────────────
-  const markDirty = useCallback((keys) => {
-    setDirty((current) => {
-      const next = new Set(current)
-      ;(Array.isArray(keys) ? keys : [keys]).forEach((key) => next.add(key))
-      return next
+    if (!canEdit || !draft?.dirty.size) return
+    writeDraftCache(record.carId, {
+      owner: permissions.actor, inspectionId: record._id, serverUpdatedAt: record.updatedAt,
+      state: draft.state, dirty: [...draft.dirty],
     })
-  }, [])
+  }, [canEdit, draft, permissions.actor, record])
 
-  const mutate = useCallback((updater, dirtyKeys) => {
-    setState((current) => (current ? updater(cloneState(current)) : current))
-    if (dirtyKeys) markDirty(dirtyKeys)
-    setActionError(null)
-  }, [markDirty])
+  function accept(nextRecord, allowRestore = false) {
+    if (!nextRecord?._id) throw new Error('Máy chủ chưa trả về biên bản.')
+    if (!allowRestore) clearDraftCache(nextRecord.carId)
+    setDraft(initializeDraft(nextRecord, permissions, allowRestore))
+  }
 
-  const mutateGroup = useCallback((groupKey, updater) => {
-    mutate((draft) => {
-      const index = draft.groups.findIndex((group) => group.groupKey === groupKey)
-      if (index === -1) return draft
-      draft.groups[index] = updater(draft.groups[index])
-      return draft
-    }, DIRTY.group(groupKey))
-  }, [mutate])
-
-  const setVehicleField = useCallback((key, value) => {
-    mutate((draft) => {
-      draft.vehicleInfo.confirmed[key] = value
-      return draft
-    }, DIRTY.VEHICLE_INFO)
-  }, [mutate])
-
-  const setOverviewPhoto = useCallback((position, url) => {
-    mutate((draft) => {
-      draft.overviewPhotos[position] = url
-      return draft
-    }, DIRTY.OVERVIEW_PHOTOS)
-  }, [mutate])
-
-  const setGroupNote = useCallback((groupKey, value) => {
-    mutateGroup(groupKey, (group) => ({ ...group, note: value }))
-  }, [mutateGroup])
-
-  const setGroupPhotos = useCallback((groupKey, photos) => {
-    mutateGroup(groupKey, (group) => ({ ...group, photos }))
-  }, [mutateGroup])
-
-  const setOdometerPhoto = useCallback((groupKey, url) => {
-    mutateGroup(groupKey, (group) => ({ ...group, odometerPhoto: url }))
-  }, [mutateGroup])
-
-  const setItemResult = useCallback((groupKey, itemKey, result) => {
-    mutateGroup(groupKey, (group) => ({
-      ...group,
-      items: group.items.map((item) => (item.itemKey === itemKey ? { ...item, result } : item)),
+  function mutate(key, update) {
+    if (!canEdit || inFlight.current) return
+    setServerIssues([])
+    setError(null)
+    setDraft((current) => ({
+      ...current,
+      state: update(current.state),
+      dirty: new Set([...current.dirty, key]),
     }))
-    // Kết quả hạng mục quyết định tiêu chí đạt/không đạt (BE suy ra từ hạng mục).
-    setState((current) => {
-      if (!current) return current
-      const groupDef = checklist?.find((entry) => entry.key === groupKey)
-      const group = current.groups.find((entry) => entry.groupKey === groupKey)
-      if (!groupDef || !group) return current
-      return { ...current, groupVerdicts: { ...current.groupVerdicts, [groupKey]: isGroupPassed(group, groupDef) } }
+  }
+
+  function setOdo(odo) {
+    mutate(ODO_FIELD, (current) => ({ ...current, odo }))
+  }
+
+  function changeResult(criterionId, update) {
+    mutate(resultField(criterionId), (current) => {
+      const previous = Object.hasOwn(current.results, criterionId) ? current.results[criterionId] : null
+      const row = previous ?? { criterionId, outcome: null, note: '', evidenceImages: [] }
+      return { ...current, results: { ...current.results, [criterionId]: { ...row, ...update(row) } } }
     })
-  }, [checklist, mutateGroup])
+  }
 
-  const setItemNote = useCallback((groupKey, itemKey, value) => {
-    mutateGroup(groupKey, (group) => ({
-      ...group,
-      items: group.items.map((item) => (item.itemKey === itemKey ? { ...item, note: value } : item)),
-    }))
-  }, [mutateGroup])
-
-  const setItemPhotos = useCallback((groupKey, itemKey, photos) => {
-    mutateGroup(groupKey, (group) => ({
-      ...group,
-      items: group.items.map((item) => (item.itemKey === itemKey ? { ...item, photos } : item)),
-    }))
-  }, [mutateGroup])
-
-  const setMinorDefects = useCallback((groupKey, minorDefects) => {
-    mutateGroup(groupKey, (group) => ({ ...group, minorDefects }))
-  }, [mutateGroup])
-
-  /**
-   * Checkbox của TrustCarInspectionChecklist: tích = "xe đạt tiêu chí này".
-   * Tiện ích: các hạng mục CHƯA đánh giá được đặt PASS hàng loạt. Hạng mục đã đánh giá
-   * (FAIL / NOT_CHECKABLE) được giữ nguyên để không mất dữ liệu Sale đã nhập.
-   * Bỏ tích không xoá gì cả — chỉ là khẳng định tiêu chí không đạt, và panel kiểm tra
-   * sẽ yêu cầu đánh dấu hạng mục tương ứng.
-   */
-  const setGroupVerdict = useCallback((groupKey, checked) => {
-    setState((current) => {
-      if (!current) return current
-      const groupDef = checklist?.find((entry) => entry.key === groupKey)
-      if (!groupDef) return current
-      const groups = current.groups.map((group) => {
-        if (group.groupKey !== groupKey || !checked) return group
-        return {
-          ...group,
-          items: group.items.map((item) => (item.result ? item : { ...item, result: 'PASS' })),
-        }
-      })
-      return { ...current, groups, groupVerdicts: { ...current.groupVerdicts, [groupKey]: checked } }
+  function setAnswer(id, value) {
+    mutate(answerKey(id), (current) => {
+      const next = typeof value === 'function' ? value(current.answers[id]) : value
+      return { ...current, answers: { ...current.answers, [id]: next ?? null } }
     })
-    markDirty(DIRTY.group(groupKey))
-    setActionError(null)
-  }, [checklist, markDirty])
+  }
 
-  /** "Đánh giá nhanh cả nhóm": đặt mọi hạng mục của nhóm về một kết quả. */
-  const applyResultToGroup = useCallback((groupKey, result) => {
-    mutateGroup(groupKey, (group) => ({
-      ...group,
-      items: group.items.map((item) => ({ ...item, result })),
+  function setVehicleField(key, value) {
+    mutate(DIRTY.VEHICLE_INFO, (current) => ({
+      ...current, vehicleInfo: { confirmed: { ...current.vehicleInfo.confirmed, [key]: value } },
     }))
-    setState((current) => {
-      if (!current) return current
-      const groupDef = checklist?.find((entry) => entry.key === groupKey)
-      const group = current.groups.find((entry) => entry.groupKey === groupKey)
-      if (!groupDef || !group) return current
-      const nextItems = group.items.map((item) => ({ ...item, result }))
-      return {
-        ...current,
-        groupVerdicts: {
-          ...current.groupVerdicts,
-          [groupKey]: nextItems.every((item) => item.result === 'PASS'),
-        },
-      }
-    })
-  }, [checklist, mutateGroup])
+  }
 
-  // ── Upload ảnh bằng chứng ───────────────────────────────────────────────
-  const uploadEvidence = useCallback(async (file, { onProgress } = {}) => {
-    const inspectionId = state?.inspectionId
-    if (!inspectionId) {
-      throw new Error('Chưa có biên bản nháp để đính kèm ảnh. Hãy bắt đầu lập biên bản trước.')
+  function setOverviewPhoto(key, value) {
+    mutate(DIRTY.OVERVIEW_PHOTOS, (current) => ({
+      ...current, overviewPhotos: { ...current.overviewPhotos, [key]: value },
+    }))
+  }
+
+  function changeGroup(key, update) {
+    mutate(DIRTY.group(key), (current) => ({
+      ...current, groups: current.groups.map((group) => group.groupKey === key ? update(group) : group),
+    }))
+  }
+
+  async function uploadEvidence(file, { onProgress } = {}) {
+    if (!canEdit || inFlight.current) throw new Error('Không thể thêm ảnh cho biên bản này.')
+    if (signature.current?.id !== record._id) {
+      signature.current = { id: record._id, cache: createSignatureCache(() => requestDraftUploadSignature(record._id)) }
     }
-    const cache = getSignatureCache(inspectionId)
-    const signature = await cache.get()
-    const invalid = validateEvidenceFile(file, signature.allowedFormats)
-    if (invalid) throw new Error(invalid)
-
-    setUploadingCount((count) => count + 1)
+    const { cache } = signature.current
+    uploadCount.current += 1
+    setUploading(uploadCount.current)
     try {
-      const uploaded = await uploadEvidencePhoto(file, signature, { onProgress })
-      return uploaded.url
-    } catch (error) {
-      // Chữ ký hết hạn hoặc biên bản vừa bị khoá: lần sau xin chữ ký mới.
+      const credentials = await cache.get()
+      const validation = validateEvidenceFile(file, credentials.allowedFormats)
+      if (validation) throw new Error(validation)
+      return (await uploadEvidencePhoto(file, credentials, { onProgress })).url
+    } catch (cause) {
       cache.invalidate()
-      if (isLockedError(error) || errorCodeOf(error) === 'INSPECTION_LOCKED') {
-        throw new Error('Biên bản đã được gửi, không thể thêm ảnh.', { cause: error })
-      }
-      throw error
+      throw cause.response && cause.response.config?.url?.endsWith('/upload-signature')
+        ? new Error(inspectionErrorMessage(cause), { cause }) : cause
     } finally {
-      setUploadingCount((count) => Math.max(0, count - 1))
+      uploadCount.current -= 1
+      setUploading(uploadCount.current)
     }
-  }, [getSignatureCache, state?.inspectionId])
+  }
 
-  // ── Kiểm tra trước khi gửi ──────────────────────────────────────────────
-  const violations = useMemo(() => {
-    if (!state || !checklist || isLocked) return []
-    return collectViolations({
-      state,
-      checklist,
-      car,
-      inspectionId: state.inspectionId,
-    })
-  }, [car, checklist, isLocked, state])
-
-  const evidenceCount = useMemo(() => (state ? countEvidencePhotos(state) : 0), [state])
-
-  // ── Lưu nháp ────────────────────────────────────────────────────────────
-  const saveDraft = useCallback(async ({ quiet = false } = {}) => {
-    const inspectionId = state?.inspectionId
-    // Không chặn khi đang submit: submit cố tình lưu phần đang bẩn trước, vì Backend
-    // chấm điểm trên bản ghi đã lưu trong DB.
-    if (!inspectionId || saving || isLocked) return { ok: false, skipped: true }
-
-    const patch = buildDraftPatch(state, dirty)
-    if (!hasPatchContent(patch)) return { ok: true, skipped: true }
-
-    setSaving(true)
-    setActionError(null)
+  async function run(name, work) {
+    if (inFlight.current || uploadCount.current) return false
+    inFlight.current = true
+    setAction(name)
+    setError(null)
+    setServerIssues([])
     try {
-      const saved = await saveInspectionDraft(inspectionId, patch)
-      setRecord(saved)
-      setState((current) => (current ? { ...current, status: saved?.status || current.status } : current))
-      setDirty(new Set())
-      clearDraftCache(carId)
-      return { ok: true, skipped: false, quiet }
-    } catch (error) {
-      const message = inspectionErrorMessage(error, 'Chưa lưu được biên bản.')
-      setActionError(message)
-      return { ok: false, message }
+      return (await work()) ?? true
+    } catch (failure) {
+      const cause = failure.patch ? failure.cause : failure
+      const code = errorCodeOf(cause)
+      setError({ code, message: inspectionErrorMessage(cause, cause.response ? undefined : cause.message) })
+      const details = errorDetailsOf(cause)
+      if (cause?.response?.status === 403) permissions.retry()
+      setServerIssues(criteria
+        ? criteriaErrorFields(details, checklist, failure.patch?.results ?? [])
+        : formErrorDetails(details, checklist ?? [], failure.patch?.answers ?? record?.answers ?? []))
+      return false
     } finally {
-      setSaving(false)
+      inFlight.current = false
+      setAction(null)
     }
-  }, [carId, dirty, isLocked, saving, state])
+  }
 
-  // ── Gửi biên bản ────────────────────────────────────────────────────────
-  const submit = useCallback(async () => {
-    if (!state?.inspectionId || submitting || saving || isLocked) return { ok: false }
-
-    if (evidenceCount === 0) {
-      const message = 'Chưa có ảnh bằng chứng nào. Phải chụp và tải ảnh lên trước khi gửi biên bản.'
-      setActionError(message)
-      return { ok: false, message }
-    }
-    if (violations.length > 0) {
-      const message = `Biên bản còn ${violations.length} mục cần hoàn tất. Xem danh sách bên dưới.`
-      setActionError(message)
-      return { ok: false, message, violations }
-    }
-
-    setSubmitting(true)
-    setActionError(null)
+  async function persist() {
+    const patch = criteria ? criteriaPatch(state, draft.dirty) : makeInspectionPatch(state, draft.dirty)
+    if (!patch) return record
     try {
-      // BE chấm điểm trên bản ghi đã lưu → lưu hết phần đang bẩn trước.
-      const saved = await saveDraft({ quiet: true })
-      if (saved && saved.ok === false) {
-        setSubmitting(false)
-        return { ok: false, message: saved.message }
-      }
-
-      const result = await submitInspection(state.inspectionId)
-      const submittedRecord = result?.inspectionRecord ?? null
-      setSubmitResult(result || null)
-      if (submittedRecord) {
-        adoptRecord(submittedRecord, { allowCacheRestore: false })
-      }
-      if (result?.car) setCar(result.car)
-      clearDraftCache(carId)
-      signatureCacheRef.current = null
-      setDirty(new Set())
-      return { ok: true, result }
-    } catch (error) {
-      const details = errorDetailsOf(error)
-      const message = inspectionErrorMessage(error, 'Không gửi được biên bản.')
-      setActionError(message)
-      return {
-        ok: false,
-        message,
-        violations: errorCodeOf(error) === 'INSPECTION_INCOMPLETE' && checklist
-          ? translateBackendViolations(details, checklist)
-          : [],
-      }
-    } finally {
-      setSubmitting(false)
+      const saved = await saveInspectionDraft(record._id, patch)
+      accept(saved)
+      return saved
+    } catch (cause) {
+      throw Object.assign(new Error('Chưa lưu được biên bản.', { cause }), { patch })
     }
-  }, [adoptRecord, carId, checklist, evidenceCount, isLocked, saveDraft, saving, state, submitting, violations])
-
-  // ── Chống mất dữ liệu ───────────────────────────────────────────────────
-  useEffect(() => {
-    if (!state || dirty.size === 0) return undefined
-    writeDraftCache(carId, {
-      inspectionId: state.inspectionId,
-      state: cloneState(state),
-      dirty: Array.from(dirty),
-      savedAt: Date.now(),
-    })
-    return undefined
-  }, [carId, dirty, state])
-
-  useEffect(() => {
-    if (dirty.size === 0) return undefined
-    const handler = (event) => {
-      event.preventDefault()
-      event.returnValue = ''
-    }
-    window.addEventListener('beforeunload', handler)
-    return () => window.removeEventListener('beforeunload', handler)
-  }, [dirty.size])
-
-  const reloadCar = useCallback(async () => {
-    try {
-      const data = await getManagedCar(carId)
-      if (data) setCar(data)
-    } catch {
-      /* giữ nguyên dữ liệu cũ, đã có thông báo ở nơi phát sinh lỗi */
-    }
-  }, [carId])
+  }
 
   return {
-    // dữ liệu
-    car,
-    record,
-    state,
-    checklist,
-    checklistSupported,
-    violations,
-    evidenceCount,
-    submitResult,
-    // trạng thái UI
-    loadingCar,
-    loadError,
-    actionError,
-    starting,
-    saving,
-    submitting,
-    uploading: uploadingCount > 0,
-    uploadingCount,
-    busy,
-    dirty,
-    isDirty: dirty.size > 0,
-    isLocked,
-    readOnly,
-    canStart: canInspectCar(car) && !state && !loadingCar,
-    restoredFromCache,
-    // hành động
-    startDraft,
-    saveDraft,
-    submit,
-    uploadEvidence,
-    reloadCar,
-    dismissRestored: () => setRestoredFromCache(false),
-    dismissActionError: () => setActionError(null),
-    setVehicleField,
-    setOverviewPhoto,
-    setGroupNote,
-    setGroupPhotos,
-    setOdometerPhoto,
-    setItemResult,
-    setItemNote,
-    setItemPhotos,
-    setMinorDefects,
-    setGroupVerdict,
-    applyResultToGroup,
+    car, record, checklist, state, form, loading, loadError, canStart, canEdit, canSubmit,
+    criteria, reinspection, certificate, templateError, currentTemplate, missingOpenInspection,
+    saveBlocked: criteria && violations.some(({ blocksSave }) => blocksSave),
+    violations, serverIssues, error, action, uploading, restored: draft?.restored,
+    isDirty: Boolean(draft?.dirty.size),
+    retry: () => { setLoading(true); setLoadError(null); setAttempt((count) => count + 1) },
+    setAnswer, setVehicleField, setOverviewPhoto, changeGroup, setOdo, changeResult, uploadEvidence,
+    start: (onOpen) => canStart && run('start', async () => {
+      const { record: nextRecord } = await loadOrCreateInspectionDraft(carId)
+      onOpen(nextRecord._id)
+    }),
+    save: () => canEdit && !violations.some(({ blocksSave }) => blocksSave) && run('save', persist),
+    submit: () => canSubmit && !violations.length && run('submit', async () => {
+      const saved = await persist()
+      const verdict = await submitInspection(saved._id, saved.templateRevision ?? state.templateRevision)
+      const next = verdict?.inspectionRecord ?? (verdict?.status === 'PENDING_APPROVAL' ? verdict : null)
+      accept(next)
+      if (verdict.car) setCar(verdict.car)
+      setCertificate(await readCertificate(next.carId))
+      return { status: next.status, result: next.result, car: verdict.car }
+    }),
+    refreshCertificate: () => run('certificate', async () => setCertificate(await readCertificate(record?.carId ?? carId))),
+    reload: () => run('reload', async () => {
+      if (!record) {
+        setLoading(true)
+        setLoadError(null)
+        setCurrentTemplate(null)
+        setTemplateError(null)
+        setAttempt((count) => count + 1)
+        return
+      }
+      const next = await getInspection(record._id)
+      const vehicle = await getInspectionVehicle(next.carId)
+      if (vehicle?.car) setCar(vehicle.car)
+      if (criteria && next.status === 'DRAFT' && next.template?.format === 'CRITERIA' && draft.dirty.size) {
+        const latest = initializeDraft(next, permissions, false)
+        const compatible = new Set([ODO_FIELD, ...next.template.groups.map(({ key }) => resultField(key))])
+        const edits = new Set([...draft.dirty].filter((field) => compatible.has(field)))
+        if (edits.has(ODO_FIELD)) latest.state.odo = state.odo
+        for (const { key } of next.template.groups) {
+          if (edits.has(resultField(key))) {
+            latest.state.results = { ...latest.state.results, [key]: state.results[key] }
+          }
+        }
+        latest.dirty = edits
+        latest.restored = edits.size > 0
+        setDraft(latest)
+        if (edits.size !== draft.dirty.size) {
+          setError({ message: 'Mẫu mới đã bỏ một số tiêu chí đang sửa. Hãy rà lại các tiêu chí còn lại.' })
+        }
+      } else {
+        accept(next)
+      }
+      setCertificate(await readCertificate(next.carId))
+    }),
   }
 }
-
-export default useInspectionDraft

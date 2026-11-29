@@ -1,63 +1,30 @@
-/**
- * KAN-55 – Tầng API của màn kiểm định (chỉ gọi endpoint Backend đã có, không tạo endpoint mới).
- *
- * Backend (TrustCar-BE-Develop/src/routes/inspectionRoutes.js), tất cả yêu cầu đăng nhập,
- * quyền SALES_STAFF hoặc ADMIN:
- *   GET    /manage/cars?status=…              danh sách xe (quyền car:read) – màn danh sách
- *   GET    /manage/cars/:id                   chi tiết xe (populate createdBy) – khối thông tin xe
- *   POST   /inspections/cars/:id/draft        tạo biên bản nháp, xe → UNDER_INSPECTION
- *   GET    /inspections/:id                   đọc biên bản (nháp hoặc đã gửi)
- *   PATCH  /inspections/:id                   lưu từng phần của biên bản nháp
- *   POST   /inspections/:id/upload-signature  chữ ký upload ảnh vào thư mục của biên bản
- *   POST   /inspections/:id/submit            chấm điểm CPO, khoá biên bản, đổi trạng thái xe
- *   POST   /inspections/cars/:id/inspect      kiểm định nhanh 5 boolean (không dùng ở màn này)
- *
- * Envelope: { success, message, data, meta? }; lỗi: { success:false, message, code, errors? }.
- */
-
 import api from '../../../services/api'
-import { INSPECTION_ERROR_CODE, QUEUE_CAR_STATUSES, QUEUE_PAGE_SIZE } from '../constants/inspectionConstants'
+import { INSPECTION_ERROR_CODE } from '../constants/inspectionConstants'
+import { errorCodeOf } from '../utils/inspectionErrors'
 
-/**
- * `carService.getCars` của BE gán thẳng `filter.status = query.status`, nên gửi lặp tham số
- * `status` (status=A&status=B) để MongoDB lọc theo $in. Không dùng `params` dạng mảng của axios
- * vì axios mặc định serialise thành `status[]=A`, BE sẽ không đọc được.
- */
-function buildCarsQuery({ statuses, search, page, limit, sortBy = 'createdAt', sortDir = 'desc' }) {
-  const params = new URLSearchParams()
-  ;(statuses || []).forEach((status) => params.append('status', status))
-  if (search) params.set('search', search)
-  params.set('page', String(page))
-  params.set('limit', String(limit))
-  params.set('sortBy', sortBy)
-  params.set('sortDir', sortDir)
-  return params.toString()
-}
-
-/**
- * Danh sách xe cần kiểm định (DRAFT, UNDER_INSPECTION, REJECTED).
- * @returns {Promise<{ items: object[], meta: object|null }>}
- */
-export async function listInspectionQueueCars({
-  statuses = QUEUE_CAR_STATUSES,
-  search = '',
-  page = 1,
-  limit = QUEUE_PAGE_SIZE,
-  sortDir = 'desc',
-} = {}) {
-  const { data } = await api.get(`/manage/cars?${buildCarsQuery({ statuses, search, page, limit, sortDir })}`)
+export async function listInspectionQueueCars(params) {
+  const { data } = await api.get('/inspections/queue', { params })
   return { items: data?.data ?? [], meta: data?.meta ?? null }
 }
 
-/** Chi tiết xe ở khu quản trị (mọi trạng thái, có createdBy.fullName). */
-export async function getManagedCar(carId) {
-  const { data } = await api.get(`/manage/cars/${encodeURIComponent(carId)}`)
+export async function getInspectionVehicle(carId) {
+  const { data } = await api.get(`/inspections/cars/${encodeURIComponent(carId)}`)
   return data?.data ?? null
+}
+
+export async function getCurrentCertificate(carId) {
+  try {
+    const { data } = await api.get(`/inspections/cars/${encodeURIComponent(carId)}/current-certificate`)
+    return data?.data ?? null
+  } catch (error) {
+    if (errorCodeOf(error) === 'CPO_CERTIFICATE_NOT_FOUND') return null
+    throw error
+  }
 }
 
 /** POST /inspections/cars/:carId/draft — tạo biên bản nháp mới cho xe. */
 export async function createInspectionDraft(carId) {
-  const { data } = await api.post(`/inspections/cars/${encodeURIComponent(carId)}/draft`)
+  const { data } = await api.post(`/inspections/cars/${encodeURIComponent(carId)}/draft`, {})
   return data?.data ?? null
 }
 
@@ -80,14 +47,19 @@ export async function saveInspectionDraft(inspectionId, patch) {
 }
 
 /**
- * POST /inspections/:id/submit — gửi biên bản.
- * BE đọc bản ghi ĐÃ LƯU trong DB để chấm, nên phải PATCH trước khi gọi hàm này.
- * @returns {Promise<{ car: object, inspectionRecord: object }>}
+ * Trả xe và biên bản đã chốt. Nếu phiếu đạt, xe đã được đăng bán.
  */
-export async function submitInspection(inspectionId) {
-  const { data } = await api.post(`/inspections/${encodeURIComponent(inspectionId)}/submit`)
+export async function submitInspection(inspectionId, baseRevision) {
+  const { data } = await api.post(`/inspections/${encodeURIComponent(inspectionId)}/submit`, { baseRevision })
   return data?.data ?? null
 }
+
+export async function publishLegacyCpoCar(carId) {
+  const { data } = await api.put(`/inspections/cars/${encodeURIComponent(carId)}/approve-sale`)
+  return data?.data
+}
+
+export { getInspectionFormTemplate as getInspectionTemplate } from './inspectionTemplateApi'
 
 /** POST /inspections/:id/upload-signature — chữ ký upload ảnh cho biên bản đang mở. */
 export async function requestDraftUploadSignature(inspectionId) {
@@ -112,25 +84,16 @@ export async function quickInspectCar(carId, { criteria, odo, notes = '', eviden
 
 // ── Xử lý lỗi ───────────────────────────────────────────────────────────────
 
-export function errorCodeOf(error) {
-  return error?.response?.data?.code || null
-}
-
-export function errorStatusOf(error) {
-  return error?.response?.status || 0
-}
-
 /**
  * BE báo "xe đã có biên bản nháp" bằng lỗi 409 INSPECTION_DRAFT_EXISTS và đặt id của
  * biên bản đó vào errors[0].message (xem inspectionShared.draftExistsError).
- * Đây là cách duy nhất để lấy id biên bản nháp từ carId, vì BE không có
- * endpoint liệt kê biên bản theo xe.
+ * Dùng ID trả về khi một tab khác vừa mở phiếu cho cùng xe.
  */
-export function extractExistingDraftId(error) {
-  if (errorCodeOf(error) !== INSPECTION_ERROR_CODE.DRAFT_EXISTS) return null
+export function extractOpenInspectionId(error) {
+  if (![INSPECTION_ERROR_CODE.DRAFT_EXISTS, 'INSPECTION_PENDING_APPROVAL'].includes(errorCodeOf(error))) return null
   const details = error?.response?.data?.errors
   const entry = Array.isArray(details)
-    ? details.find((detail) => detail?.field === 'inspectionId') || details[0]
+    ? details.find((detail) => detail?.field === 'inspectionId')
     : null
   const id = entry?.message || entry?.inspectionId || null
   return id && /^[0-9a-fA-F]{24}$/.test(String(id)) ? String(id) : null
@@ -147,7 +110,7 @@ export async function loadOrCreateInspectionDraft(carId) {
     if (!record) throw new Error('Backend không trả về biên bản nháp.')
     return { record, created: true }
   } catch (error) {
-    const existingId = extractExistingDraftId(error)
+    const existingId = extractOpenInspectionId(error)
     if (!existingId) throw error
     const record = await getInspection(existingId)
     if (!record) throw error

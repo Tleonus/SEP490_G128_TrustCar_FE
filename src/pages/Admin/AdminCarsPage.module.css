@@ -203,6 +203,15 @@
   white-space: nowrap;
 }
 
+a.carName {
+  color: var(--color-accent);
+}
+
+a.carName:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .carCode {
   display: inline-block;
   margin-top: 3px;

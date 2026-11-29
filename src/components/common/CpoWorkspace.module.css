@@ -1,0 +1,137 @@
+.page {
+  width: 100%;
+  max-width: 1440px;
+  min-width: 0;
+  margin-inline: auto;
+  padding: 28px 32px 48px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+
+.header {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: clamp(24px, 2.4vw, 32px);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.description {
+  margin: 6px 0 0;
+  max-width: 65ch;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.surface {
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-xs);
+}
+
+.field {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  min-width: 0;
+}
+
+.field > label {
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.field :global(input::placeholder),
+.field :global(.ant-select-selection-placeholder),
+.field :global(.ant-select-placeholder) {
+  color: var(--color-text-secondary);
+  opacity: 1;
+}
+
+.page :global(.ant-btn:not(.ant-btn-link)) {
+  white-space: nowrap;
+}
+
+.page :is(a, button):focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.surface :global(.ant-table-thead > tr > th:first-child),
+.surface :global(.ant-table-thead > tr > th:last-child) {
+  border-radius: 0;
+}
+
+.count {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.skeleton {
+  padding: 12px clamp(14px, 3vw, 24px);
+}
+
+.skeleton > div {
+  padding-block: 12px;
+}
+
+.skeleton > div + div {
+  border-top: 1px solid var(--color-border);
+}
+
+.empty {
+  margin: 0;
+  padding: 38px 16px;
+}
+
+.pagination {
+  display: flex;
+  justify-content: flex-end;
+  padding: 14px 16px;
+  border-top: 1px solid var(--color-border);
+}
+
+@media (max-width: 960px) {
+  .page { padding-inline: 24px; }
+}
+
+@media (max-width: 767px) {
+  .page {
+    gap: 14px;
+    padding: 18px 12px 32px;
+  }
+
+  .header {
+    align-items: start;
+    flex-direction: column;
+  }
+
+  .pagination { justify-content: center; }
+}

@@ -173,10 +173,10 @@ function formatShortPrice(vnd) {
  */
 export function parseSmartSearchQuery(rawQuery = '') {
   const original = String(rawQuery || '').trim()
-  if (!original) {
+  if (!original || /^TC-\d{4}(?:-\d*)?$/i.test(original)) {
     return {
-      original: '',
-      cleanSearch: '',
+      original,
+      cleanSearch: original,
       recognizedTags: [],
       hasStructuredFilters: false,
     }

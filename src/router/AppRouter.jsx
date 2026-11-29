@@ -4,6 +4,7 @@ import MainLayout from '../layouts/MainLayout'
 import AdminLayout from '../layouts/AdminLayout'
 import AdminRoute from './AdminRoute'
 import AdminOnlyRoute from './AdminOnlyRoute'
+import CertificateAccess from '../features/cpo-certificates/components/CertificateAccess'
 import HomePage from '../pages/Home/HomePage'
 import CarsPage from '../pages/Cars/CarsPage'
 import CarDetailPage from '../pages/CarDetail/CarDetailPage'
@@ -29,13 +30,9 @@ const ComparePage = lazy(() => import('../features/vehicle-compare/pages/Compare
 const SavedCarsPage = lazy(() => import('../features/saved-cars/pages/SavedCarsPage.jsx'))
 const CpoCertificatesPage = lazy(() => import('../features/cpo-certificates/pages/CpoCertificatesPage.jsx'))
 const CpoCertificateDetailPage = lazy(() => import('../features/cpo-certificates/pages/CpoCertificateDetailPage.jsx'))
-// KAN-55: kiểm định xe cho Sale
 const InspectionQueuePage = lazy(() => import('../features/inspection/pages/InspectionQueuePage.jsx'))
 const InspectionDetailPage = lazy(() => import('../features/inspection/pages/InspectionDetailPage.jsx'))
-// KAN-34: tổng quan kiểm định, dẫn sang các màn KAN-55/KAN-56
-const InspectionDashboardPage = lazy(() => import('../features/inspection-dashboard/pages/InspectionDashboardPage.jsx'))
-// KAN-56: bảng điều khiển duyệt cho Admin
-const ApprovalPage = lazy(() => import('../features/cpo-approval/pages/ApprovalPage.jsx'))
+const InspectionTemplatesPage = lazy(() => import('../features/inspection/pages/InspectionTemplatesPage.jsx'))
 // KAN-35: tổng quan điều hành (KPI, doanh thu, hoạt động gần đây)
 const AdminDashboardPage = lazy(() => import('../features/admin-dashboard/pages/AdminDashboardPage.jsx'))
 const MyVisitsPage = lazy(() => import('../features/test-drive-booking/pages/MyVisitsPage.jsx'))
@@ -158,11 +155,7 @@ export default function AppRouter() {
         }
       >
         <Route index element={<Navigate to={ADMIN_PATHS.overview} replace />} />
-        {/* KAN-35: trang tổng quan hợp nhất (tồn kho + KPI + biểu đồ + hoạt động).
-            AdminRoute bên ngoài giới hạn ADMIN + SALES_STAFF; cả hai vai trò đọc được
-            /manage/cars và /leads nên trang mở cho cả hai. Không bọc AdminOnlyRoute ở đây:
-            LoginPage và AdminOnlyRoute đều chuyển hướng về /admin/overview, bọc ADMIN-only
-            sẽ thành vòng lặp với SALES_STAFF. Link sang /admin/approval mới là ADMIN-only. */}
+        {/* KAN-35: trang tổng quan hợp nhất cho nhân viên showroom. */}
         <Route path="overview" element={<Suspense fallback={<LoadingState />}><AdminDashboardPage /></Suspense>} />
         {/* Đường dẫn cũ của KAN-35: giữ để link đã chia sẻ không chết. */}
         <Route path="dashboard" element={<LegacyRedirect to={ADMIN_PATHS.overview} />} />
@@ -175,8 +168,8 @@ export default function AppRouter() {
         <Route path="deposits" element={<Suspense fallback={<LoadingState />}><AdminDepositsPage /></Suspense>} />
         <Route path="vehicle-intake" element={<Suspense fallback={<LoadingState />}><AdminVehicleIntakePage /></Suspense>} />
         <Route path="base-settings" element={<Suspense fallback={<LoadingState />}><AdminBaseSettingsPage /></Suspense>} />
-        <Route path="inspection-dashboard" element={<Suspense fallback={<LoadingState />}><InspectionDashboardPage /></Suspense>} />
-        {/* Kiểm định xe (KAN-55): ADMIN, SALES_STAFF. Backend vẫn kiểm quyền cuối cùng. */}
+        <Route path="inspection-dashboard" element={<Navigate to={ADMIN_PATHS.cpoCertificates} replace />} />
+        {/* Kiểm định xe và soạn mẫu dành cho Inspector. */}
         <Route
           path="inspection"
           element={<Suspense fallback={<LoadingState />}><InspectionQueuePage /></Suspense>}
@@ -185,15 +178,15 @@ export default function AppRouter() {
           path="inspection/:carId"
           element={<Suspense fallback={<LoadingState />}><InspectionDetailPage /></Suspense>}
         />
-        {/* Duyệt kiểm định & mở bán (KAN-56): chỉ ADMIN. Backend vẫn kiểm quyền cuối cùng. */}
         <Route
-          path="approval"
-          element={
-            <AdminOnlyRoute>
-              <Suspense fallback={<LoadingState />}><ApprovalPage /></Suspense>
-            </AdminOnlyRoute>
-          }
+          path="inspection/records/:inspectionId"
+          element={<Suspense fallback={<LoadingState />}><InspectionDetailPage /></Suspense>}
         />
+        <Route
+          path="inspection/templates"
+          element={<Suspense fallback={<LoadingState />}><InspectionTemplatesPage /></Suspense>}
+        />
+        <Route path="approval" element={<Navigate to={ADMIN_PATHS.cpoCertificates} replace />} />
         {/* Nhật ký hoạt động (KAN-40): chỉ ADMIN. Backend vẫn kiểm quyền cuối cùng. */}
         <Route
           path="nhat-ky"
@@ -222,14 +215,14 @@ export default function AppRouter() {
           }
         />
         <Route path="kho-xe" element={<LegacyRedirect to={ADMIN_PATHS.inventory} />} />
-        {/* Chứng nhận CPO: AdminRoute chỉ cho ADMIN, SALES_STAFF; BE vẫn kiểm quyền cuối cùng */}
+        {/* Ba vai trò nội bộ xem chứng nhận khi có quyền đọc kiểm định. */}
         <Route
           path="chung-nhan"
-          element={<Suspense fallback={<LoadingState />}><CpoCertificatesPage /></Suspense>}
+          element={<CertificateAccess><Suspense fallback={<LoadingState />}><CpoCertificatesPage /></Suspense></CertificateAccess>}
         />
         <Route
           path="chung-nhan/:carId"
-          element={<Suspense fallback={<LoadingState />}><CpoCertificateDetailPage /></Suspense>}
+          element={<CertificateAccess><Suspense fallback={<LoadingState />}><CpoCertificateDetailPage /></Suspense></CertificateAccess>}
         />
         {/* Lịch lái thử: AdminRoute chỉ cho ADMIN, SALES_STAFF; BE kiểm quyền appointment:* */}
         <Route

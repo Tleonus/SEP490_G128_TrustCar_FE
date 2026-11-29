@@ -4,57 +4,53 @@
  */
 
 import { Descriptions, Tag } from 'antd'
-import { getCarTitle, getCoverImage } from '../../../utils/car'
-import { formatDate, formatMileage, formatPrice } from '../../../utils/format'
+import { getCoverImage } from '../../../utils/car'
+import { formatMileage } from '../../../utils/format'
+import { TEMPLATE_LABELS } from '../data/inspectionForm'
+import { getInspectionCarTitle } from '../data/inspectionVehicle'
 import { CAR_STATUS_META } from '../constants/inspectionConstants'
 import styles from '../styles/InspectionDetailPage.module.css'
 
-export default function InspectionCarSummary({ car }) {
+export default function InspectionCarSummary({ car, templateKey, children }) {
   if (!car) return null
   const cover = getCoverImage(car)
   const image = typeof cover === 'string' ? cover : cover?.url
   const statusMeta = CAR_STATUS_META[car.status] || { label: car.status, color: 'default' }
-  const createdBy = car.createdBy?.fullName || car.createdBy?.email || '—'
+  const fuel = TEMPLATE_LABELS[car.fuelType ?? templateKey] ?? car.fuelType
+  const title = getInspectionCarTitle(car) || 'Xe kiểm định'
 
   return (
     <section className={styles.summary} aria-labelledby="car-summary-title">
-      <div className={styles.summaryMedia}>
-        {image
-          ? <img src={image} alt={getCarTitle(car)} className={styles.summaryImage} />
-          : <div className={styles.summaryImagePlaceholder} aria-hidden="true" />}
-      </div>
+      {image && <div className={styles.summaryMedia}>
+        <img src={image} alt={title} className={styles.summaryImage} />
+      </div>}
 
       <div className={styles.summaryBody}>
         <header className={styles.summaryHead}>
           <div>
-            <span className={styles.eyebrow}>HỒ SƠ XE</span>
-            <h1 id="car-summary-title" className={styles.summaryTitle}>{getCarTitle(car)}</h1>
+            <h1 id="car-summary-title" className={styles.summaryTitle}>{title}</h1>
             <p className={styles.summaryCode}>
-              Mã xe <strong>{car.vehicleCode || '—'}</strong>
-              {car.vin ? <> · VIN {car.vin}</> : null}
-              {car.licensePlate ? <> · Biển số {car.licensePlate}</> : null}
+              {car.vehicleCode ? <>Mã xe <strong>{car.vehicleCode}</strong></> : <>ID xe <strong>{car._id}</strong></>}
             </p>
           </div>
-          <Tag color={statusMeta.color} className={styles.statusTag}>{statusMeta.label}</Tag>
+          {statusMeta.label && <Tag color={statusMeta.color} className={styles.statusTag}>{statusMeta.label}</Tag>}
         </header>
 
         <Descriptions
           size="small"
+          colon={false}
+          styles={{ label: { color: 'var(--color-text-secondary)' } }}
           column={{ xs: 1, sm: 2, lg: 3 }}
           className={styles.summaryFacts}
           items={[
-            { key: 'year', label: 'Năm sản xuất', children: car.year || '—' },
-            { key: 'mileage', label: 'Số km trên hồ sơ', children: formatMileage(car.mileage) },
-            { key: 'price', label: 'Giá niêm yết', children: formatPrice(car.price) },
-            { key: 'createdBy', label: 'Người tạo hồ sơ', children: createdBy },
-            { key: 'listed', label: 'Ngày nhập kho', children: formatDate(car.listedDate) },
-            {
-              key: 'certificate',
-              label: 'Mã CPO',
-              children: car.cpoCertificateId || 'Chưa có',
-            },
-          ]}
+            { key: 'fuel', label: 'Nhiên liệu', children: fuel },
+            { key: 'year', label: 'Năm sản xuất', children: car.year },
+            { key: 'mileage', label: 'Số km trên hồ sơ', children: Number.isFinite(car.mileage) ? formatMileage(car.mileage) : null },
+            { key: 'vin', label: 'VIN', children: car.vin },
+            { key: 'plate', label: 'Biển số', children: car.licensePlate },
+          ].filter(({ children }) => children != null && children !== '')}
         />
+        {children}
       </div>
     </section>
   )

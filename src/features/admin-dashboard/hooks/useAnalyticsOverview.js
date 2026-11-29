@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { fetchAnalyticsOverview } from '../api/analyticsApi'
 
 /** Chuyển lỗi axios/BE thành thông điệp tiếng Việt cho người dùng. */
@@ -28,36 +28,37 @@ function defaultRange() {
  */
 export function useAnalyticsOverview() {
   const [range, setRangeState] = useState(defaultRange)
-  const [data, setData] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
+  const [response, setResponse] = useState(null)
   const [reloadKey, setReloadKey] = useState(0)
-
-  // debounce 300ms khi range đổi liên tục (date-picker drag).
-  const debounceRef = useRef(null)
   const [debouncedRange, setDebouncedRange] = useState(range)
+
   useEffect(() => {
-    clearTimeout(debounceRef.current)
-    debounceRef.current = setTimeout(() => setDebouncedRange(range), 300)
-    return () => clearTimeout(debounceRef.current)
+    const timer = setTimeout(() => setDebouncedRange(range), 300)
+    return () => clearTimeout(timer)
   }, [range])
 
   useEffect(() => {
     const controller = new AbortController()
-    let active = true
-    setLoading(true)
-    setError(null)
+    const request = { range: debouncedRange, reloadKey }
     fetchAnalyticsOverview(debouncedRange, controller.signal)
-      .then((result) => { if (active) setData(result) })
-      .catch((err) => {
-        if (!active || err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED') return
-        setData(null)
-        setError(analyticsErrorMessage(err))
+      .then((data) => {
+        if (!controller.signal.aborted) setResponse({ ...request, data, error: null })
       })
-      .finally(() => { if (active) setLoading(false) })
+      .catch((error) => {
+        if (controller.signal.aborted) return
+        if (error?.name === 'CanceledError' || error?.code === 'ERR_CANCELED') {
+          setResponse((previous) => ({ ...request, data: previous?.data ?? null, error: null }))
+        } else {
+          setResponse({ ...request, data: null, error: analyticsErrorMessage(error) })
+        }
+      })
 
-    return () => { active = false; controller.abort() }
+    return () => controller.abort()
   }, [debouncedRange, reloadKey])
+
+  const loading = response?.range !== debouncedRange || response?.reloadKey !== reloadKey
+  const data = response?.data ?? null
+  const error = loading ? null : response.error
 
   const setRange = useCallback((next) => {
     if (!next || (!next.from && !next.to)) {
