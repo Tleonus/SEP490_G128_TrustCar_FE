@@ -321,49 +321,59 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 44px;
+  min-height: 46px;
   padding: 0 22px;
-  border-radius: 999px;
+  border-radius: 14px;
+  font-family: var(--font-display);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 800;
+  letter-spacing: 0.01em;
   text-decoration: none;
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, background-color 0.2s ease;
+  transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.12s ease;
 }
 
 .primaryCta:hover,
 .secondaryCta:hover {
-  transform: translateY(-2px);
+  transform: translateY(-1px);
 }
 
 .primaryCta:active,
 .secondaryCta:active {
-  transform: scale(0.97);
+  transform: translateY(3px);
 }
 
 .heroLight .primaryCta {
-  background: var(--gradient-cobalt-surface);
-  background-size: 220% 220%;
+  background: #18181b;
   color: #ffffff;
-  box-shadow: 0 10px 24px -8px rgba(11, 31, 58, 0.42);
-  animation: trustcarGradientFlow 8s ease-in-out infinite;
+  border: 2px solid #27272a;
+  box-shadow: 0 4px 0 0 #09090b;
 }
 
 .heroLight .primaryCta:hover {
-  background-position: 100% 50%;
+  background: #27272a;
   color: #ffffff;
+  box-shadow: 0 5px 0 0 #09090b;
+}
+
+.heroLight .primaryCta:active {
+  box-shadow: 0 1px 0 0 #09090b;
 }
 
 .heroDark .primaryCta {
-  background: var(--gradient-cobalt-surface);
-  background-size: 220% 220%;
-  color: #081527;
-  box-shadow: 0 12px 26px -8px rgba(29, 78, 216, 0.45);
-  animation: trustcarGradientFlow 8s ease-in-out infinite;
+  background: #f59e0b;
+  color: #111827;
+  border: 2px solid #fbbf24;
+  box-shadow: 0 4px 0 0 #b45309;
 }
 
 .heroDark .primaryCta:hover {
-  color: #081527;
-  filter: brightness(1.06);
+  color: #111827;
+  background: #fbbf24;
+  box-shadow: 0 5px 0 0 #b45309;
+}
+
+.heroDark .primaryCta:active {
+  box-shadow: 0 1px 0 0 #b45309;
 }
 
 .heroLight .secondaryCta {

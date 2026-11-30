@@ -3,8 +3,10 @@ import { Routes, Route, Navigate } from 'react-router-dom'
 import MainLayout from '../layouts/MainLayout'
 import AdminLayout from '../layouts/AdminLayout'
 import AdminRoute from './AdminRoute'
+import AdminLanding from './AdminLanding'
 import AdminOnlyRoute from './AdminOnlyRoute'
 import CertificateAccess from '../features/cpo-certificates/components/CertificateAccess'
+import InspectionAccess from '../features/inspection/components/InspectionAccess'
 import HomePage from '../pages/Home/HomePage'
 import CarsPage from '../pages/Cars/CarsPage'
 import CarDetailPage from '../pages/CarDetail/CarDetailPage'
@@ -61,6 +63,10 @@ const ServicesPage = lazy(() => import('../features/services/pages/ServicesPage.
 const VerifyPage = lazy(() => import('../features/vehicle-history/pages/VerifyPage.jsx'))
 const ServiceBookingPage = lazy(() => import('../features/services/pages/ServiceBookingPage.jsx'))
 const AdminServicesPage = lazy(() => import('../features/services/pages/AdminServicesPage.jsx'))
+// Blog / Tin tức công khai (/tin-tuc) và trang quản trị (/admin/tin-tuc)
+const PublicBlogPage = lazy(() => import('../features/blog/pages/PublicBlogPage.jsx'))
+const BlogDetailPage = lazy(() => import('../features/blog/pages/BlogDetailPage.jsx'))
+const AdminBlogPage = lazy(() => import('../features/blog/pages/AdminBlogPage.jsx'))
 
 export default function AppRouter() {
   return (
@@ -99,6 +105,9 @@ export default function AppRouter() {
         <Route path="/dat-coc/:id/that-bai" element={<Suspense fallback={<LoadingState />}><DepositCancelPage /></Suspense>} />
         <Route path="/dat-coc/that-bai" element={<Suspense fallback={<LoadingState />}><DepositCancelPage /></Suspense>} />
         <Route path="/lien-he" element={<ContactPage />} />
+        {/* Blog / Tin tức công khai: ưu đãi showroom + tin xe cũ tổng hợp API */}
+        <Route path="/tin-tuc" element={<Suspense fallback={<LoadingState />}><PublicBlogPage /></Suspense>} />
+        <Route path="/tin-tuc/:slug" element={<Suspense fallback={<LoadingState />}><BlogDetailPage /></Suspense>} />
         {/* KAN-96: dịch vụ showroom công khai + wizard đặt lịch (yêu cầu đăng nhập) */}
         <Route path="/dich-vu" element={<Suspense fallback={<LoadingState />}><ServicesPage /></Suspense>} />
         <Route
@@ -154,7 +163,8 @@ export default function AppRouter() {
           </AdminRoute>
         }
       >
-        <Route index element={<Navigate to={ADMIN_PATHS.overview} replace />} />
+        {/* Trang đích theo vai trò: kiểm định viên vào hàng chờ, còn lại vào tổng quan. */}
+        <Route index element={<AdminLanding />} />
         {/* KAN-35: trang tổng quan hợp nhất cho nhân viên showroom. */}
         <Route path="overview" element={<Suspense fallback={<LoadingState />}><AdminDashboardPage /></Suspense>} />
         {/* Đường dẫn cũ của KAN-35: giữ để link đã chia sẻ không chết. */}
@@ -169,22 +179,22 @@ export default function AppRouter() {
         <Route path="vehicle-intake" element={<Suspense fallback={<LoadingState />}><AdminVehicleIntakePage /></Suspense>} />
         <Route path="base-settings" element={<Suspense fallback={<LoadingState />}><AdminBaseSettingsPage /></Suspense>} />
         <Route path="inspection-dashboard" element={<Navigate to={ADMIN_PATHS.cpoCertificates} replace />} />
-        {/* Kiểm định xe và soạn mẫu dành cho Inspector. */}
+        {/* Kiểm định xe và soạn mẫu: chỉ kiểm định viên (guard theo quyền inspection:read). */}
         <Route
           path="inspection"
-          element={<Suspense fallback={<LoadingState />}><InspectionQueuePage /></Suspense>}
+          element={<InspectionAccess><Suspense fallback={<LoadingState />}><InspectionQueuePage /></Suspense></InspectionAccess>}
         />
         <Route
           path="inspection/:carId"
-          element={<Suspense fallback={<LoadingState />}><InspectionDetailPage /></Suspense>}
+          element={<InspectionAccess><Suspense fallback={<LoadingState />}><InspectionDetailPage /></Suspense></InspectionAccess>}
         />
         <Route
           path="inspection/records/:inspectionId"
-          element={<Suspense fallback={<LoadingState />}><InspectionDetailPage /></Suspense>}
+          element={<InspectionAccess><Suspense fallback={<LoadingState />}><InspectionDetailPage /></Suspense></InspectionAccess>}
         />
         <Route
           path="inspection/templates"
-          element={<Suspense fallback={<LoadingState />}><InspectionTemplatesPage /></Suspense>}
+          element={<InspectionAccess><Suspense fallback={<LoadingState />}><InspectionTemplatesPage /></Suspense></InspectionAccess>}
         />
         <Route path="approval" element={<Navigate to={ADMIN_PATHS.cpoCertificates} replace />} />
         {/* Nhật ký hoạt động (KAN-40): chỉ ADMIN. Backend vẫn kiểm quyền cuối cùng. */}
@@ -234,6 +244,11 @@ export default function AppRouter() {
         <Route
           path="dich-vu"
           element={<Suspense fallback={<LoadingState />}><AdminServicesPage /></Suspense>}
+        />
+        {/* Quản lý Blog / Tin tức & đồng bộ API xe cũ (ADMIN + SALES_STAFF) */}
+        <Route
+          path="tin-tuc"
+          element={<Suspense fallback={<LoadingState />}><AdminBlogPage /></Suspense>}
         />
         {/* Route admin không tồn tại: hiện 404 trong AdminLayout thay vì vùng nội dung trống */}
         <Route

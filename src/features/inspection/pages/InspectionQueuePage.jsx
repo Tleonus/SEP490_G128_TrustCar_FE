@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Alert, App, Button, Empty, Grid, Input, Pagination, Select, Skeleton, Table, Tabs, Tag } from 'antd'
-import { ArrowRightOutlined, FileSearchOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons'
+import { ArrowRightOutlined, FileSearchOutlined, FormOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons'
 import { loadOrCreateInspectionDraft } from '../api/inspectionApi'
 import { useInspectionQueue } from '../hooks/useInspectionQueue'
 import InspectionLookup from '../components/InspectionLookup'
@@ -144,6 +144,9 @@ function InspectionQueue({ access }) {
           <p className={workspace.description}>Theo dõi xe trong kho và mở đúng phiếu kiểm định.</p>
         </div>
         <div className={workspace.actions}>
+          <Link to={ADMIN_PATHS.inspectionTemplates}>
+            <Button icon={<FormOutlined />}>Mẫu kiểm định</Button>
+          </Link>
           <Button icon={<FileSearchOutlined />} onClick={() => setLookupOpen(true)}>Mở theo mã</Button>
         </div>
       </header>

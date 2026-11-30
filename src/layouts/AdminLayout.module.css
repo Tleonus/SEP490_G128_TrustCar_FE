@@ -24,8 +24,8 @@
 }
 
 .app-shell {
-  --font-sans: 'Plus Jakarta Sans', 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
-  --font-display: 'Be Vietnam Pro', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-sans: 'Be Vietnam Pro', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+  --font-display: 'Be Vietnam Pro', 'Space Grotesk', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --tc-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
@@ -94,10 +94,7 @@
   box-sizing: border-box;
 }
 
-.app-shell button,
-.app-shell input,
-.app-shell select,
-.app-shell textarea {
+:where(.app-shell) :where(button, input, select, textarea) {
   font: inherit;
 }
 
@@ -189,15 +186,46 @@
   position: fixed;
   inset: 0 auto 0 0;
   z-index: 60;
+  transition: transform 240ms var(--tc-ease), opacity 220ms var(--tc-ease);
+}
+
+.sidebar-hidden .sidebar {
+  transform: translateX(-100%);
+  opacity: 0;
+  pointer-events: none;
 }
 
 .sidebar-top {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   padding: 2px 8px 16px;
   margin-bottom: 10px;
   border-bottom: 1px solid rgba(148, 182, 218, 0.14);
+}
+
+.sidebar-close-btn {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 182, 218, 0.22);
+  background: rgba(15, 37, 68, 0.72);
+  color: #93c5fd;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  font-size: 14px;
+  transition: background-color 180ms var(--tc-ease), border-color 180ms var(--tc-ease), color 180ms var(--tc-ease);
+}
+
+.sidebar-close-btn:hover {
+  background: rgba(29, 78, 216, 0.42);
+  border-color: rgba(147, 197, 253, 0.55);
+  color: #ffffff;
 }
 
 .brand-lockup {
@@ -258,14 +286,75 @@
   gap: 4px;
 }
 
-.workspace-label {
+.workspace-label,
+.nav-group .workspace-label-btn {
+  width: 100%;
   font-family: var(--font-display);
   color: #7ea0c7;
-  padding: 4px 12px 4px;
+  padding: 5px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
   font-size: 10.5px;
   font-weight: 800;
-  letter-spacing: 1.35px;
+  line-height: 1.3;
+  letter-spacing: 1.15px;
   text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 180ms var(--tc-ease), color 180ms var(--tc-ease);
+}
+
+.workspace-label-btn:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #c8def7;
+}
+
+.group-has-active {
+  background: rgba(29, 78, 216, 0.2);
+  color: #93c5fd;
+}
+
+.workspace-label-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.group-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.group-count {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(147, 197, 253, 0.16);
+  color: #93c5fd;
+  font-size: 10px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: 0;
+}
+
+.group-chevron {
+  font-size: 10px;
+  transition: transform 200ms var(--tc-ease);
+}
+
+.group-chevron-collapsed {
+  transform: rotate(-90deg);
 }
 
 .nav-group-items {
@@ -474,6 +563,33 @@
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  transition: width 240ms var(--tc-ease), margin-left 240ms var(--tc-ease);
+}
+
+.sidebar-hidden .main-content {
+  width: 100%;
+  margin-left: 0;
+}
+
+.sidebar-toggle-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid #d5e0ee;
+  background: #ffffff;
+  color: #0b1f3a;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  font-size: 15px;
+  transition: background-color 180ms var(--tc-ease), border-color 180ms var(--tc-ease), color 180ms var(--tc-ease);
+}
+
+.sidebar-toggle-btn:hover {
+  background: #ecf3ff;
+  border-color: #1d4ed8;
+  color: #1d4ed8;
 }
 
 .topbar {
@@ -875,6 +991,8 @@
   }
   .workspace-badge,
   .workspace-label,
+  .workspace-label-btn,
+  .sidebar-close-btn,
   .sidebar-bottom,
   .nav-label {
     display: none;

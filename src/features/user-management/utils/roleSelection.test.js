@@ -3,6 +3,8 @@ import {
   addedRoles,
   buildRoleIdsPayload,
   removedRoles,
+  requiresAdminRemovalReason,
+  validateAdminRemoval,
   validateRoleSelection,
 } from './roleSelection'
 
@@ -58,5 +60,29 @@ describe('validateRoleSelection', () => {
 
   it('hợp lệ khi có ít nhất một role', () => {
     expect(validateRoleSelection(['INSPECTOR'])).toBeNull()
+  })
+})
+
+describe('thu hồi role ADMIN', () => {
+  it('chỉ cần lý do khi bỏ ADMIN', () => {
+    expect(requiresAdminRemovalReason(['ADMIN'], ['SALES_STAFF'])).toBe(true)
+    expect(requiresAdminRemovalReason(['ADMIN', 'SALES_STAFF'], ['SALES_STAFF'])).toBe(true)
+    expect(requiresAdminRemovalReason(['SALES_STAFF'], ['SALES_STAFF', 'INSPECTOR'])).toBe(false)
+    expect(requiresAdminRemovalReason(['ADMIN'], ['ADMIN', 'INSPECTOR'])).toBe(false)
+    expect(requiresAdminRemovalReason(undefined, ['INSPECTOR'])).toBe(false)
+  })
+
+  it('bắt buộc lý do khác rỗng khi bỏ ADMIN', () => {
+    expect(validateAdminRemoval(['ADMIN'], ['SALES_STAFF'], ''))
+      .toMatch(/lý do thu hồi/)
+    expect(validateAdminRemoval(['ADMIN'], ['SALES_STAFF'], '   '))
+      .toMatch(/lý do thu hồi/)
+    expect(validateAdminRemoval(['ADMIN'], ['SALES_STAFF'], 'Chuyển sang kinh doanh'))
+      .toBeNull()
+  })
+
+  it('không đòi lý do khi không đụng tới ADMIN', () => {
+    expect(validateAdminRemoval(['SALES_STAFF'], ['SALES_STAFF', 'INSPECTOR'], '')).toBeNull()
+    expect(validateAdminRemoval(['ADMIN'], ['ADMIN'], '')).toBeNull()
   })
 })

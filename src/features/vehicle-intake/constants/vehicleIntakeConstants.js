@@ -74,6 +74,17 @@ export const BODY_TYPE_OPTIONS = Object.freeze([
   { value: 'MINIVAN', label: 'Minivan' },
 ]);
 
+export const BRAND_OPTIONS = Object.freeze([
+  { value: 'TOYOTA', label: 'Toyota' },
+  { value: 'HONDA', label: 'Honda' },
+  { value: 'MAZDA', label: 'Mazda' },
+  { value: 'HYUNDAI', label: 'Hyundai' },
+  { value: 'KIA', label: 'Kia' },
+  { value: 'FORD', label: 'Ford' },
+  { value: 'VINFAST', label: 'VinFast' },
+  { value: 'MITSUBISHI', label: 'Mitsubishi' },
+]);
+
 export const initialInspectionChecks = {
   chassis: false,
   engine: false,
