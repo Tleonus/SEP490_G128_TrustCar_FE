@@ -28,10 +28,10 @@ function defaultRange() {
  */
 export function useAnalyticsOverview() {
   const [range, setRangeState] = useState(defaultRange)
-  const [data, setData] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
   const [reloadKey, setReloadKey] = useState(0)
+  // Kết quả gắn với request đã sinh ra nó; "đang tải" = kết quả chưa thuộc request hiện tại
+  // (không đặt state đồng bộ trong effect).
+  const [result, setResult] = useState({ request: null, data: null, error: null })
 
   // debounce 300ms khi range đổi liên tục (date-picker drag).
   const debounceRef = useRef(null)
@@ -42,22 +42,24 @@ export function useAnalyticsOverview() {
     return () => clearTimeout(debounceRef.current)
   }, [range])
 
+  const request = useMemo(() => ({ range: debouncedRange, reloadKey }), [debouncedRange, reloadKey])
+
   useEffect(() => {
     const controller = new AbortController()
     let active = true
-    setLoading(true)
-    setError(null)
-    fetchAnalyticsOverview(debouncedRange, controller.signal)
-      .then((result) => { if (active) setData(result) })
+    fetchAnalyticsOverview(request.range, controller.signal)
+      .then((data) => { if (active) setResult({ request, data, error: null }) })
       .catch((err) => {
         if (!active || err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED') return
-        setData(null)
-        setError(analyticsErrorMessage(err))
+        setResult({ request, data: null, error: analyticsErrorMessage(err) })
       })
-      .finally(() => { if (active) setLoading(false) })
 
     return () => { active = false; controller.abort() }
-  }, [debouncedRange, reloadKey])
+  }, [request])
+
+  const loading = result.request !== request
+  const { data } = result // giữ số liệu cũ trong lúc tải lại, như trước
+  const error = loading ? null : result.error
 
   const setRange = useCallback((next) => {
     if (!next || (!next.from && !next.to)) {

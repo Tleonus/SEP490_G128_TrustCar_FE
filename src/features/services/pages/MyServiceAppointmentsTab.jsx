@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { App, Button, Card, Empty, List, Pagination, Popconfirm, Skeleton, Tag, Typography } from 'antd'
 import { Link } from 'react-router-dom'
 import {
@@ -21,18 +21,26 @@ export default function MyServiceAppointmentsTab() {
   const [state, setState] = useState({ status: 'loading', items: [], meta: null, error: null })
   const [cancelling, setCancelling] = useState(null)
 
-  const load = () => {
-    const controller = new AbortController()
-    setState((prev) => ({ ...prev, status: 'loading', error: null }))
-    fetchMyServiceAppointments({ page, limit: PAGE_SIZE }, controller.signal)
+  // Chỉ đặt state sau khi có kết quả (gọi được trong effect).
+  const fetchPage = useCallback((signal) => {
+    fetchMyServiceAppointments({ page, limit: PAGE_SIZE }, signal)
       .then(({ items, meta }) => setState({ status: 'ready', items, meta, error: null }))
       .catch((error) => {
-        if (controller.signal.aborted) return
+        if (signal?.aborted) return
         setState({ status: 'error', items: [], meta: null, error })
       })
+  }, [page])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    fetchPage(controller.signal)
     return () => controller.abort()
-  }
-  useEffect(load, [page])
+  }, [fetchPage])
+
+  /** Tải lại / đổi trang từ thao tác người dùng: hiện trạng thái đang tải trước. */
+  const markLoading = () => setState((prev) => ({ ...prev, status: 'loading', error: null }))
+  const load = () => { markLoading(); fetchPage() }
+  const changePage = (next) => { markLoading(); setPage(next) }
 
   const onCancel = async (record) => {
     setCancelling(record.id)
@@ -126,7 +134,7 @@ export default function MyServiceAppointmentsTab() {
           current={state.meta.page}
           pageSize={PAGE_SIZE}
           total={state.meta.total}
-          onChange={setPage}
+          onChange={changePage}
           showSizeChanger={false}
           className={styles.pagination}
         />

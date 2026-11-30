@@ -19,12 +19,15 @@ import styles from '../styles/UserManagementPage.module.css'
  * vẫn do BE giữ (CANNOT_MODIFY_SELF).
  */
 
+/** Tài khoản còn bị khoá tại thời điểm `now` (tách khỏi render: Date.now() là hàm không thuần). */
+function isLockedAt(user, now = Date.now()) {
+  const lockedUntil = user.lockedUntil ? new Date(user.lockedUntil).getTime() : 0
+  return lockedUntil > now
+}
+
 /** Hiển thị trạng thái người dùng (active / locked + lý do). */
 function StatusCell({ user, styles }) {
-  const now = Date.now()
-  const lockedUntil = user.lockedUntil ? new Date(user.lockedUntil).getTime() : 0
-  const isLocked = lockedUntil > now
-  if (isLocked) {
+  if (isLockedAt(user)) {
     const label = user.lockedReason === 'AUTO_RATE_LIMIT'
       ? 'Khoá tự động (đăng nhập sai nhiều lần)'
       : 'Đã khoá (quản trị viên)'

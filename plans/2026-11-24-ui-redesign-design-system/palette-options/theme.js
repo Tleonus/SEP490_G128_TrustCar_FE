@@ -21,7 +21,6 @@
       : { bg: oklch(0.975, nC * 0.7, nH), surface: oklch(0.997, nC * 0.2, nH), surfaceAlt: oklch(0.948, nC, nH), border: oklch(0.9, nC, nH) };
 
     const text = dark ? oklch(0.96, nC * 0.6, nH) : oklch(0.2, nC * 1.6, nH);
-    const ink = dark ? n.bg : text;
     const muted = dark
       ? ensure(0.74, nC * 1.5, nH, n.surfaceAlt, 4.5, 1)
       : ensure(0.5, nC * 2, nH, n.surfaceAlt, 4.5, -1);

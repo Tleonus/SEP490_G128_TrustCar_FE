@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Modal, Input, Alert } from 'antd'
 
 /**
@@ -17,9 +17,12 @@ export default function ConfirmReasonModal({ open, config, user, saving, onCance
   const [reason, setReason] = useState('')
   const [touched, setTouched] = useState(false)
 
-  useEffect(() => {
+  // Mỗi lần mở modal thì xoá lý do cũ: chỉnh state ngay khi render (cách React khuyên), không dùng effect
+  const [wasOpen, setWasOpen] = useState(open)
+  if (open !== wasOpen) {
+    setWasOpen(open)
     if (open) { setReason(''); setTouched(false) }
-  }, [open])
+  }
 
   if (!config || !user) return null
 

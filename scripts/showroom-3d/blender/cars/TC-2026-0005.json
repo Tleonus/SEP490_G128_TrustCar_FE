@@ -1,0 +1,8 @@
+{
+  "_note": "Ford Territory Titanium - mô hình đã tách sẵn trong Blender (TC_*). Chưa có ảnh cốp và ảnh ghế sau bên trái nên không có 2 chấm đó (ảnh 4 là xe khác, tay lái nghịch - không dùng).",
+  "interior": {
+    "driver": 5,
+    "passenger": 3,
+    "rearRight": 9
+  }
+}

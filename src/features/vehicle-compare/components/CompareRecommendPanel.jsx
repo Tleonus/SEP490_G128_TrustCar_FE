@@ -74,15 +74,20 @@ export default function CompareRecommendPanel({
     [cars],
   )
 
-  // Khi danh sách xe đang so sánh thay đổi, đóng kết quả AI cũ để không hiển thị lệch xe
+  // Khi danh sách xe đang so sánh thay đổi, đóng kết quả AI cũ để không hiển thị lệch xe:
+  // xoá state ngay khi render (cách React khuyên), effect chỉ còn huỷ request AI đang chạy.
+  const [aiForKey, setAiForKey] = useState(carIdsKey)
+  if (aiForKey !== carIdsKey) {
+    setAiForKey(carIdsKey)
+    setAiStatus('idle')
+    setAiInsight(null)
+    setIsAiExpanded(false)
+  }
   useEffect(() => {
     if (abortRef.current) {
       abortRef.current.abort()
       abortRef.current = null
     }
-    setAiStatus('idle')
-    setAiInsight(null)
-    setIsAiExpanded(false)
   }, [carIdsKey])
 
   useEffect(() => {

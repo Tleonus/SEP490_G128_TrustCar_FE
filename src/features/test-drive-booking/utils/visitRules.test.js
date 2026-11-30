@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  canAddCar, canCancel, needsCallToChange, isLateHint, isCarCancelled, staffActions, unavailableCarIds, hasUnavailableCar,
+  canAddCar, canCancel, needsCallToChange, isLateHint, isCarCancelled, staffActions, canStaffChange, unavailableCarIds, hasUnavailableCar,
 } from './visitRules'
 
 const SLOT = '2026-11-10T03:00:00.000Z' // 10:00 VN
@@ -67,15 +67,22 @@ describe('isCarCancelled (AC-F07)', () => {
 })
 
 describe('staffActions: bảng C5 (AC-F10)', () => {
-  it('PENDING → xác nhận hoặc hủy', () => {
+  it('PENDING → xác nhận hoặc hủy; quá giờ chỉ còn hủy', () => {
     expect(staffActions(visit('PENDING'), at(24))).toEqual(['CONFIRMED', 'CANCELLED'])
-    expect(staffActions(visit('PENDING'), at(-5))).toEqual(['CONFIRMED', 'CANCELLED'])
+    expect(staffActions(visit('PENDING'), at(-5))).toEqual(['CANCELLED'])
   })
 
-  it('CONFIRMED trước giờ → chỉ hủy; từ giờ hẹn → thêm hoàn tất, vắng mặt', () => {
+  it('CONFIRMED trước giờ → chỉ hủy; từ giờ hẹn → chỉ hoàn tất, vắng mặt', () => {
     expect(staffActions(visit('CONFIRMED'), at(2))).toEqual(['CANCELLED'])
-    expect(staffActions(visit('CONFIRMED'), at(0))).toEqual(['COMPLETED', 'NO_SHOW', 'CANCELLED'])
-    expect(staffActions(visit('CONFIRMED'), at(-1))).toEqual(['COMPLETED', 'NO_SHOW', 'CANCELLED'])
+    expect(staffActions(visit('CONFIRMED'), at(0))).toEqual(['COMPLETED', 'NO_SHOW'])
+    expect(staffActions(visit('CONFIRMED'), at(-1))).toEqual(['COMPLETED', 'NO_SHOW'])
+  })
+
+  it('đổi lịch / đổi người chỉ khi lượt còn mở và chưa tới giờ', () => {
+    expect(canStaffChange(visit('CONFIRMED'), at(2))).toBe(true)
+    expect(canStaffChange(visit('PENDING'), at(-1))).toBe(false)
+    expect(canStaffChange(visit('CONFIRMED'), at(0))).toBe(false)
+    expect(canStaffChange(visit('COMPLETED'), at(5))).toBe(false)
   })
 
   it('trạng thái cuối không có thao tác', () => {

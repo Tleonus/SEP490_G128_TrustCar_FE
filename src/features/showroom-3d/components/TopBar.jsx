@@ -1,17 +1,19 @@
 import { Link } from 'react-router-dom'
 import logo from '../../../assets/logo-transparent.png'
 import styles from '../showroom.module.css'
+import MusicToggle from './MusicToggle'
 
 const REALISM_TEXT = {
   off: 'Ảnh thật: tắt', rendering: 'Đang dựng ảnh thật', done: 'Ảnh thật', waiting: 'Ảnh thật',
 }
 
 /**
- * Thương hiệu, nút "Ảnh thật" và nút về trang chủ.
+ * Thương hiệu, nút "Nhạc", nút "Ảnh thật" và nút về trang chủ.
  * @ears .sdd/features/showroom-3d/SPEC.md#REQ-F02
  * @ears .sdd/features/showroom-3d/SPEC.md#REQ-F11
+ * @ears .sdd/features/showroom-3d/SPEC.md#REQ-F20
  */
-export default function TopBar({ realism, onToggleRealism }) {
+export default function TopBar({ realism, onToggleRealism, music }) {
   const on = realism.state !== 'off'
   return (
     <header className={styles.topBar}>
@@ -23,6 +25,7 @@ export default function TopBar({ realism, onToggleRealism }) {
         </span>
       </Link>
       <div className={styles.topActions}>
+        <MusicToggle music={music} />
         <button
           type="button"
           className={styles.realism}

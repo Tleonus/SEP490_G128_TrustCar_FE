@@ -1,0 +1,9 @@
+{
+  "_note": "Mazda CX-5 2.5 Premium - mô hình đã tách sẵn trong Blender (TC_*).",
+  "interior": {
+    "driver": 20,
+    "passenger": 10,
+    "rearLeft": 14,
+    "trunk": 6
+  }
+}

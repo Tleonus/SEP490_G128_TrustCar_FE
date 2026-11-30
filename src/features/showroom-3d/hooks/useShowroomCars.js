@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getCars } from '../../../services/carService'
-import { findCarsWithModels, loadManifest, manifestPaint, manifestPhotos } from '../utils/modelAvailability'
+import { findCarsWithModels, loadManifest, manifestInterior, manifestPaint, manifestPhotos } from '../utils/modelAvailability'
 
 const MAX_CARS = 100
 
@@ -9,7 +9,13 @@ function withPhotos(cars, manifest) {
   return cars.map((c) => {
     const folder = manifestPhotos(manifest, c.vehicleCode)
     const paint = manifestPaint(manifest, c.vehicleCode)
-    return { ...c, ...(folder.length && { showroomPhotos: folder }), ...(paint && { showroomPaint: paint }) }
+    const interior = manifestInterior(manifest, c.vehicleCode)
+    return {
+      ...c,
+      ...(folder.length && { showroomPhotos: folder }),
+      ...(paint && { showroomPaint: paint }),
+      ...(interior && { showroomInterior: interior }),
+    }
   })
 }
 

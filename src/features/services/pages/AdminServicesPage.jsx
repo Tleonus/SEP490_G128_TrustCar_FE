@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   Alert, Button, Form, Input, InputNumber, Modal, Popconfirm, Select, Space, Table, Tag, message,
 } from 'antd'
@@ -21,19 +21,26 @@ export default function AdminServicesPage() {
   const [editor, setEditor] = useState({ open: false, mode: 'create', record: null })
   const [form] = Form.useForm()
 
-  const load = useCallback(() => {
-    const controller = new AbortController()
-    setState((prev) => ({ ...prev, status: 'loading', error: null }))
-    fetchAdminServices({ ...filter, page: 1, limit: 50 }, controller.signal)
+  // Chỉ đặt state sau khi có kết quả (gọi được trong effect).
+  const fetchList = useCallback((signal) => {
+    fetchAdminServices({ ...filter, page: 1, limit: 50 }, signal)
       .then(({ items, meta }) => setState({ status: 'ready', items, meta, error: null }))
       .catch((error) => {
-        if (controller.signal.aborted) return
+        if (signal?.aborted) return
         setState({ status: 'error', items: [], meta: null, error })
       })
-    return () => controller.abort()
   }, [filter])
 
-  useEffect(() => load(), [load])
+  useEffect(() => {
+    const controller = new AbortController()
+    fetchList(controller.signal)
+    return () => controller.abort()
+  }, [fetchList])
+
+  /** Tải lại từ thao tác người dùng (lưu, vô hiệu, đổi bộ lọc): hiện trạng thái đang tải trước. */
+  const markLoading = () => setState((prev) => ({ ...prev, status: 'loading', error: null }))
+  const load = () => { markLoading(); fetchList() }
+  const changeFilter = (patch) => { markLoading(); setFilter((prev) => ({ ...prev, ...patch })) }
 
   const openCreate = () => {
     setEditor({ open: true, mode: 'create', record: null })
@@ -95,7 +102,7 @@ export default function AdminServicesPage() {
     }
   }
 
-  const columns = useMemo(() => [
+  const columns = [
     { title: 'Mã', dataIndex: 'code', width: 180, render: (code) => <Tag color="blue">{code}</Tag> },
     { title: 'Tên gói', dataIndex: 'serviceName' },
     {
@@ -129,7 +136,7 @@ export default function AdminServicesPage() {
         </Space>
       ),
     }] : []),
-  ], [canWrite])
+  ]
 
   return (
     <div className={styles.page}>
@@ -156,7 +163,7 @@ export default function AdminServicesPage() {
             allowClear
             style={{ width: 200 }}
             value={filter.status}
-            onChange={(status) => setFilter((prev) => ({ ...prev, status }))}
+            onChange={(status) => changeFilter({ status })}
             options={[
               { label: 'Đang mở (ACTIVE)', value: 'ACTIVE' },
               { label: 'Đã vô hiệu', value: 'INACTIVE' },
@@ -167,7 +174,7 @@ export default function AdminServicesPage() {
             placeholder="Tìm theo tên hoặc mã gói dịch vụ..."
             style={{ width: 320 }}
             defaultValue={filter.search}
-            onSearch={(search) => setFilter((prev) => ({ ...prev, search }))}
+            onSearch={(search) => changeFilter({ search })}
           />
         </Space>
       </div>

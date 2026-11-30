@@ -100,20 +100,33 @@ function carFolders(root) {
 if (!('cars' in args)) {
   for (const it of ENV_ITEMS.filter((i) => !ONLY || ONLY.has(i.to))) optimize(path.join(SRC, it.from), path.join(OUT, 'env', it.to), it)
 }
-const manifest = {}
-for (const { dir, code } of ONLY ? [] : carFolders(path.join(SRC, 'gg/xe'))) {
+/** GLB đã tách bộ phận sẵn trong Blender (có vật liệu TC_Body_Paint) -> chỉ nén, không tách lại, không giảm lưới. */
+function isPreSplit(file) {
+  const b = fs.readFileSync(file)
+  const json = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8'))
+  return (json.materials ?? []).some((m) => m.name === 'TC_Body_Paint')
+}
+
+// --car=TC-2026-0002,TC-2026-0005: chỉ làm các xe này, giữ nguyên các xe khác trong manifest.json
+const ONLY_CARS = args.car ? new Set(String(args.car).toUpperCase().split(',')) : null
+const manifestFile = path.join(OUT, 'cars', 'manifest.json')
+const manifest = ONLY_CARS && fs.existsSync(manifestFile) ? JSON.parse(fs.readFileSync(manifestFile, 'utf8')) : {}
+for (const { dir, code } of ONLY ? [] : carFolders(path.join(SRC, 'gg/xe')).filter((c) => !ONLY_CARS || ONLY_CARS.has(c.code))) {
   const glb = fs.readdirSync(dir).find((f) => f.toLowerCase().endsWith('.glb'))
   if (glb) {
-    const split = splitParts(path.join(dir, glb), code) // đã giảm lưới trong Blender -> không giảm thêm
-    optimize(split ?? path.join(dir, glb), path.join(OUT, 'cars', `${code}.glb`), { ratio: split ? 1 : 0.25, tex: 2048 })
+    const pre = isPreSplit(path.join(dir, glb))
+    const split = pre ? null : splitParts(path.join(dir, glb), code) // đã giảm lưới trong Blender -> không giảm thêm
+    optimize(split ?? path.join(dir, glb), path.join(OUT, 'cars', `${code}.glb`), { ratio: split || pre ? 1 : 0.25, tex: 2048 })
     if (split) fs.rmSync(split, { force: true })
   }
   manifest[code] = { model: Boolean(glb), photos: photos(dir, code) }
   // màu sơn thật của xe (khi texture AI sai màu, ví dụ bị De-light đổi màu): khai trong cấu hình Blender của xe
   const cfgFile = path.join(SPLIT_DIR, 'cars', code + '.json')
-  const paint = fs.existsSync(cfgFile) ? JSON.parse(fs.readFileSync(cfgFile, 'utf8')).paint_color : null
-  if (paint) manifest[code].paint = paint
+  const cfg = fs.existsSync(cfgFile) ? JSON.parse(fs.readFileSync(cfgFile, 'utf8')) : {}
+  if (cfg.paint_color) manifest[code].paint = cfg.paint_color
+  // chấm ở cửa / cốp: số thứ tự ảnh nội thất mở ra khi bấm (driver, passenger, rearLeft, rearRight, trunk)
+  if (cfg.interior) manifest[code].interior = cfg.interior
   console.log(`${code}: ${glb ? 'có mô hình' : 'chưa có mô hình'}, ${manifest[code].photos.length} ảnh`)
 }
-if (!ONLY) fs.writeFileSync(path.join(OUT, 'cars', 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`)
+if (!ONLY) fs.writeFileSync(manifestFile, `${JSON.stringify(manifest, null, 2)}\n`)
 console.log(`Xong: ${Object.keys(manifest).length} xe -> public/showroom-3d/cars/manifest.json`)

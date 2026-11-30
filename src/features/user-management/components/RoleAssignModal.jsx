@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Modal } from 'antd'
 import { roleBadgeClass, roleLabel } from '../constants/userManagementConstants'
 import RoleCheckboxGroup from './RoleCheckboxGroup'
@@ -13,10 +13,13 @@ import styles from '../styles/UserManagementPage.module.css'
 export default function RoleAssignModal({ user, roles, open, saving, onCancel, onSave }) {
   const [selected, setSelected] = useState([])
 
-  useEffect(() => {
-    if (!open || !user) return
-    setSelected(user.roleNames?.length ? [...user.roleNames] : (user.roleName ? [user.roleName] : []))
-  }, [open, user])
+  // Mở modal cho một nhân sự thì nạp vai trò hiện có: chỉnh state ngay khi render, không dùng effect
+  const target = open ? user : null
+  const [loadedFor, setLoadedFor] = useState(null)
+  if (target !== loadedFor) {
+    setLoadedFor(target)
+    if (target) setSelected(target.roleNames?.length ? [...target.roleNames] : (target.roleName ? [target.roleName] : []))
+  }
 
   const current = user?.roleNames?.length ? user.roleNames : (user?.roleName ? [user.roleName] : [])
   const willRemove = current.filter((n) => !selected.includes(n))

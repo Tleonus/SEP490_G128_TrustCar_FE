@@ -18,30 +18,42 @@ export function useStaffUsers() {
   const [items, setItems] = useState([])
   const [meta, setMeta] = useState(null)
   const [roles, setRoles] = useState([])
-  const [status, setStatus] = useState('idle')   // idle | loading | ready | error
+  const [status, setStatus] = useState('loading')   // loading | ready | error
   const [error, setError] = useState(null)
-  const [page, setPage] = useState(1)
+  const [page, setPageState] = useState(1)
   const [savingId, setSavingId] = useState(null)
 
-  const load = useCallback(async (targetPage = page) => {
-    setStatus('loading')
-    setError(null)
-    try {
-      const [list, roleList] = await Promise.all([
-        fetchStaffUsers({ page: targetPage, limit: 20 }),
-        fetchAssignableRoles(),
-      ])
+  // Chỉ đặt state sau khi có kết quả, nên effect gọi được mà không đặt state đồng bộ.
+  const fetchPage = useCallback((targetPage) => Promise.all([
+    fetchStaffUsers({ page: targetPage, limit: 20 }),
+    fetchAssignableRoles(),
+  ])
+    .then(([list, roleList]) => {
       setItems(list.items)
       setMeta(list.meta)
       setRoles(roleList)
       setStatus('ready')
-    } catch (err) {
+    })
+    .catch((err) => {
       setError(err?.response?.data?.message || 'Không tải được danh sách nhân sự.')
       setStatus('error')
-    }
-  }, [page])
+    }), [])
 
-  useEffect(() => { load(page) }, [load, page])
+  useEffect(() => { fetchPage(page) }, [fetchPage, page])
+
+  /** Tải lại từ thao tác người dùng (nút Tải lại, Thử lại, sau khi khoá/mở khoá). */
+  const load = useCallback((targetPage = page) => {
+    setStatus('loading')
+    setError(null)
+    return fetchPage(targetPage)
+  }, [fetchPage, page])
+
+  /** Đổi trang: hiện trạng thái đang tải trước, effect tải trang mới. */
+  const setPage = useCallback((next) => {
+    setStatus('loading')
+    setError(null)
+    setPageState(next)
+  }, [])
 
   /**
    * Lưu tập role mới cho một nhân sự. Trả về true khi BE chấp nhận.

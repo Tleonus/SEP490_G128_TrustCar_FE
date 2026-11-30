@@ -1,3 +1,4 @@
+/* global PALETTES, CONTRAST */ // build-preview.mjs chèn 2 biến này vào trước file
 // Rendered into index.html by build-preview.mjs; PALETTES and CONTRAST are injected above this file.
 const IMG = '../../../src/assets';
 const cars = [
