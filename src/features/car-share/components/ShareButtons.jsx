@@ -8,13 +8,14 @@
 
 import { App, Button } from 'antd'
 import { FacebookFilled, LinkOutlined, ShareAltOutlined } from '@ant-design/icons'
-import { buildShareUrl, facebookShareUrl, zaloShareUrl } from '../utils/shareUrl'
+import { buildShareUrl, buildFrontendCarUrl, facebookShareUrl, zaloShareUrl } from '../utils/shareUrl'
 import { copyToClipboard } from '../utils/clipboard'
 import styles from '../styles/ShareButtons.module.css'
 
 export default function ShareButtons({ car }) {
   const { message } = App.useApp()
   const shareUrl = buildShareUrl(car?.vehicleCode)
+  const frontendUrl = buildFrontendCarUrl(car?.vehicleCode)
   const notAvailable = Boolean(car?.status) && car.status !== 'AVAILABLE'
 
   let disabledReason = null
@@ -23,13 +24,19 @@ export default function ShareButtons({ car }) {
   const disabled = Boolean(disabledReason)
 
   /** Nút mở tab mới khi dùng được; khi bị khoá thì là <button> thường, không có href. */
-  function linkProps(buildHref) {
-    return disabled ? {} : { href: buildHref(shareUrl), target: '_blank', rel: 'noopener noreferrer' }
+  function linkProps(buildHref, url = shareUrl) {
+    return disabled ? {} : { href: buildHref(url), target: '_blank', rel: 'noopener noreferrer' }
   }
 
   async function handleCopy() {
+    // Copy link FE trực tiếp (người dùng share link trang xe, không phải link backend share)
+    const urlToCopy = frontendUrl || shareUrl
+    if (!urlToCopy) {
+      message.error('Không tạo được link. Vui lòng thử lại.')
+      return
+    }
     try {
-      await copyToClipboard(shareUrl)
+      await copyToClipboard(urlToCopy)
       message.success('Đã copy link')
     } catch {
       message.error('Không copy được link. Vui lòng thử lại.')
@@ -55,7 +62,7 @@ export default function ShareButtons({ car }) {
         <Button
           className={styles.btn}
           icon={<span className={styles.zaloMark} aria-hidden="true">Z</span>}
-          {...linkProps(zaloShareUrl)}
+          {...linkProps(zaloShareUrl, frontendUrl || shareUrl)}
           disabled={disabled}
           aria-label="Chia sẻ qua Zalo"
         >

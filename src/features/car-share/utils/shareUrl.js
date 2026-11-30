@@ -54,8 +54,30 @@ export function buildShareUrl(vehicleCode) {
   return `${base}/share/car/${encodeURIComponent(code.toUpperCase())}`
 }
 
+/**
+ * Link frontend trang chi tiết xe (cho người dùng thật xem và copy).
+ * @param {string} vehicleCode mã xe dạng TC-YYYY-NNNN
+ * @returns {string|null} null nếu mã xe không hợp lệ
+ */
+export function buildFrontendCarUrl(vehicleCode) {
+  const code = String(vehicleCode || '').trim()
+  if (!VEHICLE_CODE.test(code)) return null
+
+  // Dùng VITE_PUBLIC_BASE_URL nếu có, không thì dùng window.location.origin
+  const baseUrl = import.meta.env?.VITE_PUBLIC_BASE_URL?.trim() ||
+                  (typeof window !== 'undefined' ? window.location.origin : '')
+
+  if (!baseUrl) return null
+  return `${baseUrl.replace(/\/+$/, '')}/xe/${encodeURIComponent(code.toUpperCase())}`
+}
+
 export const facebookShareUrl = (shareUrl) =>
   `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`
 
-export const zaloShareUrl = (shareUrl) =>
-  `https://zalo.me/share?u=${encodeURIComponent(shareUrl)}`
+/**
+ * Zalo deep link — mở Zalo desktop/mobile app với hộp thoại chọn người gửi.
+ * Truyền vào link FE (không phải link backend share) vì Zalo app chỉ gửi text,
+ * không fetch OG preview như Facebook crawler.
+ */
+export const zaloShareUrl = (frontendUrl) =>
+  `zalo://share?text=${encodeURIComponent(frontendUrl)}`
