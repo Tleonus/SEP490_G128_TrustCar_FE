@@ -1,10 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { App, Button, Dropdown, Input, Select, Pagination, Tag, Tooltip } from 'antd'
-import { DeleteOutlined, EditOutlined, EllipsisOutlined, FacebookFilled, HistoryOutlined, SearchOutlined, ShoppingCartOutlined } from '@ant-design/icons'
-import { Link, useSearchParams } from 'react-router-dom'
-import { App, Button, Input, Select, Pagination, Tag, Tooltip } from 'antd'
-import { FacebookFilled, HistoryOutlined, PictureOutlined, SearchOutlined, ShoppingCartOutlined } from '@ant-design/icons'
+import { SearchOutlined } from '@ant-design/icons'
 import { useInspectionAccess } from '../../features/inspection/hooks/useInspectionAccess'
 import { getInspectionDetailLink } from '../../features/inspection-dashboard/constants/inspectionDashboardConstants'
 import { useAdminCars } from '../../hooks/useAdminCars'
@@ -43,7 +40,6 @@ function primaryImageUrl(car) {
 export default function AdminCarsPage() {
   const navigate = useNavigate()
   const { notification, modal } = App.useApp()
-  const { notification } = App.useApp()
   const inspectionAccess = useInspectionAccess()
   const [searchParams, setSearchParams] = useSearchParams()
   const [checkoutCar, setCheckoutCar] = useState(null)

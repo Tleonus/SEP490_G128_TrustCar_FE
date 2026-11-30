@@ -2,32 +2,48 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 10px;
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  background: var(--color-surface);
-  color: var(--color-text);
+  padding: 6px 11px;
+  border: 2px solid #334155;
+  border-radius: 10px;
+  background: #141923;
+  color: #f8fafc;
+  font-family: var(--font-display);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1;
   cursor: pointer;
-  box-shadow: var(--shadow-card);
-  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  box-shadow: 0 3px 0 0 #070a10;
+  transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.12s ease, border-color 0.12s ease;
 }
 
 .cardBtn:hover {
-  border-color: var(--color-accent);
+  background: #1e2636;
+  border-color: #64748b;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 0 0 #070a10;
+}
+
+.cardBtn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 0 #070a10;
 }
 
 .cardBtn:focus-visible {
-  outline: 3px solid var(--color-accent);
+  outline: 2px solid #f59e0b;
   outline-offset: 2px;
 }
 
 .selected {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
-  color: #1a1a1a;
+  background: #f59e0b;
+  border-color: #fbbf24;
+  color: #111827;
+  box-shadow: 0 3px 0 0 #b45309;
+}
+
+.selected:hover {
+  background: #fbbf24;
+  border-color: #fde68a;
+  box-shadow: 0 4px 0 0 #b45309;
 }
 
 .full {

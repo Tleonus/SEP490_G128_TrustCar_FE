@@ -1,11 +1,55 @@
 import axios from 'axios'
-import { getToken, saveToken, getRefreshToken, clearToken, clearRefreshToken } from '../utils/tokenStorage'
+import {
+  getToken,
+  saveToken,
+  getRefreshToken,
+  saveRefreshToken,
+  clearToken,
+  clearRefreshToken,
+  clearUser,
+} from '../utils/tokenStorage'
+import { API_BASE_URL } from '../config/apiConfig'
 
-import { API_BASE_URL } from '../config/apiConfig';
 const api = axios.create({
   baseURL: API_BASE_URL,
   timeout: 15000,
-});
+})
+
+// Single-flight refresh lock so parallel 401 requests share ONE /auth/refresh call
+// instead of racing and wiping a freshly issued token.
+let refreshPromise = null
+
+async function refreshAccessToken() {
+  const refreshToken = getRefreshToken()
+  if (!refreshToken) return null
+
+  if (!refreshPromise) {
+    refreshPromise = axios
+      .post(`${API_BASE_URL}/auth/refresh`, { refreshToken })
+      .then((res) => {
+        const data = res.data?.data ?? res.data
+        const nextAccess = data?.accessToken || data?.token
+        const nextRefresh = data?.refreshToken
+        if (nextAccess) saveToken(nextAccess)
+        if (nextRefresh) saveRefreshToken(nextRefresh)
+        return nextAccess || null
+      })
+      .catch(() => null)
+      .finally(() => {
+        refreshPromise = null
+      })
+  }
+  return refreshPromise
+}
+
+function expireLocalSession() {
+  clearToken()
+  clearRefreshToken()
+  clearUser()
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('trustcar:auth-expired'))
+  }
+}
 
 api.interceptors.request.use((config) => {
   const token = getToken()
@@ -20,30 +64,28 @@ api.interceptors.response.use(
   async (error) => {
     if (error.response?.status === 401) {
       const originalRequest = error.config
-      const refreshToken = getRefreshToken()
-      // Đăng xuất bị 401 thì không refresh rồi gọi lại: phiên local đã xoá, chỉ làm chậm.
-      const isAuthRequest = ['/auth/login', '/auth/refresh', '/auth/logout'].some((path) => originalRequest?.url?.includes(path))
+      const isAuthRequest = ['/auth/login', '/auth/refresh', '/auth/logout'].some((path) =>
+        originalRequest?.url?.includes(path),
+      )
 
-      if (refreshToken && !originalRequest?._retry && !isAuthRequest) {
+      if (!isAuthRequest && !originalRequest?._retry) {
         originalRequest._retry = true
-        try {
-          const refreshResponse = await axios.post(`${API_BASE_URL}/auth/refresh`, { refreshToken })
-          const nextToken = refreshResponse.data?.data?.accessToken
-          if (nextToken) {
-            saveToken(nextToken)
-            originalRequest.headers.Authorization = `Bearer ${nextToken}`
-            return api(originalRequest)
-          }
-        } catch {
-          // Refresh thất bại: xoá phiên local và để request gốc reject.
+        const nextToken = await refreshAccessToken()
+        if (nextToken) {
+          originalRequest.headers.Authorization = `Bearer ${nextToken}`
+          return api(originalRequest)
+        }
+        // Only clear session if the request actually required auth and refresh failed
+        if (getToken() || getRefreshToken()) {
+          expireLocalSession()
+        } else {
+          // Zombie state: user still in store while token already gone
+          expireLocalSession()
         }
       }
-
-      clearToken()
-      clearRefreshToken()
     }
     return Promise.reject(error)
-  }
+  },
 )
 
 export default api

@@ -61,6 +61,10 @@ const ServicesPage = lazy(() => import('../features/services/pages/ServicesPage.
 const VerifyPage = lazy(() => import('../features/vehicle-history/pages/VerifyPage.jsx'))
 const ServiceBookingPage = lazy(() => import('../features/services/pages/ServiceBookingPage.jsx'))
 const AdminServicesPage = lazy(() => import('../features/services/pages/AdminServicesPage.jsx'))
+// Blog / Tin tức công khai (/tin-tuc) và trang quản trị (/admin/tin-tuc)
+const PublicBlogPage = lazy(() => import('../features/blog/pages/PublicBlogPage.jsx'))
+const BlogDetailPage = lazy(() => import('../features/blog/pages/BlogDetailPage.jsx'))
+const AdminBlogPage = lazy(() => import('../features/blog/pages/AdminBlogPage.jsx'))
 
 export default function AppRouter() {
   return (
@@ -99,6 +103,9 @@ export default function AppRouter() {
         <Route path="/dat-coc/:id/that-bai" element={<Suspense fallback={<LoadingState />}><DepositCancelPage /></Suspense>} />
         <Route path="/dat-coc/that-bai" element={<Suspense fallback={<LoadingState />}><DepositCancelPage /></Suspense>} />
         <Route path="/lien-he" element={<ContactPage />} />
+        {/* Blog / Tin tức công khai: ưu đãi showroom + tin xe cũ tổng hợp API */}
+        <Route path="/tin-tuc" element={<Suspense fallback={<LoadingState />}><PublicBlogPage /></Suspense>} />
+        <Route path="/tin-tuc/:slug" element={<Suspense fallback={<LoadingState />}><BlogDetailPage /></Suspense>} />
         {/* KAN-96: dịch vụ showroom công khai + wizard đặt lịch (yêu cầu đăng nhập) */}
         <Route path="/dich-vu" element={<Suspense fallback={<LoadingState />}><ServicesPage /></Suspense>} />
         <Route
@@ -234,6 +241,11 @@ export default function AppRouter() {
         <Route
           path="dich-vu"
           element={<Suspense fallback={<LoadingState />}><AdminServicesPage /></Suspense>}
+        />
+        {/* Quản lý Blog / Tin tức & đồng bộ API xe cũ (ADMIN + SALES_STAFF) */}
+        <Route
+          path="tin-tuc"
+          element={<Suspense fallback={<LoadingState />}><AdminBlogPage /></Suspense>}
         />
         {/* Route admin không tồn tại: hiện 404 trong AdminLayout thay vì vùng nội dung trống */}
         <Route

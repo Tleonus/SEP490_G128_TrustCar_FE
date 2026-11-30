@@ -108,3 +108,15 @@ export const useAuthStore = create((set) => ({
     }
   },
 }))
+
+// Đồng bộ Zustand khi axios phát hiện phiên đăng nhập hết hạn / thiếu token
+if (typeof window !== 'undefined') {
+  window.addEventListener('trustcar:auth-expired', () => {
+    useAuthStore.setState({
+      token: null,
+      refreshToken: null,
+      user: null,
+      isAuthenticated: false,
+    })
+  })
+}
