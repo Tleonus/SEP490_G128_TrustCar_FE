@@ -8,73 +8,72 @@ import {
   lockStaffUser,
   unlockStaffUser,
 } from '../api/userManagementApi'
-import { buildRoleIdsPayload, validateRoleSelection } from '../utils/roleSelection'
+import { buildRoleIdsPayload, validateAdminRemoval, validateRoleSelection } from '../utils/roleSelection'
 
 /**
  * Trạng thái màn quản lý nhân sự (KAN-93). Tách khỏi component để trang chỉ lo
  * trình bày. BE vẫn là nơi kiểm quyền cuối cùng.
  */
 export function useStaffUsers() {
-  const [items, setItems] = useState([])
-  const [meta, setMeta] = useState(null)
-  const [roles, setRoles] = useState([])
-  const [status, setStatus] = useState('loading')   // loading | ready | error
-  const [error, setError] = useState(null)
-  const [page, setPageState] = useState(1)
+  const [response, setResponse] = useState({ items: [], meta: null, roles: [], error: null })
+  const [page, setPage] = useState(1)
+  const [reloadKey, setReloadKey] = useState(0)
   const [savingId, setSavingId] = useState(null)
 
-  // Chỉ đặt state sau khi có kết quả, nên effect gọi được mà không đặt state đồng bộ.
-  const fetchPage = useCallback((targetPage) => Promise.all([
-    fetchStaffUsers({ page: targetPage, limit: 20 }),
-    fetchAssignableRoles(),
-  ])
-    .then(([list, roleList]) => {
-      setItems(list.items)
-      setMeta(list.meta)
-      setRoles(roleList)
-      setStatus('ready')
-    })
-    .catch((err) => {
-      setError(err?.response?.data?.message || 'Không tải được danh sách nhân sự.')
-      setStatus('error')
-    }), [])
+  useEffect(() => {
+    const controller = new AbortController()
+    const request = { page, reloadKey }
+    Promise.all([
+      fetchStaffUsers({ page, limit: 20 }, controller.signal),
+      fetchAssignableRoles(controller.signal),
+    ])
+      .then(([list, roles]) => {
+        if (!controller.signal.aborted) setResponse({ ...request, ...list, roles, error: null })
+      })
+      .catch((error) => {
+        if (controller.signal.aborted) return
+        const text = error?.response?.data?.message || 'Không tải được danh sách nhân sự.'
+        setResponse((previous) => ({ ...previous, ...request, error: text }))
+      })
+    return () => controller.abort()
+  }, [page, reloadKey])
 
-  useEffect(() => { fetchPage(page) }, [fetchPage, page])
-
-  /** Tải lại từ thao tác người dùng (nút Tải lại, Thử lại, sau khi khoá/mở khoá). */
-  const load = useCallback((targetPage = page) => {
-    setStatus('loading')
-    setError(null)
-    return fetchPage(targetPage)
-  }, [fetchPage, page])
-
-  /** Đổi trang: hiện trạng thái đang tải trước, effect tải trang mới. */
-  const setPage = useCallback((next) => {
-    setStatus('loading')
-    setError(null)
-    setPageState(next)
-  }, [])
+  const { items, meta, roles } = response
+  const current = response.page === page && response.reloadKey === reloadKey
+  const error = current ? response.error : null
+  const status = current ? (error ? 'error' : 'ready') : 'loading'
+  const load = useCallback(() => setReloadKey((key) => key + 1), [])
 
   /**
    * Lưu tập role mới cho một nhân sự. Trả về true khi BE chấp nhận.
    * Cập nhật lại dòng trong danh sách bằng dữ liệu BE trả về — không tự suy đoán
    * để tránh lệch với role chính do BE chọn.
+   *
+   * `reason` được chuyển tiếp cho BE khi thao tác thu hồi ADMIN; BE vẫn là nơi
+   * quyết định cuối cùng (REASON_REQUIRED / LAST_ADMIN).
    */
-  const saveRoles = useCallback(async (user, selectedNames) => {
+  const saveRoles = useCallback(async (user, selectedNames, reason) => {
     const invalid = validateRoleSelection(selectedNames)
     if (invalid) { message.error(invalid); return false }
+
+    const currentNames = user.roleNames?.length ? user.roleNames : (user.roleName ? [user.roleName] : [])
+    const reasonInvalid = validateAdminRemoval(currentNames, selectedNames, reason)
+    if (reasonInvalid) { message.error(reasonInvalid); return false }
 
     const roleIds = buildRoleIdsPayload(selectedNames, user.roleName, roles)
     if (roleIds.length === 0) { message.error('Vai trò đã chọn không hợp lệ.'); return false }
 
     setSavingId(user._id)
     try {
-      const updated = await updateUserRoles(user._id, roleIds)
-      setItems((prev) => prev.map((u) => (
-        u._id === user._id
-          ? { ...u, roleNames: updated.roleNames, roleName: updated.roleName, roles: updated.roles }
-          : u
-      )))
+      const updated = await updateUserRoles(user._id, roleIds, { reason })
+      setResponse((previous) => ({
+        ...previous,
+        items: previous.items.map((entry) => (
+          entry._id === user._id
+            ? { ...entry, roleNames: updated.roleNames, roleName: updated.roleName, roles: updated.roles }
+            : entry
+        )),
+      }))
       message.success('Đã cập nhật vai trò. Người dùng sẽ phải đăng nhập lại.')
       return true
     } catch (err) {
@@ -105,7 +104,7 @@ export function useStaffUsers() {
       } else {
         return false
       }
-      await load(page)
+      load()
       return true
     } catch (err) {
       message.error(err?.response?.data?.message || 'Thao tác thất bại.')
@@ -113,7 +112,7 @@ export function useStaffUsers() {
     } finally {
       setSavingId(null)
     }
-  }, [load, page])
+  }, [load])
 
   return { items, meta, roles, status, error, page, setPage, load, saveRoles, savingId, runAction }
 }

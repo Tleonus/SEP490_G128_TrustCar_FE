@@ -10,8 +10,8 @@ import styles from '../styles/CpoCertificateDetailPage.module.css'
  *
  * @param {{ groups: import('../constants/cpoCertificateConstants').ReportGroup[], level: string, forPrint?: boolean }} props
  */
-export default function CertificateGroupResults({ groups, level, forPrint = false }) {
-  const full = level === REPORT_LEVEL.FULL
+export default function CertificateGroupResults({ groups, level, forPrint = false, showEvidence = true }) {
+  const full = showEvidence && level === REPORT_LEVEL.FULL
 
   return (
     <ol className={styles.groupList}>
@@ -24,11 +24,11 @@ export default function CertificateGroupResults({ groups, level, forPrint = fals
               <CloseCircleFilled className={styles.failIcon} aria-label="Không đạt" />
             )}
             <span className={styles.groupTitle}>
-              {index + 1}. {group.label}
+              {group.label}
             </span>
           </div>
 
-          {full && group.items.length > 0 && (
+          {full && group.items?.length > 0 && (
             <ul className={styles.itemList}>
               {group.items.map((item) => (
                 <li key={item.key}>{item.label}</li>
@@ -36,7 +36,7 @@ export default function CertificateGroupResults({ groups, level, forPrint = fals
             </ul>
           )}
 
-          {full && group.minorDefects.length > 0 && (
+          {full && group.minorDefects?.length > 0 && (
             <div className={styles.defects}>
               {group.minorDefects.map((defect, i) => (
                 <div key={`${defect.type}-${i}`} className={styles.defect}>
@@ -45,14 +45,14 @@ export default function CertificateGroupResults({ groups, level, forPrint = fals
                     <strong>Lỗi nhỏ: {defect.label}</strong>
                     {defect.location && <span> · {defect.location}</span>}
                     {defect.description && <div className={styles.subText}>{defect.description}</div>}
-                    {defect.photos.length > 0 && <PhotoGrid photos={defect.photos} alt={`Ảnh lỗi nhỏ ${defect.label}`} forPrint={forPrint} />}
+                    {defect.photos?.length > 0 && <PhotoGrid photos={defect.photos} alt={`Ảnh lỗi nhỏ ${defect.label}`} forPrint={forPrint} />}
                   </div>
                 </div>
               ))}
             </div>
           )}
 
-          {full && group.photos.length > 0 && <PhotoGrid photos={group.photos} alt={`Ảnh bằng chứng nhóm ${index + 1}`} forPrint={forPrint} />}
+          {full && group.photos?.length > 0 && <PhotoGrid photos={group.photos} alt={`Ảnh bằng chứng nhóm ${index + 1}`} forPrint={forPrint} />}
         </li>
       ))}
     </ol>

@@ -2,63 +2,193 @@ import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { ConfigProvider, Dropdown, theme } from 'antd'
 import {
-  AuditOutlined,
-  BankOutlined,
   CalendarOutlined,
   ClockCircleOutlined,
+  DownOutlined,
   HistoryOutlined,
   HomeOutlined,
   KeyOutlined,
   LogoutOutlined,
+  MenuFoldOutlined,
+  MenuUnfoldOutlined,
+  ReadOutlined,
   SafetyCertificateOutlined,
   TeamOutlined,
   ToolOutlined,
   WalletOutlined,
 } from '@ant-design/icons'
+import { useInspectionSession } from '../features/inspection/hooks/useInspectionAccess'
 import Icon from '../features/vehicle-intake/components/VehicleIntakeIcon'
 import { useAuthStore } from '../store/useAuthStore'
 import { ADMIN_PATHS } from '../router/paths'
 import logo from '../assets/logo-transparent.png'
 import styles from './AdminLayout.module.css'
 
+const SIDEBAR_STORAGE_KEY = 'trustcar_admin_sidebar_hidden'
+const GROUPS_STORAGE_KEY = 'trustcar_admin_collapsed_groups'
+
+function readStoredBool(key, fallback = false) {
+  try {
+    const val = localStorage.getItem(key)
+    return val === null ? fallback : val === 'true'
+  } catch {
+    return fallback
+  }
+}
+
+function readStoredGroups() {
+  try {
+    const raw = localStorage.getItem(GROUPS_STORAGE_KEY)
+    const parsed = raw ? JSON.parse(raw) : {}
+    return parsed && typeof parsed === 'object' ? parsed : {}
+  } catch {
+    return {}
+  }
+}
+
+// Đã rà soát & gộp các mục trùng luồng để thanh điều hướng gọn gàng (giữ nguyên toàn bộ route cũ):
+// - "Nhập xe vào kho" gộp trong "Quản lý kho xe" (đã có nút + Nhập xe & Thẩm định)
+// - "Mẫu kiểm định" gộp trong "Kiểm định xe" (có nút mở Mẫu kiểm định ngay đầu trang)
+// - "Lãi suất trả góp" gộp trong "Cấu hình showroom" (có thanh chuyển tab đầu trang)
+
+/**
+ * Tách bạch nghiệp vụ giữa 3 vai trò nội bộ. Mỗi mục menu khai báo những vai trò
+ * được phép thấy nó; backend vẫn là nơi kiểm quyền cuối cùng (đây chỉ là UI).
+ *
+ *  - desk       : nhân viên bán hàng + quản trị — kho xe, CRM, cọc, lịch hẹn, nội dung
+ *  - inspection : kiểm định viên + quản trị — hàng chờ, biên bản, chứng nhận CPO
+ *  - shared     : cả 3 đều xem được (chứng nhận CPO ở mức đọc)
+ *  - admin      : chỉ quản trị viên
+ */
+const NAV_ROLES = {
+  desk: ['ADMIN', 'SALES_STAFF'],
+  inspection: ['ADMIN', 'INSPECTOR'],
+  shared: ['ADMIN', 'SALES_STAFF', 'INSPECTOR'],
+  admin: ['ADMIN'],
+}
+
 const NAV_GROUPS = [
   {
     key: 'executive',
     title: 'Điều hành & Phân tích',
     items: [
-      { to: ADMIN_PATHS.overview, label: 'Tổng quan kinh doanh', shortLabel: 'Tổng quan', icon: 'chart', groupLabel: 'ĐIỀU HÀNH' },
-      { to: ADMIN_PATHS.inspectionDashboard, label: 'Tổng quan kiểm định', shortLabel: 'TK Kiểm định', icon: 'chart', groupLabel: 'ĐIỀU HÀNH' },
+      {
+        to: ADMIN_PATHS.overview,
+        label: 'Tổng quan kinh doanh',
+        shortLabel: 'Tổng quan',
+        icon: 'chart',
+        groupLabel: 'ĐIỀU HÀNH',
+        roles: NAV_ROLES.desk,
+      },
     ],
   },
   {
     key: 'inventory-cpo',
     title: 'Kho xe & Chuẩn CPO',
     items: [
-      { to: ADMIN_PATHS.inventory, label: 'Quản lý kho xe', shortLabel: 'Kho xe', icon: 'car', groupLabel: 'KHO & CPO' },
-      { to: ADMIN_PATHS.vehicleIntake, label: 'Nhập xe & Thẩm định', shortLabel: 'Nhập xe', icon: 'clipboard', groupLabel: 'KHO & CPO' },
-      { to: ADMIN_PATHS.inspection, label: 'Kiểm định xe', shortLabel: 'Kiểm định', icon: 'shield', groupLabel: 'KHO & CPO' },
-      { to: ADMIN_PATHS.approval, label: 'Duyệt kiểm định', shortLabel: 'Duyệt CPO', iconNode: <AuditOutlined />, adminOnly: true, groupLabel: 'KHO & CPO' },
-      { to: '/admin/chung-nhan', label: 'Chứng nhận CPO', shortLabel: 'Chứng nhận', iconNode: <SafetyCertificateOutlined />, groupLabel: 'KHO & CPO' },
+      {
+        to: ADMIN_PATHS.inventory,
+        matchPaths: [ADMIN_PATHS.inventory, ADMIN_PATHS.vehicleIntake, '/admin/cars'],
+        label: 'Quản lý kho xe',
+        shortLabel: 'Kho xe',
+        icon: 'car',
+        groupLabel: 'KHO & CPO',
+        roles: NAV_ROLES.desk,
+      },
+      {
+        to: ADMIN_PATHS.inspection,
+        matchPaths: [ADMIN_PATHS.inspection, ADMIN_PATHS.inspectionTemplates],
+        label: 'Kiểm định xe',
+        shortLabel: 'Kiểm định',
+        icon: 'shield',
+        groupLabel: 'KHO & CPO',
+        roles: NAV_ROLES.inspection,
+      },
+      {
+        to: ADMIN_PATHS.cpoCertificates,
+        label: 'Chứng nhận CPO',
+        shortLabel: 'Chứng nhận',
+        iconNode: <SafetyCertificateOutlined />,
+        groupLabel: 'KHO & CPO',
+        roles: NAV_ROLES.shared,
+      },
     ],
   },
   {
     key: 'commercial',
-    title: 'Kinh doanh & Dịch vụ',
+    title: 'Kinh doanh & Nội dung',
     items: [
-      { to: ADMIN_PATHS.sales, label: 'Quản lý bán hàng', shortLabel: 'Bán hàng', icon: 'sales', groupLabel: 'KINH DOANH' },
-      { to: ADMIN_PATHS.deposits, label: 'Quản lý đặt cọc', shortLabel: 'Đặt cọc', iconNode: <WalletOutlined />, groupLabel: 'KINH DOANH' },
-      { to: '/admin/lich-lai-thu', label: 'Lịch lái thử', shortLabel: 'Lịch lái thử', iconNode: <CalendarOutlined />, groupLabel: 'KINH DOANH' },
-      { to: ADMIN_PATHS.services, label: 'Dịch vụ showroom', shortLabel: 'Dịch vụ', iconNode: <ToolOutlined />, groupLabel: 'DỊCH VỤ' },
+      {
+        to: ADMIN_PATHS.sales,
+        label: 'Quản lý bán hàng',
+        shortLabel: 'Bán hàng',
+        icon: 'sales',
+        groupLabel: 'KINH DOANH',
+        roles: NAV_ROLES.desk,
+      },
+      {
+        to: ADMIN_PATHS.deposits,
+        label: 'Quản lý đặt cọc',
+        shortLabel: 'Đặt cọc',
+        iconNode: <WalletOutlined />,
+        groupLabel: 'KINH DOANH',
+        roles: NAV_ROLES.desk,
+      },
+      {
+        to: '/admin/lich-lai-thu',
+        label: 'Lịch lái thử',
+        shortLabel: 'Lịch lái thử',
+        iconNode: <CalendarOutlined />,
+        groupLabel: 'KINH DOANH',
+        roles: NAV_ROLES.desk,
+      },
+      {
+        to: ADMIN_PATHS.services,
+        label: 'Dịch vụ showroom',
+        shortLabel: 'Dịch vụ',
+        iconNode: <ToolOutlined />,
+        groupLabel: 'DỊCH VỤ',
+        roles: NAV_ROLES.desk,
+      },
+      {
+        to: ADMIN_PATHS.blog,
+        label: 'Quản lý Blog & Tin tức',
+        shortLabel: 'Tin tức',
+        iconNode: <ReadOutlined />,
+        groupLabel: 'NỘI DUNG',
+        roles: NAV_ROLES.desk,
+      },
     ],
   },
   {
     key: 'system',
     title: 'Hệ thống & Bảo mật',
     items: [
-      { to: ADMIN_PATHS.baseSettings, label: 'Cấu hình showroom', shortLabel: 'Cấu hình', icon: 'settings', groupLabel: 'HỆ THỐNG' },
-      { to: ADMIN_PATHS.loanSettings, label: 'Lãi suất trả góp', shortLabel: 'Lãi trả góp', iconNode: <BankOutlined />, adminOnly: true, groupLabel: 'HỆ THỐNG' },
-      { to: ADMIN_PATHS.auditLogs, label: 'Nhật ký hoạt động', shortLabel: 'Nhật ký', iconNode: <HistoryOutlined />, adminOnly: true, groupLabel: 'BẢO MẬT' },
-      { to: ADMIN_PATHS.userManagement, label: 'Quản lý người dùng', shortLabel: 'Nhân sự', iconNode: <TeamOutlined />, adminOnly: true, groupLabel: 'HỆ THỐNG' },
+      {
+        to: ADMIN_PATHS.baseSettings,
+        matchPaths: [ADMIN_PATHS.baseSettings, ADMIN_PATHS.loanSettings],
+        label: 'Cấu hình showroom',
+        shortLabel: 'Cấu hình',
+        icon: 'settings',
+        groupLabel: 'HỆ THỐNG',
+        roles: NAV_ROLES.admin,
+      },
+      {
+        to: ADMIN_PATHS.userManagement,
+        label: 'Quản lý người dùng',
+        shortLabel: 'Nhân sự',
+        iconNode: <TeamOutlined />,
+        groupLabel: 'HỆ THỐNG',
+        roles: NAV_ROLES.admin,
+      },
+      {
+        to: ADMIN_PATHS.auditLogs,
+        label: 'Nhật ký hoạt động',
+        shortLabel: 'Nhật ký',
+        iconNode: <HistoryOutlined />,
+        groupLabel: 'BẢO MẬT',
+        roles: NAV_ROLES.admin,
+      },
     ],
   },
 ]
@@ -76,10 +206,13 @@ const rolesOf = (user) => (
   user?.roleNames?.length ? user.roleNames : (user?.roleName ? [user.roleName] : [])
 )
 
+function itemMatchesPath(item, pathname) {
+  const candidates = item.matchPaths || [item.to]
+  return candidates.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))
+}
+
 function resolveCurrentPage(pathname) {
-  const exact = ALL_NAV_ITEMS.find((item) => item.to === pathname)
-  if (exact) return exact
-  return ALL_NAV_ITEMS.find((item) => pathname.startsWith(`${item.to}/`)) || null
+  return ALL_NAV_ITEMS.find((item) => itemMatchesPath(item, pathname)) || null
 }
 
 const ADMIN_ANTD_THEME = {
@@ -146,10 +279,13 @@ function formatRealtimeClock(date) {
 
 export default function AdminLayout() {
   const user = useAuthStore((state) => state.user)
+  const inspectionAccess = useInspectionSession(user)
   const logout = useAuthStore((state) => state.logout)
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const [now, setNow] = useState(() => new Date())
+  const [sidebarHidden, setSidebarHidden] = useState(() => readStoredBool(SIDEBAR_STORAGE_KEY, false))
+  const [collapsedGroups, setCollapsedGroups] = useState(() => readStoredGroups())
 
   // Khu quản trị luôn dùng giao diện sáng chuẩn Studio; ép data-theme="light" trên <html>
   // để mọi Modal/Drawer/Popover render qua Portal ra ngoài .app-shell không bị dính chữ trắng của dark mode.
@@ -162,7 +298,7 @@ export default function AdminLayout() {
     }
   }, [])
 
-  // Đồng hồ thời gian thực trên thanh Topbar (cập nhật mỗi giây theo mẫu "HH:mm DD/MM/YYYY")
+  // Đồng hồ thời gian thực trên thanh Topbar
   useEffect(() => {
     const timer = window.setInterval(() => {
       setNow(new Date())
@@ -170,13 +306,34 @@ export default function AdminLayout() {
     return () => window.clearInterval(timer)
   }, [])
 
+  function toggleSidebar() {
+    setSidebarHidden((prev) => {
+      const next = !prev
+      try { localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next)) } catch { /* ignore */ }
+      return next
+    })
+  }
+
+  function toggleGroup(groupKey) {
+    setCollapsedGroups((prev) => {
+      const next = { ...prev, [groupKey]: !prev[groupKey] }
+      try { localStorage.setItem(GROUPS_STORAGE_KEY, JSON.stringify(next)) } catch { /* ignore */ }
+      return next
+    })
+  }
+
   const currentPage = resolveCurrentPage(pathname)
   const displayName = user?.fullName || user?.email || 'Tài khoản quản lý'
   const userRoles = rolesOf(user)
   const isAdmin = userRoles.includes('ADMIN')
-  // Primary role quyết định nhãn; KAN-93 giữ roleName = role chính.
-  const roleLabel = ADMIN_ROLE_LABELS[user?.roleName] || 'Nhân viên'
-  const workspaceEyebrow = isAdmin ? 'ADMIN WORKSPACE' : 'SALES WORKSPACE'
+  // Hiển thị đủ vai trò của tài khoản kiêm nhiệm, không chỉ vai trò chính.
+  const roleLabel = userRoles.map((role) => ADMIN_ROLE_LABELS[role]).filter(Boolean).join(' · ')
+    || ADMIN_ROLE_LABELS[user?.roleName]
+    || 'Nhân viên'
+  const isInspectionCrew = userRoles.includes('INSPECTOR') && !userRoles.includes('SALES_STAFF')
+  const workspaceEyebrow = isAdmin
+    ? 'ADMIN WORKSPACE'
+    : isInspectionCrew ? 'INSPECTION WORKSPACE' : 'SALES WORKSPACE'
   const initials = displayName.trim().split(/\s+/).slice(-2).map((part) => part[0]).join('').toUpperCase()
 
   async function handleLogout() {
@@ -193,9 +350,18 @@ export default function AdminLayout() {
 
   return (
     <ConfigProvider theme={ADMIN_ANTD_THEME}>
-      <div className={styles['app-shell']}>
-        <aside className={styles.sidebar}>
+      <div className={`${styles['app-shell']} ${sidebarHidden ? styles['sidebar-hidden'] : ''}`}>
+        <aside className={styles.sidebar} aria-hidden={sidebarHidden}>
           <div className={styles['sidebar-top']}>
+            <button
+              type="button"
+              className={styles['sidebar-close-btn']}
+              onClick={toggleSidebar}
+              title="Ẩn thanh điều hướng"
+              aria-label="Ẩn thanh điều hướng"
+            >
+              <MenuFoldOutlined />
+            </button>
             <Link to={ADMIN_PATHS.overview} className={styles['brand-lockup']} aria-label="TrustCar - Tổng quan">
               <img src={logo} alt="TrustCar" className={styles['brand-logo']} />
             </Link>
@@ -207,27 +373,57 @@ export default function AdminLayout() {
 
           <nav className={styles['main-nav']} aria-label="Điều hướng quản lý">
             {NAV_GROUPS.map((group) => {
-              const visibleItems = group.items.filter((item) => !item.adminOnly || isAdmin)
+              const visibleItems = group.items.filter((item) => {
+                // 1) Vai trò quyết định mục menu có thuộc không gian làm việc này không.
+                if (item.roles && !item.roles.some((role) => userRoles.includes(role))) return false
+                // 2) Quyền chi tiết (từ /auth/me) quyết định có được mở hay không.
+                if (item.to === ADMIN_PATHS.inspection) return inspectionAccess.read
+                if (item.to === ADMIN_PATHS.cpoCertificates) return inspectionAccess.certificates
+                return true
+              })
               if (visibleItems.length === 0) return null
+              const isCollapsed = Boolean(collapsedGroups[group.key])
+              const hasActiveItem = visibleItems.some((item) => itemMatchesPath(item, pathname))
+
               return (
                 <div key={group.key} className={styles['nav-group']}>
-                  <div className={styles['workspace-label']}>{group.title}</div>
-                  <div className={styles['nav-group-items']}>
-                    {visibleItems.map((item) => (
-                      <NavLink
-                        key={item.to}
-                        to={item.to}
-                        title={item.label}
-                        aria-label={item.label}
-                        className={({ isActive }) => isActive ? styles.active : undefined}
-                      >
-                        <span className={styles['nav-icon']} aria-hidden="true">
-                          {item.iconNode ?? <Icon name={item.icon} size={18} />}
-                        </span>
-                        <span className={styles['nav-label']}>{item.label}</span>
-                      </NavLink>
-                    ))}
-                  </div>
+                  <button
+                    type="button"
+                    className={`${styles['workspace-label-btn']} ${hasActiveItem && isCollapsed ? styles['group-has-active'] : ''}`}
+                    onClick={() => toggleGroup(group.key)}
+                    aria-expanded={!isCollapsed}
+                  >
+                    <span className={styles['workspace-label-text']}>{group.title}</span>
+                    <span className={styles['group-meta']}>
+                      {isCollapsed && <span className={styles['group-count']}>{visibleItems.length}</span>}
+                      <DownOutlined
+                        className={`${styles['group-chevron']} ${isCollapsed ? styles['group-chevron-collapsed'] : ''}`}
+                        aria-hidden="true"
+                      />
+                    </span>
+                  </button>
+
+                  {!isCollapsed && (
+                    <div className={styles['nav-group-items']}>
+                      {visibleItems.map((item) => {
+                        const isItemActive = itemMatchesPath(item, pathname)
+                        return (
+                          <NavLink
+                            key={item.to}
+                            to={item.to}
+                            title={item.label}
+                            aria-label={item.label}
+                            className={() => (isItemActive ? styles.active : undefined)}
+                          >
+                            <span className={styles['nav-icon']} aria-hidden="true">
+                              {item.iconNode ?? <Icon name={item.icon} size={18} />}
+                            </span>
+                            <span className={styles['nav-label']}>{item.label}</span>
+                          </NavLink>
+                        )
+                      })}
+                    </div>
+                  )}
                 </div>
               )
             })}
@@ -255,6 +451,17 @@ export default function AdminLayout() {
         <div className={styles['main-content']}>
           <header className={styles.topbar}>
             <div className={styles.breadcrumbs}>
+              <button
+                type="button"
+                className={styles['sidebar-toggle-btn']}
+                onClick={toggleSidebar}
+                title={sidebarHidden ? 'Hiện thanh điều hướng' : 'Ẩn thanh điều hướng'}
+                aria-label={sidebarHidden ? 'Hiện thanh điều hướng' : 'Ẩn thanh điều hướng'}
+                aria-expanded={!sidebarHidden}
+              >
+                {sidebarHidden ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+              </button>
+
               <div className={styles['topbar-icon']} aria-hidden="true">
                 {currentPage?.iconNode ?? <Icon name={currentPage?.icon || 'chart'} size={20} />}
               </div>
@@ -300,7 +507,7 @@ export default function AdminLayout() {
           </header>
 
           <main id="management-content" className={styles.content} key={pathname}>
-            <Outlet />
+            <Outlet context={inspectionAccess} />
           </main>
         </div>
       </div>

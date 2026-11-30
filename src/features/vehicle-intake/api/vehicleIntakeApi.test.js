@@ -105,71 +105,40 @@ describe('saveVehicleIntake', () => {
     resetIntakeSessionCache();
   });
 
-  it('gọi tuần tự POST /manage/cars và POST /inspections/cars/:id/inspect', async () => {
+  it('lưu hồ sơ xe và trả carId cho luồng kiểm định', async () => {
+    const car = { _id: '65f000000000000000000001', vehicleCode: 'TC-2026-0001', status: 'INCOMING' };
     const apiClient = {
-      post: vi.fn()
-        .mockResolvedValueOnce({
-          data: {
-            data: { _id: '65f000000000000000000001', vehicleCode: 'TC-2026-0001', status: 'INCOMING' },
-          },
-        })
-        .mockResolvedValueOnce({
-          data: {
-            data: {
-              car: { _id: '65f000000000000000000001', vehicleCode: 'TC-2026-0001', status: 'REJECTED' },
-              inspectionRecord: { _id: '65f000000000000000000099', result: 'FAILED' },
-            },
-          },
-        }),
+      post: vi.fn().mockResolvedValueOnce({ data: { data: car } }),
       put: vi.fn(),
     };
 
     const result = await saveVehicleIntake(sampleIntakePayload, { apiClient });
 
-    expect(apiClient.post).toHaveBeenCalledTimes(2);
-    expect(apiClient.post).toHaveBeenNthCalledWith(
-      1,
+    expect(apiClient.post).toHaveBeenCalledExactlyOnceWith(
       '/manage/cars',
       mapIntakeToCreateCarDto(sampleIntakePayload),
     );
-    expect(apiClient.post).toHaveBeenNthCalledWith(
-      2,
-      '/inspections/cars/65f000000000000000000001/inspect',
-      mapIntakeToQuickInspectDto(sampleIntakePayload),
-    );
-    expect(result.car.vehicleCode).toBe('TC-2026-0001');
-    expect(result.inspectionRecord.result).toBe('FAILED');
+    expect(apiClient.put).not.toHaveBeenCalled();
+    expect(result).toEqual({ car, carId: car._id });
   });
 
   it('cập nhật qua PUT /manage/cars/:id nếu lưu lại cùng một xe trong phiên hiện tại', async () => {
+    const car = { _id: '65f000000000000000000001', vehicleCode: 'TC-2026-0001', status: 'INCOMING' };
     const apiClient = {
-      post: vi.fn()
-        .mockResolvedValueOnce({
-          data: { data: { _id: '65f000000000000000000001', vehicleCode: 'TC-2026-0001' } },
-        })
-        .mockResolvedValueOnce({
-          data: { data: { car: { _id: '65f000000000000000000001', status: 'REJECTED' }, inspectionRecord: {} } },
-        })
-        .mockResolvedValueOnce({
-          data: { data: { car: { _id: '65f000000000000000000001', status: 'APPROVED_CPO' }, inspectionRecord: {} } },
-        }),
-      put: vi.fn().mockResolvedValueOnce({
-        data: { data: { _id: '65f000000000000000000001', vehicleCode: 'TC-2026-0001' } },
-      }),
+      post: vi.fn().mockResolvedValueOnce({ data: { data: car } }),
+      put: vi.fn().mockResolvedValueOnce({ data: { data: car } }),
     };
 
     await saveVehicleIntake(sampleIntakePayload, { apiClient });
-    const updatedPayload = {
-      ...sampleIntakePayload,
-      checklist: { chassis: true, engine: true, flood: true, odometer: true, safety: true },
-    };
-    const secondResult = await saveVehicleIntake(updatedPayload, { apiClient });
+    const updatedPayload = { ...sampleIntakePayload, notes: 'Đã cập nhật hồ sơ xe.' };
+    const result = await saveVehicleIntake(updatedPayload, { apiClient });
 
-    expect(apiClient.put).toHaveBeenCalledWith(
+    expect(apiClient.post).toHaveBeenCalledTimes(1);
+    expect(apiClient.put).toHaveBeenCalledExactlyOnceWith(
       '/manage/cars/65f000000000000000000001',
       mapIntakeToCreateCarDto(updatedPayload),
     );
-    expect(secondResult.car.status).toBe('APPROVED_CPO');
+    expect(result).toEqual({ car, carId: car._id });
   });
 
   it('gắn userMessage tiếng Việt khi BE trả mã lỗi VIN_DUPLICATE hoặc PLATE_DUPLICATE', async () => {

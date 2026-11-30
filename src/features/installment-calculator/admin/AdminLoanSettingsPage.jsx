@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Alert, Button, InputNumber, Skeleton } from 'antd'
-import { CheckCircleOutlined, PlusOutlined, ReloadOutlined, SaveOutlined } from '@ant-design/icons'
+import { BankOutlined, CheckCircleOutlined, PlusOutlined, ReloadOutlined, SaveOutlined, ShopOutlined } from '@ant-design/icons'
+import { ADMIN_PATHS } from '../../../router/paths'
 import BankCard from './BankCard'
 import BankList from './BankList'
 import BankPicker from './BankPicker'
@@ -137,6 +139,26 @@ export default function AdminLoanSettingsPage() {
 
   return (
     <div className={styles.page}>
+      <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
+        <Link
+          to={ADMIN_PATHS.baseSettings}
+          style={{
+            display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 14px',
+            borderRadius: 10, background: '#ffffff', color: '#475569', border: '1px solid #d5e0ee', fontWeight: 600, fontSize: 13.5,
+          }}
+        >
+          <ShopOutlined /> Thông tin showroom &amp; Lịch lái thử
+        </Link>
+        <Link
+          to={ADMIN_PATHS.loanSettings}
+          style={{
+            display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 14px',
+            borderRadius: 10, background: '#0b1f3a', color: '#ffffff', fontWeight: 600, fontSize: 13.5,
+          }}
+        >
+          <BankOutlined /> Lãi suất trả góp
+        </Link>
+      </div>
       <header className={styles.header}>
         <div>
           <p className={styles.eyebrow}>Quản trị · Tài chính</p>

@@ -63,10 +63,9 @@ export function zoomAtPoint({ scale, offset, point, nextScale }) {
 export function clampOffset(offset, scale, fitSize, container) {
   const maxX = Math.max(0, (fitSize.w * scale - container.w) / 2)
   const maxY = Math.max(0, (fitSize.h * scale - container.h) / 2)
-  // `|| 0`: biến -0 (kẹp số âm vào biên 0) thành 0
   return {
-    x: Math.min(maxX, Math.max(-maxX, offset.x)) || 0,
-    y: Math.min(maxY, Math.max(-maxY, offset.y)) || 0,
+    x: maxX === 0 ? 0 : Math.min(maxX, Math.max(-maxX, offset.x)),
+    y: maxY === 0 ? 0 : Math.min(maxY, Math.max(-maxY, offset.y)),
   }
 }
 

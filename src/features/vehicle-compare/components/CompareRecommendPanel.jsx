@@ -74,27 +74,24 @@ export default function CompareRecommendPanel({
     [cars],
   )
 
-  // Khi danh sách xe đang so sánh thay đổi, đóng kết quả AI cũ để không hiển thị lệch xe:
-  // xoá state ngay khi render (cách React khuyên), effect chỉ còn huỷ request AI đang chạy.
-  const [aiForKey, setAiForKey] = useState(carIdsKey)
-  if (aiForKey !== carIdsKey) {
-    setAiForKey(carIdsKey)
+  // Kết quả AI thuộc về bộ xe được chọn lúc gửi yêu cầu.
+  const [previousCarIds, setPreviousCarIds] = useState(carIdsKey)
+  if (previousCarIds !== carIdsKey) {
+    setPreviousCarIds(carIdsKey)
     setAiStatus('idle')
     setAiInsight(null)
     setIsAiExpanded(false)
   }
-  useEffect(() => {
-    if (abortRef.current) {
-      abortRef.current.abort()
-      abortRef.current = null
-    }
-  }, [carIdsKey])
 
   useEffect(() => {
     return () => {
-      if (abortRef.current) abortRef.current.abort()
+      const pending = abortRef.current
+      if (pending?.carIdsKey === carIdsKey) {
+        pending.controller.abort()
+        abortRef.current = null
+      }
     }
-  }, [])
+  }, [carIdsKey])
 
   useEffect(() => {
     if (!showInventory) return undefined
@@ -119,9 +116,9 @@ export default function CompareRecommendPanel({
       const ids = cars.map((c) => String(c?._id || c?.id || '')).filter(Boolean)
       if (ids.length < 2) return
 
-      if (abortRef.current) abortRef.current.abort()
+      abortRef.current?.controller.abort()
       const controller = new AbortController()
-      abortRef.current = controller
+      abortRef.current = { carIdsKey, controller }
 
       setAiStatus('loading')
       setIsAiExpanded(true)
@@ -139,7 +136,7 @@ export default function CompareRecommendPanel({
         setAiStatus('success')
       }
     },
-    [cars, activePreference],
+    [cars, carIdsKey, activePreference],
   )
 
   const handleSelectPreference = (prefKey) => {
@@ -151,10 +148,8 @@ export default function CompareRecommendPanel({
   }
 
   const handleCloseAiPanel = () => {
-    if (abortRef.current) {
-      abortRef.current.abort()
-      abortRef.current = null
-    }
+    abortRef.current?.controller.abort()
+    abortRef.current = null
     setIsAiExpanded(false)
     if (aiStatus === 'loading') setAiStatus('idle')
   }

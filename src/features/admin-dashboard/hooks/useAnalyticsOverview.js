@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { fetchAnalyticsOverview } from '../api/analyticsApi'
 
 /** Chuyển lỗi axios/BE thành thông điệp tiếng Việt cho người dùng. */
@@ -28,38 +28,37 @@ function defaultRange() {
  */
 export function useAnalyticsOverview() {
   const [range, setRangeState] = useState(defaultRange)
+  const [response, setResponse] = useState(null)
   const [reloadKey, setReloadKey] = useState(0)
-  // Kết quả gắn với request đã sinh ra nó; "đang tải" = kết quả chưa thuộc request hiện tại
-  // (không đặt state đồng bộ trong effect).
-  const [result, setResult] = useState({ request: null, data: null, error: null })
-
-  // debounce 300ms khi range đổi liên tục (date-picker drag).
-  const debounceRef = useRef(null)
   const [debouncedRange, setDebouncedRange] = useState(range)
-  useEffect(() => {
-    clearTimeout(debounceRef.current)
-    debounceRef.current = setTimeout(() => setDebouncedRange(range), 300)
-    return () => clearTimeout(debounceRef.current)
-  }, [range])
 
-  const request = useMemo(() => ({ range: debouncedRange, reloadKey }), [debouncedRange, reloadKey])
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedRange(range), 300)
+    return () => clearTimeout(timer)
+  }, [range])
 
   useEffect(() => {
     const controller = new AbortController()
-    let active = true
-    fetchAnalyticsOverview(request.range, controller.signal)
-      .then((data) => { if (active) setResult({ request, data, error: null }) })
-      .catch((err) => {
-        if (!active || err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED') return
-        setResult({ request, data: null, error: analyticsErrorMessage(err) })
+    const request = { range: debouncedRange, reloadKey }
+    fetchAnalyticsOverview(debouncedRange, controller.signal)
+      .then((data) => {
+        if (!controller.signal.aborted) setResponse({ ...request, data, error: null })
+      })
+      .catch((error) => {
+        if (controller.signal.aborted) return
+        if (error?.name === 'CanceledError' || error?.code === 'ERR_CANCELED') {
+          setResponse((previous) => ({ ...request, data: previous?.data ?? null, error: null }))
+        } else {
+          setResponse({ ...request, data: null, error: analyticsErrorMessage(error) })
+        }
       })
 
-    return () => { active = false; controller.abort() }
-  }, [request])
+    return () => controller.abort()
+  }, [debouncedRange, reloadKey])
 
-  const loading = result.request !== request
-  const { data } = result // giữ số liệu cũ trong lúc tải lại, như trước
-  const error = loading ? null : result.error
+  const loading = response?.range !== debouncedRange || response?.reloadKey !== reloadKey
+  const data = response?.data ?? null
+  const error = loading ? null : response.error
 
   const setRange = useCallback((next) => {
     if (!next || (!next.from && !next.to)) {

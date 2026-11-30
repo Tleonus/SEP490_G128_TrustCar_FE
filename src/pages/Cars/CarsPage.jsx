@@ -1,367 +1,201 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Select, Pagination, Button } from 'antd'
-import { CloseOutlined, FilterOutlined, ReloadOutlined } from '@ant-design/icons'
+import { Pagination, Select, Skeleton } from 'antd'
+import { CloseOutlined, SearchOutlined } from '@ant-design/icons'
 import { useCars } from '../../hooks/useCars'
-import { useBrands } from '../../hooks/useCatalog'
-import {
-  BODY_TYPE_LABEL,
-  FUEL_TYPE_LABEL,
-  TRANSMISSION_LABEL,
-  PRICE_RANGES,
-  MILEAGE_OPTIONS,
-  YEAR_OPTIONS,
-  SORT_OPTIONS,
-  PAGE_SIZE,
-  parseSortOption,
-  toOptions,
-  labelOf,
-} from '../../utils/constants'
-import { formatPrice } from '../../utils/format'
-import { parseSmartSearchQuery } from '../../utils/smartCarSearch'
+import { getFilterOptions, toBrandOption } from '../../services/brandService'
+import { BODY_TYPE_LABEL, FUEL_TYPE_LABEL, TRANSMISSION_LABEL, SORT_OPTIONS, PAGE_SIZE, labelOf } from '../../utils/constants'
+import { formatMileage, formatPrice } from '../../utils/format'
 import { trackEvent } from '../../utils/trackEvent'
 import SmartCarSearchBox from '../../components/search/SmartCarSearchBox'
 import CarCard from '../../components/car/CarCard'
-import { LoadingState, ErrorState, EmptyState } from '../../components/common/StateBlock'
+import CatalogFilters from './CatalogFilters'
+import { FILTER_KEYS, buildCatalogRequest, readCatalogFilters, splitFilterValues, writeCatalogParams } from './catalogQuery'
 import styles from './CarsPage.module.css'
 
-const FILTER_KEYS = [
-  'make', 'bodyType', 'fuelType', 'transmission',
-  'yearMin', 'yearMax', 'priceMin', 'priceMax', 'mileageMax',
-]
+const EMPTY_BRANDS = []
+const numberFormat = new Intl.NumberFormat('vi-VN')
 
-const YEAR_SELECT_OPTIONS = YEAR_OPTIONS.map((y) => ({ value: String(y), label: String(y) }))
-
-function priceRangeIndex(min, max) {
-  const idx = PRICE_RANGES.findIndex(
-    (r) => String(r.min) === (min || '0') && String(r.max ?? '') === (max || ''),
+function getActiveFilters(filters, brands) {
+  const chip = (key, label, changes = { [key]: '' }) => ({ key, label, changes })
+  const group = (key, label, getLabel) => splitFilterValues(filters[key]).map((value, _, values) =>
+    chip(`${key}:${value}`, `${label}: ${getLabel(value)}`, {
+      [key]: values.filter((item) => item !== value).join(','),
+    }),
   )
-  return idx >= 0 ? String(idx) : undefined
+  const { minPrice, maxPrice, minYear, maxYear, maxMileage, search, color } = filters
+
+  return [
+    ...(search ? [chip('search', `Từ khóa: ${search}`)] : []),
+    ...group('make', 'Hãng', (value) => brands.find((brand) => brand.value === value)?.label ?? value),
+    ...group('model', 'Dòng xe', (value) => value),
+    ...group('bodyType', 'Kiểu dáng', (value) => labelOf(BODY_TYPE_LABEL, value)),
+    ...group('fuelType', 'Nhiên liệu', (value) => labelOf(FUEL_TYPE_LABEL, value)),
+    ...group('transmission', 'Hộp số', (value) => labelOf(TRANSMISSION_LABEL, value)),
+    ...(color ? [chip('color', `Màu: ${color}`)] : []),
+    ...((minPrice || maxPrice)
+      ? [chip('price', `Giá: ${minPrice ? formatPrice(Number(minPrice)) : '0 đ'} - ${maxPrice ? formatPrice(Number(maxPrice)) : 'không giới hạn'}`, { minPrice: '', maxPrice: '' })]
+      : []),
+    ...((minYear || maxYear)
+      ? [chip('year', `Năm: ${minYear || '...'} - ${maxYear || '...'}`, { minYear: '', maxYear: '' })]
+      : []),
+    ...(maxMileage ? [chip('maxMileage', `Tối đa ${formatMileage(Number(maxMileage))}`)] : []),
+  ]
+}
+
+function useCatalogOptions() {
+  const [result, setResult] = useState(null)
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    getFilterOptions({ signal: controller.signal })
+      .then((options) => {
+        if (controller.signal.aborted) return
+        setResult({ attempt, options, brands: (options.brands ?? []).map(toBrandOption) })
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setResult({ attempt, error: true })
+      })
+    return () => controller.abort()
+  }, [attempt])
+
+  const current = result?.attempt === attempt ? result : null
+  return { ...current, loading: !current, retry: () => setAttempt((count) => count + 1) }
 }
 
 export default function CarsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const rawSearch = searchParams.get('search') || ''
+  const resultsRef = useRef(null)
+  const filters = useMemo(() => readCatalogFilters(searchParams), [searchParams])
+  const { options, brands = EMPTY_BRANDS, loading: optionsLoading, error: optionsError, retry: retryOptions } =
+    useCatalogOptions()
+  const {
+    items = [], total = 0, page = filters.page, limit = PAGE_SIZE,
+    totalPages = Math.ceil(total / limit), loading, error, retry,
+  } = useCars(buildCatalogRequest(filters))
+  const applied = Object.fromEntries(FILTER_KEYS.map((key) => [key, filters[key]]))
+  const chips = getActiveFilters(filters, brands)
 
-  const brands = useBrands()
-  const page = Number(searchParams.get('page')) || 1
-
-  const filters = useMemo(() => {
-    const smart = parseSmartSearchQuery(rawSearch)
-    const result = {
-      search: smart.hasStructuredFilters
-        ? smart.cleanSearch || undefined
-        : rawSearch.trim() || undefined,
-      page,
-      limit: PAGE_SIZE,
-    }
-
-    FILTER_KEYS.forEach((key) => {
-      result[key] = searchParams.get(key) || undefined
-    })
-
-    // Bổ sung thông minh từ câu tìm kiếm nếu người dùng chưa chọn cứng ở bộ lọc bên trái
-    if (!result.make && smart.make) result.make = smart.make
-    if (!result.bodyType && smart.bodyType) result.bodyType = smart.bodyType
-    if (!result.fuelType && smart.fuelType) result.fuelType = smart.fuelType
-    if (!result.transmission && smart.transmission) result.transmission = smart.transmission
-    if (!result.yearMin && smart.yearMin) result.yearMin = String(smart.yearMin)
-    if (!result.yearMax && smart.yearMax) result.yearMax = String(smart.yearMax)
-    if (!result.priceMin && smart.priceMin !== undefined) result.priceMin = String(smart.priceMin)
-    if (!result.priceMax && smart.priceMax !== undefined) result.priceMax = String(smart.priceMax)
-
-    const { sortBy, sortDir } = parseSortOption(searchParams.get('sort'))
-    if (sortBy) {
-      result.sortBy = sortBy
-      result.sortDir = sortDir
-    }
-    return result
-  }, [rawSearch, page, searchParams])
-
-  const { items = [], total = 0, loading, error } = useCars(filters)
-
-  // KAN-97: ghi FILTER_APPLY khi bộ lọc đổi, debounce 800ms để không spam khi
-  // người dùng gõ chữ hoặc sửa nhiều ô liên tiếp.
-  const filterSignature = useMemo(() => JSON.stringify({ ...filters, page: undefined }), [filters])
-  const firstFilterRef = useRef(true)
+  // KAN-97 tracks changes to the applied criteria without tracking pagination.
+  const filterSignature = JSON.stringify({ ...filters, page: undefined })
+  const previousSignature = useRef(filterSignature)
   useEffect(() => {
-    if (firstFilterRef.current) { firstFilterRef.current = false; return }
+    if (filterSignature === previousSignature.current) return
+    previousSignature.current = filterSignature
     const timer = setTimeout(() => {
       trackEvent('FILTER_APPLY', { metadata: { filters: filterSignature.slice(0, 500) } })
     }, 800)
     return () => clearTimeout(timer)
   }, [filterSignature])
 
-  function updateParams(changes) {
-    const next = new URLSearchParams(searchParams)
-    Object.entries(changes).forEach(([key, value]) => {
-      if (value !== undefined && value !== null && value !== '') next.set(key, String(value))
-      else next.delete(key)
-    })
-    if (!('page' in changes)) next.delete('page')
-    setSearchParams(next)
+  function writeParams(values) {
+    setSearchParams(writeCatalogParams(searchParams, values))
   }
 
-  function handleSmartSearchApply(smartParams = {}) {
-    const next = new URLSearchParams()
-    const currentSort = searchParams.get('sort')
-    if (currentSort) next.set('sort', currentSort)
-
-    Object.entries(smartParams).forEach(([k, v]) => {
-      if (v !== undefined && v !== null && v !== '') {
-        next.set(k, String(v))
-      }
-    })
-    setSearchParams(next)
+  function updateFilters(changes) {
+    writeParams({ ...filters, page: 1, ...changes })
   }
 
-  function handlePriceChange(idx) {
-    const range = PRICE_RANGES[idx]
-    updateParams({
-      priceMin: range && range.min ? String(range.min) : '',
-      priceMax: range && range.max ? String(range.max) : '',
-    })
+  function applySmartSearch(params) {
+    if (Object.keys(params).every((key) => key === 'search') && !params.search) {
+      updateFilters({ search: '' })
+      return
+    }
+    writeParams({ ...params, sort: filters.sort })
   }
 
-  function resetFilters() {
-    setSearchParams(new URLSearchParams())
+  function showPage(next) {
+    updateFilters({ page: next })
+    resultsRef.current?.focus()
   }
-
-  function selectProps(key, placeholder) {
-    return {
-      placeholder,
-      value: searchParams.get(key) || undefined,
-      onChange: (val) => updateParams({ [key]: val }),
-      allowClear: true,
-    }
-  }
-
-  // Tạo danh sách thẻ bộ lọc đang kích hoạt để hiển thị trực quan
-  const activeFilterChips = useMemo(() => {
-    const chips = []
-    if (rawSearch) {
-      chips.push({
-        key: 'search',
-        label: `Từ khóa: "${rawSearch}"`,
-        onRemove: () => updateParams({ search: '' }),
-      })
-    }
-    const makeVal = searchParams.get('make')
-    if (makeVal) {
-      const brandLabel = brands.find((b) => b.value === makeVal)?.label || makeVal
-      chips.push({
-        key: 'make',
-        label: `Hãng: ${brandLabel}`,
-        onRemove: () => updateParams({ make: '' }),
-      })
-    }
-    const bodyVal = searchParams.get('bodyType')
-    if (bodyVal) {
-      chips.push({
-        key: 'bodyType',
-        label: `Kiểu dáng: ${labelOf(BODY_TYPE_LABEL, bodyVal)}`,
-        onRemove: () => updateParams({ bodyType: '' }),
-      })
-    }
-    const fuelVal = searchParams.get('fuelType')
-    if (fuelVal) {
-      chips.push({
-        key: 'fuelType',
-        label: `Nhiên liệu: ${labelOf(FUEL_TYPE_LABEL, fuelVal)}`,
-        onRemove: () => updateParams({ fuelType: '' }),
-      })
-    }
-    const transVal = searchParams.get('transmission')
-    if (transVal) {
-      chips.push({
-        key: 'transmission',
-        label: `Hộp số: ${labelOf(TRANSMISSION_LABEL, transVal)}`,
-        onRemove: () => updateParams({ transmission: '' }),
-      })
-    }
-    const yMin = searchParams.get('yearMin')
-    const yMax = searchParams.get('yearMax')
-    if (yMin || yMax) {
-      chips.push({
-        key: 'year',
-        label: yMin && yMax && yMin === yMax ? `Năm SX: ${yMin}` : `Năm SX: ${yMin || '...'} - ${yMax || '...'}`,
-        onRemove: () => updateParams({ yearMin: '', yearMax: '' }),
-      })
-    }
-    const pMin = searchParams.get('priceMin')
-    const pMax = searchParams.get('priceMax')
-    if (pMin || pMax) {
-      const idx = priceRangeIndex(pMin, pMax)
-      const priceLabel =
-        idx !== undefined
-          ? PRICE_RANGES[idx].label
-          : `${pMin ? formatPrice(Number(pMin)) : '0 đ'} - ${pMax ? formatPrice(Number(pMax)) : 'Trở lên'}`
-      chips.push({
-        key: 'price',
-        label: `Giá: ${priceLabel}`,
-        onRemove: () => updateParams({ priceMin: '', priceMax: '' }),
-      })
-    }
-    const mMax = searchParams.get('mileageMax')
-    if (mMax) {
-      const mLabel = MILEAGE_OPTIONS.find((o) => String(o.value) === mMax)?.label || `Dưới ${mMax} km`
-      chips.push({
-        key: 'mileageMax',
-        label: `ODO: ${mLabel}`,
-        onRemove: () => updateParams({ mileageMax: '' }),
-      })
-    }
-    return chips
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams, brands, rawSearch])
 
   return (
-    <div className="container">
-      <div className={styles.page}>
-        <div className={styles.header}>
-          <h1 className={styles.title}>Kho xe đã kiểm định CPO</h1>
-          <p className={styles.desc}>
-            Tìm kiếm thông minh theo tên xe, hãng, kiểu dáng, năm sản xuất hoặc ngân sách của bạn.
-          </p>
-        </div>
+    <div className={`container ${styles.page}`}>
+      <header className={styles.header}>
+        <h1>Kho xe TrustCar</h1>
+        <p>Tìm theo tên xe, mã xe hoặc ngân sách của bạn.</p>
+      </header>
 
-        {/* THANH TÌM KIẾM THÔNG MINH CÓ GỢI Ý TỪ KHOÁ & XEM TRƯỚC XE */}
-        <SmartCarSearchBox
-          variant="catalog"
+      <SmartCarSearchBox
+        variant="catalog"
+        brands={brands}
+        initialKeyword={searchParams.get('search') || ''}
+        onApplySearch={applySmartSearch}
+      />
+
+      <div className={styles.layout}>
+        <CatalogFilters
+          key={JSON.stringify(applied)}
+          applied={applied}
+          options={options}
           brands={brands}
-          initialKeyword={rawSearch}
-          onApplySearch={handleSmartSearchApply}
+          loading={optionsLoading}
+          error={optionsError}
+          onRetry={retryOptions}
+          onApply={(values) => {
+            updateFilters(values)
+            resultsRef.current?.focus()
+          }}
         />
 
-        <div className={styles.layout}>
-          <aside className={styles.filters} aria-label="Bộ lọc xe">
-            <div className={styles.filterHeader}>
-              <span className={styles.filterHeaderTitle}>
-                <FilterOutlined /> Bộ lọc chi tiết
-              </span>
-              {activeFilterChips.length > 0 && (
-                <button type="button" className={styles.resetLinkBtn} onClick={resetFilters}>
-                  <ReloadOutlined /> Đặt lại
+        <section className={styles.results} aria-labelledby="catalog-results">
+          <div className={styles.toolbar}>
+            <div>
+              <h2 id="catalog-results" ref={resultsRef} tabIndex={-1}>Kết quả tìm xe</h2>
+              <p className={styles.resultCount} role="status">
+                {loading ? 'Đang tải danh sách xe…' : error ? 'Tải danh sách thất bại' : `${numberFormat.format(total)} xe phù hợp`}
+              </p>
+            </div>
+            <div className={styles.sortField}>
+              <label htmlFor="catalog-sort">Sắp xếp</label>
+              <Select id="catalog-sort" value={filters.sort} options={SORT_OPTIONS} onChange={(sort) => updateFilters({ sort })} />
+            </div>
+          </div>
+
+          {chips.length > 0 && (
+            <div className={styles.chips}>
+              {chips.map(({ key, label, changes }) => (
+                <button key={key} type="button" className={styles.chip} onClick={() => updateFilters(changes)} aria-label={`Bỏ lọc ${label}`}>
+                  <span>{label}</span><CloseOutlined aria-hidden="true" />
                 </button>
-              )}
+              ))}
+              <button type="button" className={styles.textButton} onClick={() => writeParams({ sort: filters.sort })}>Xóa tất cả bộ lọc</button>
             </div>
+          )}
 
-            <div className={styles.filterGroup}>
-              <span className={styles.filterLabel}>Hãng xe</span>
-              <Select
-                {...selectProps('make', 'Tất cả hãng')}
-                options={brands.map((b) => ({ value: b.value, label: b.label }))}
-              />
-            </div>
-
-            <div className={styles.filterGroup}>
-              <span className={styles.filterLabel}>Kiểu dáng</span>
-              <Select {...selectProps('bodyType', 'Tất cả kiểu dáng')} options={toOptions(BODY_TYPE_LABEL)} />
-            </div>
-
-            <div className={styles.filterGroup}>
-              <span className={styles.filterLabel}>Nhiên liệu</span>
-              <Select {...selectProps('fuelType', 'Tất cả nhiên liệu')} options={toOptions(FUEL_TYPE_LABEL)} />
-            </div>
-
-            <div className={styles.filterGroup}>
-              <span className={styles.filterLabel}>Hộp số</span>
-              <Select {...selectProps('transmission', 'Tất cả hộp số')} options={toOptions(TRANSMISSION_LABEL)} />
-            </div>
-
-            <div className={styles.filterGroup}>
-              <span className={styles.filterLabel}>Năm sản xuất</span>
-              <div className={styles.rangeRow}>
-                <Select {...selectProps('yearMin', 'Từ')} options={YEAR_SELECT_OPTIONS} />
-                <Select {...selectProps('yearMax', 'Đến')} options={YEAR_SELECT_OPTIONS} />
-              </div>
-            </div>
-
-            <div className={styles.filterGroup}>
-              <span className={styles.filterLabel}>Khoảng giá</span>
-              <Select
-                placeholder="Tất cả mức giá"
-                value={priceRangeIndex(searchParams.get('priceMin'), searchParams.get('priceMax'))}
-                onChange={handlePriceChange}
-                options={PRICE_RANGES.map((r, idx) => ({ value: String(idx), label: r.label }))}
-                allowClear
-              />
-            </div>
-
-            <div className={styles.filterGroup}>
-              <span className={styles.filterLabel}>Số km đã đi</span>
-              <Select
-                {...selectProps('mileageMax', 'Không giới hạn')}
-                options={MILEAGE_OPTIONS.map((o) => ({ value: String(o.value), label: o.label }))}
-              />
-            </div>
-
-            <Button onClick={resetFilters} block>
-              Xoá bộ lọc
-            </Button>
-          </aside>
-
-          <div>
-            <div className={styles.toolbar}>
-              <span className={styles.resultCount} aria-live="polite">
-                {loading ? 'Đang tải...' : `Tìm thấy ${total} xe phù hợp`}
-              </span>
-              <Select
-                value={searchParams.get('sort') || ''}
-                onChange={(val) => updateParams({ sort: val })}
-                options={SORT_OPTIONS}
-                style={{ minWidth: 210 }}
-                aria-label="Sắp xếp"
-              />
-            </div>
-
-            {activeFilterChips.length > 0 && (
-              <div className={styles.activeChipsBar}>
-                <span className={styles.activeChipsLabel}>Đang lọc:</span>
-                {activeFilterChips.map((chip) => (
-                  <span key={chip.key} className={styles.activeChip}>
-                    <span>{chip.label}</span>
-                    <button
-                      type="button"
-                      className={styles.activeChipClose}
-                      onClick={chip.onRemove}
-                      aria-label={`Bỏ lọc ${chip.label}`}
-                    >
-                      <CloseOutlined />
-                    </button>
-                  </span>
+          <div aria-busy={loading}>
+            {loading ? (
+              <div className={styles.grid} aria-hidden="true">
+                {Array.from({ length: 3 }, (_, index) => (
+                  <div className={styles.skeletonCard} key={index}>
+                    <div className={styles.skeletonImage} />
+                    <Skeleton title paragraph={{ rows: 2 }} />
+                  </div>
                 ))}
-                <button type="button" className={styles.clearAllChipsBtn} onClick={resetFilters}>
-                  Xoá tất cả
-                </button>
               </div>
-            )}
-
-            {loading && <LoadingState text="Đang tải danh sách xe..." />}
-            {!loading && error && <ErrorState message={error} />}
-            {!loading && !error && items.length === 0 && (
-              <EmptyState description="Không tìm thấy xe phù hợp với bộ lọc hiện tại. Hãy thử xoá bớt điều kiện lọc hoặc chọn gợi ý từ khóa phía trên." />
-            )}
-            {!loading && !error && items.length > 0 && (
+            ) : error || items.length === 0 ? (
+              <div className={styles.state}>
+                <SearchOutlined className={styles.stateIcon} aria-hidden="true" />
+                <h3>{error ? 'Không thể tải kho xe' : total > 0 ? 'Trang này không có xe' : 'Không tìm thấy xe phù hợp'}</h3>
+                <p>{error || (total > 0 ? 'Quay về trang đầu để xem các xe phù hợp.' : chips.length ? 'Hãy thử bỏ bớt bộ lọc hoặc đổi từ khóa.' : 'Hiện kho xe chưa có xe đang bán.')}</p>
+                {error && <button type="button" className={styles.primaryButton} onClick={retry}>Thử lại</button>}
+                {!error && total > 0 && <button type="button" className={styles.primaryButton} onClick={() => showPage(1)}>Về trang đầu</button>}
+              </div>
+            ) : (
               <>
                 <div className={styles.grid}>
-                  {items.map((car) => (
-                    <CarCard key={car.vehicleCode || car._id} car={car} />
-                  ))}
+                  {items.map((car) => <CarCard key={car.vehicleCode || car._id} car={car} />)}
                 </div>
-                <div className={styles.pagination}>
-                  <Pagination
-                    current={page}
-                    pageSize={PAGE_SIZE}
-                    total={total}
-                    onChange={(next) => updateParams({ page: String(next) })}
-                    showSizeChanger={false}
-                  />
-                </div>
+                {totalPages > 1 && (
+                  <nav className={styles.pagination} aria-label="Trang kết quả tìm xe">
+                    <Pagination current={page} pageSize={limit} total={total} onChange={showPage} showSizeChanger={false} showLessItems />
+                  </nav>
+                )}
               </>
             )}
           </div>
-        </div>
+        </section>
       </div>
     </div>
   )

@@ -26,9 +26,11 @@ export async function fetchStaffUser(id, signal) {
 /**
  * PUT /users/:id/roles – thay toàn bộ tập role của một nhân sự.
  * Phần tử đầu tiên trong roleIds trở thành role chính (hiển thị + JWT legacy).
+ * `reason` bắt buộc ở backend khi thao tác thu hồi role ADMIN.
  */
-export async function updateUserRoles(id, roleIds) {
-  const { data } = await api.put(`/users/${encodeURIComponent(id)}/roles`, { roleIds })
+export async function updateUserRoles(id, roleIds, { reason } = {}) {
+  const body = reason ? { roleIds, reason } : { roleIds }
+  const { data } = await api.put(`/users/${encodeURIComponent(id)}/roles`, body)
   return data?.data
 }
 

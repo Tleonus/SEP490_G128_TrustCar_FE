@@ -1,6 +1,6 @@
 /**
  * Lọc, sắp xếp, phân trang danh sách chứng nhận trong bộ nhớ.
- * BE chưa có API liệt kê chứng nhận, nên danh sách được lấy đủ rồi xử lý tại FE.
+ * Áp dụng các bộ lọc ngày cấp, trạng thái và sắp xếp của giao diện.
  *
  * @param {import('../constants/cpoCertificateConstants').CertificateListItem[]} items
  * @param {{ search?: string, status?: string, issuedFrom?: string, issuedTo?: string, sort?: string, page?: number, limit?: number }} query

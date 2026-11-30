@@ -1,5 +1,5 @@
-/* global PALETTES, CONTRAST */ // build-preview.mjs chèn 2 biến này vào trước file
 // Rendered into index.html by build-preview.mjs; PALETTES and CONTRAST are injected above this file.
+/* global PALETTES, CONTRAST */
 const IMG = '../../../src/assets';
 const cars = [
   { img: `${IMG}/cars/sedan1.jpg`, name: 'Toyota Camry 2.5Q 2021', meta: '42.000 km · Tự động · Xăng', price: '965.000.000 ₫', cpo: true },

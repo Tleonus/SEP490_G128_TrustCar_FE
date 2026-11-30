@@ -12,14 +12,15 @@ function unwrapList(data) {
     total: data?.meta?.total ?? 0,
     page: data?.meta?.page ?? 1,
     limit: data?.meta?.limit ?? 9,
+    totalPages: data?.meta?.totalPages,
   }
 }
 
-// GET /public/cars?page=&limit=&make=&model=&bodyType=&fuelType=&transmission=
-//                  &priceMin=&priceMax=&yearMin=&yearMax=&mileageMax=&search=&sortBy=&sortDir=
+// KAN-32 accepts CSV for make, model, bodyType, fuelType and transmission.
+// It also supports color, minPrice/maxPrice, minYear/maxYear, maxMileage and sort tokens.
 // Chỉ trả xe status = AVAILABLE, isActive = true (GBR-11, backend tự enforce).
-export async function getCars(params = {}) {
-  const { data } = await api.get('/public/cars', { params })
+export async function getCars(params = {}, { signal } = {}) {
+  const { data } = await api.get('/public/cars', { params, signal })
   return unwrapList(data)
 }
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Alert, Button, Form, Input, InputNumber, Modal, Popconfirm, Select, Space, Table, Tag, message,
 } from 'antd'
@@ -17,30 +17,27 @@ export default function AdminServicesPage() {
   const currentUser = useAuthStore((state) => state.user)
   const canWrite = hasAnyRole(currentUser, ['ADMIN'])
   const [filter, setFilter] = useState({ status: undefined, search: '' })
-  const [state, setState] = useState({ status: 'loading', items: [], meta: null, error: null })
+  const [response, setResponse] = useState(null)
+  const [reloadKey, setReloadKey] = useState(0)
   const [editor, setEditor] = useState({ open: false, mode: 'create', record: null })
   const [form] = Form.useForm()
 
-  // Chỉ đặt state sau khi có kết quả (gọi được trong effect).
-  const fetchList = useCallback((signal) => {
-    fetchAdminServices({ ...filter, page: 1, limit: 50 }, signal)
-      .then(({ items, meta }) => setState({ status: 'ready', items, meta, error: null }))
-      .catch((error) => {
-        if (signal?.aborted) return
-        setState({ status: 'error', items: [], meta: null, error })
-      })
-  }, [filter])
-
   useEffect(() => {
     const controller = new AbortController()
-    fetchList(controller.signal)
+    const request = { filter, reloadKey }
+    fetchAdminServices({ ...filter, page: 1, limit: 50 }, controller.signal)
+      .then(({ items }) => {
+        if (!controller.signal.aborted) setResponse({ ...request, items, error: null })
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) setResponse({ ...request, items: [], error })
+      })
     return () => controller.abort()
-  }, [fetchList])
+  }, [filter, reloadKey])
 
-  /** Tải lại từ thao tác người dùng (lưu, vô hiệu, đổi bộ lọc): hiện trạng thái đang tải trước. */
-  const markLoading = () => setState((prev) => ({ ...prev, status: 'loading', error: null }))
-  const load = () => { markLoading(); fetchList() }
-  const changeFilter = (patch) => { markLoading(); setFilter((prev) => ({ ...prev, ...patch })) }
+  const loading = response?.filter !== filter || response?.reloadKey !== reloadKey
+  const error = loading ? null : response.error
+  const reload = () => setReloadKey((key) => key + 1)
 
   const openCreate = () => {
     setEditor({ open: true, mode: 'create', record: null })
@@ -86,7 +83,7 @@ export default function AdminServicesPage() {
         message.success('Đã cập nhật gói dịch vụ.')
       }
       close()
-      load()
+      reload()
     } catch (error) {
       message.error(error?.response?.data?.message || 'Không lưu được gói dịch vụ.')
     }
@@ -96,7 +93,7 @@ export default function AdminServicesPage() {
     try {
       await deactivateAdminService(record.id)
       message.success('Đã vô hiệu gói dịch vụ. Lịch cũ giữ nguyên.')
-      load()
+      reload()
     } catch (error) {
       message.error(error?.response?.data?.message || 'Không vô hiệu được gói.')
     }
@@ -163,7 +160,7 @@ export default function AdminServicesPage() {
             allowClear
             style={{ width: 200 }}
             value={filter.status}
-            onChange={(status) => changeFilter({ status })}
+            onChange={(status) => setFilter((prev) => ({ ...prev, status }))}
             options={[
               { label: 'Đang mở (ACTIVE)', value: 'ACTIVE' },
               { label: 'Đã vô hiệu', value: 'INACTIVE' },
@@ -174,15 +171,15 @@ export default function AdminServicesPage() {
             placeholder="Tìm theo tên hoặc mã gói dịch vụ..."
             style={{ width: 320 }}
             defaultValue={filter.search}
-            onSearch={(search) => changeFilter({ search })}
+            onSearch={(search) => setFilter((prev) => ({ ...prev, search }))}
           />
         </Space>
       </div>
 
-      {state.status === 'error' && (
+      {error && (
         <Alert
           type="error" showIcon
-          message={state.error?.response?.data?.message || 'Không tải được danh sách dịch vụ.'}
+          message={error?.response?.data?.message || 'Không tải được danh sách dịch vụ.'}
         />
       )}
 
@@ -190,8 +187,8 @@ export default function AdminServicesPage() {
         <Table
           rowKey="id"
           columns={columns}
-          dataSource={state.items}
-          loading={state.status === 'loading'}
+          dataSource={response?.items ?? []}
+          loading={loading}
           pagination={false}
           scroll={{ x: 960 }}
         />

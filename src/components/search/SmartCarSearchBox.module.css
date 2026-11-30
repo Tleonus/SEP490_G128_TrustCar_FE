@@ -167,16 +167,11 @@
     0 4px 8px rgba(11, 31, 58, 0.3);
 }
 
-/* ── CATALOG VARIANT (3D Pill Search Bar on /xe) ─────────────────────────── */
 .catalogCard {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: 22px;
-  padding: 12px 16px;
-  margin-bottom: 18px;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.6),
-    var(--shadow-card);
+  border-radius: 12px;
+  padding: clamp(10px, 2vw, 16px);
 }
 
 .catalogBar {
@@ -184,28 +179,31 @@
   align-items: center;
   gap: 10px;
   background: var(--color-bg);
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  padding: 5px 6px 5px 16px;
-  box-shadow:
-    inset 0 2px 4px rgba(15, 23, 42, 0.05),
-    0 2px 6px rgba(15, 23, 42, 0.04);
-  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  border: 1px solid var(--catalog-control-border, var(--color-border));
+  border-radius: 8px;
+  padding: 4px 4px 4px 12px;
 }
 
 .catalogBarFocused {
-  border-color: var(--color-accent);
-  box-shadow:
-    inset 0 1px 2px rgba(15, 23, 42, 0.04),
-    0 0 0 3px rgba(29, 78, 216, 0.18);
+  border-color: var(--color-text-secondary);
+}
+
+.catalogBar:focus-within {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+.catalogBar .searchIcon {
+  color: var(--color-text-secondary);
 }
 
 .catalogInput {
   width: 100%;
+  min-width: 0;
   border: none;
   outline: none;
   background: transparent;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 500;
   color: var(--color-text);
   padding: 6px 0;
@@ -218,39 +216,28 @@
 }
 
 .catalogSubmitBtn {
-  height: 36px;
-  padding: 0 20px;
-  border-radius: 999px;
+  min-height: 40px;
+  padding: 0 clamp(10px, 2vw, 20px);
+  border-radius: 8px;
   border: none;
-  background: linear-gradient(180deg, #1b3f73 0%, #0b1f3a 100%);
-  color: #ffffff;
-  font-size: 13.5px;
-  font-weight: 600;
+  background: var(--blue);
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 750;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   cursor: pointer;
   white-space: nowrap;
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.28),
-    0 2px 0 #061121,
-    0 5px 12px rgba(11, 31, 58, 0.25);
-  transition: transform 0.15s ease, opacity 0.15s ease;
 }
 
 .catalogSubmitBtn:hover {
-  transform: translateY(-1px);
-  opacity: 0.96;
+  background: var(--blue-hover);
 }
 
 .catalogMetaRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 9px;
-  padding: 0 6px;
+  margin-top: 12px;
 }
 
 .catalogQuickList {
@@ -270,38 +257,23 @@
   border: 1px solid var(--color-border);
   background: var(--color-surface-alt);
   color: var(--color-text);
-  font-size: 11.5px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 12px;
   font-weight: 500;
-  padding: 3px 11px;
-  border-radius: 999px;
+  min-height: 29px;
+  padding: 3px 9px;
   cursor: pointer;
-  transition: all 0.15s ease;
 }
 
 .catalogQuickChip:hover {
-  border-color: var(--color-accent);
-  color: var(--color-accent);
-  transform: translateY(-1px);
+  border-color: var(--catalog-control-border, var(--color-text-secondary));
+  background: var(--color-surface);
 }
 
-.recognizedInline {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.recognizedBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 11.5px;
-  font-weight: 600;
-  padding: 2px 10px;
-  border-radius: 999px;
-  background: rgba(29, 78, 216, 0.14);
-  color: #1e40af;
-  border: 1px solid rgba(29, 78, 216, 0.35);
+.catalogSubmitBtn:active,
+.catalogQuickChip:active {
+  transform: translateY(1px);
 }
 
 /* ── AUTOCOMPLETE SUGGESTION POPOVER (Full Width of Search Bar) ──────────── */
@@ -614,6 +586,42 @@
   border-radius: 4px;
   background: #dcfce7;
   color: #15803d;
+}
+
+.catalogCard .popover {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-card);
+  animation: none;
+}
+
+.catalogCard :is(.smartBanner, .smartTag, .presetPill, .suggestionSub, .carPreviewItem) {
+  background: var(--color-surface-alt);
+  color: var(--color-text);
+  border-color: var(--color-border);
+  border-radius: 8px;
+}
+
+.catalogCard :is(.presetPill:hover, .suggestionItem:hover, .suggestionItemActive, .carPreviewItem:hover) {
+  background: var(--color-bg);
+  border-color: var(--catalog-control-border, var(--color-border));
+  transform: none;
+}
+
+.catalogCard :is(.smartBannerTitle, .smartBannerAction, .suggestionLabel, .carTitle, .carPrice) {
+  color: var(--color-text);
+}
+
+.catalogCard :is(.sectionHeader, .clearHistoryBtn, .suggestionSubInline, .carMeta) {
+  color: var(--color-text-secondary);
+}
+
+.catalogCard .sectionHeader {
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: 12px;
 }
 
 @media (max-width: 900px) {

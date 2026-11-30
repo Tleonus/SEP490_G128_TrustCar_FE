@@ -178,7 +178,7 @@ export const CRITERIA_LABEL = Object.fromEntries(
 export const INSPECTABLE_CAR_STATUSES = ['DRAFT', 'INCOMING', 'REJECTED', 'UNDER_INSPECTION']
 
 /** Trạng thái xe hiển thị ở màn danh sách theo yêu cầu KAN-55. */
-export const QUEUE_CAR_STATUSES = ['DRAFT', 'UNDER_INSPECTION', 'REJECTED']
+export const QUEUE_CAR_STATUSES = ['DRAFT', 'INCOMING', 'UNDER_INSPECTION', 'REJECTED']
 
 /** Nhãn + màu tag cho trạng thái xe. Bổ sung các trạng thái kiểm định mà utils/constants.js chưa có. */
 export const CAR_STATUS_META = {
@@ -196,7 +196,8 @@ export const CAR_STATUS_META = {
 
 export const INSPECTION_STATUS_META = {
   DRAFT: { label: 'Nháp', color: 'default' },
-  SUBMITTED: { label: 'Đã gửi', color: 'blue' },
+  PENDING_APPROVAL: { label: 'Chờ xử lý phiếu cũ', color: 'warning' },
+  SUBMITTED: { label: 'Đã chốt', color: 'blue' },
 }
 
 export const INSPECTION_RESULT_META = {
@@ -219,7 +220,7 @@ export const INSPECTION_ERROR_CODE = {
 }
 
 /** Trạng thái vòng đời biên bản (InspectionStatus của BE chỉ có 2 giá trị). */
-export const INSPECTION_STATUS = { DRAFT: 'DRAFT', SUBMITTED: 'SUBMITTED' }
+export const INSPECTION_STATUS = { DRAFT: 'DRAFT', PENDING_APPROVAL: 'PENDING_APPROVAL', SUBMITTED: 'SUBMITTED' }
 
 export const QUEUE_PAGE_SIZE = 10
 

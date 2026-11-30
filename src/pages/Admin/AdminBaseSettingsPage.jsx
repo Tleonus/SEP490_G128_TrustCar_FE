@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import {
+  BankOutlined,
   CheckCircleOutlined,
   ClockCircleOutlined,
   CompassOutlined,
@@ -19,6 +21,8 @@ import styles from './AdminBaseSettingsPage.module.css'
 import { getBaseSettings, saveBaseSettings } from '../../config/contactInfo'
 import { Field, SectionHeading } from './AdminSettingsFields'
 import AdminTestDriveSettingsSection from './AdminTestDriveSettingsSection'
+import { ADMIN_PATHS } from '../../router/paths'
+import { useAuthStore } from '../../store/useAuthStore'
 
 const DAYS = [
   { key: 'monday', label: 'Th\u{1ee9} 2' },
@@ -40,6 +44,8 @@ function isValidTime(value) {
 }
 
 export default function AdminBaseSettingsPage() {
+  const user = useAuthStore((state) => state.user)
+  const isAdmin = user?.roleNames?.includes('ADMIN') || user?.roleName === 'ADMIN'
   const [settings, setSettings] = useState(getBaseSettings)
   const [savedSettings, setSavedSettings] = useState(getBaseSettings)
   const [saveState, setSaveState] = useState('idle')
@@ -101,6 +107,28 @@ export default function AdminBaseSettingsPage() {
 
   return (
     <div className={styles.page}>
+      {isAdmin && (
+        <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
+          <Link
+            to={ADMIN_PATHS.baseSettings}
+            style={{
+              display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 14px',
+              borderRadius: 10, background: '#0b1f3a', color: '#ffffff', fontWeight: 600, fontSize: 13.5,
+            }}
+          >
+            <ShopOutlined /> Thông tin showroom &amp; Lịch lái thử
+          </Link>
+          <Link
+            to={ADMIN_PATHS.loanSettings}
+            style={{
+              display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 14px',
+              borderRadius: 10, background: '#ffffff', color: '#475569', border: '1px solid #d5e0ee', fontWeight: 600, fontSize: 13.5,
+            }}
+          >
+            <BankOutlined /> Lãi suất trả góp
+          </Link>
+        </div>
+      )}
       <form onSubmit={handleSave}>
         <header className={styles.pageHeader}>
           <div className={styles.headingCopy}>

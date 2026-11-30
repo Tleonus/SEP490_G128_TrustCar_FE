@@ -114,13 +114,10 @@ export function getIntakeErrorMessage(error) {
 }
 
 /**
- * Lưu hồ sơ nhập xe và biên bản thẩm định 5 tiêu chí lên Backend thật:
- * 1. Tạo xe mới qua POST /manage/cars (hoặc cập nhật qua PUT /manage/cars/:id nếu xe vừa được tạo trong phiên).
- * 2. Ghi nhận biên bản thẩm định 5 tiêu chí qua POST /inspections/cars/:id/inspect.
+ * Lưu hồ sơ xe trước khi mở biên bản theo mẫu hiện hành.
  */
 export async function saveVehicleIntake(payload, { apiClient = api, existingCarId = null } = {}) {
   const carDto = mapIntakeToCreateCarDto(payload);
-  const inspectDto = mapIntakeToQuickInspectDto(payload);
   const identityKey = `${carDto.vin}:${carDto.licensePlate}`;
   let carId = existingCarId || savedCarIdsByIdentity.get(identityKey) || null;
   let carRecord;
@@ -139,16 +136,7 @@ export async function saveVehicleIntake(payload, { apiClient = api, existingCarI
       carRecord = updateResponse?.data?.data ?? null;
     }
 
-    const inspectResponse = await apiClient.post(
-      `/inspections/cars/${encodeURIComponent(carId)}/inspect`,
-      inspectDto,
-    );
-    const inspectData = inspectResponse?.data?.data ?? {};
-
-    return {
-      car: inspectData.car ?? carRecord,
-      inspectionRecord: inspectData.inspectionRecord ?? null,
-    };
+    return { car: carRecord, carId: String(carId) };
   } catch (error) {
     if (error && typeof error === 'object') {
       error.userMessage = getIntakeErrorMessage(error);

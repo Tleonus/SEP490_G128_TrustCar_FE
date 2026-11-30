@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams, Link } from 'react-router-dom'
 import {
   Alert, Button, Card, Form, Input, Radio, Space, Steps, Typography,
@@ -61,30 +61,21 @@ export default function ServiceBookingPage() {
     return () => controller.abort()
   }, [serviceId])
 
-  // Tải khung giờ từ thao tác người dùng (mở bước 2, bấm "Thử lại"), không đặt state trong effect:
-  // cách cũ đổi slots.status trong effect có slots.status ở deps -> effect chạy lại, huỷ request vừa gửi.
-  const slotsRequest = useRef(null)
-  useEffect(() => () => slotsRequest.current?.abort(), [])
-
-  const loadSlots = () => {
-    slotsRequest.current?.abort()
+  // Tải khung giờ khi mở bước 2 hoặc khi người dùng thử lại.
+  useEffect(() => {
+    if (step !== 1 || slots.status !== 'idle') return
     const controller = new AbortController()
-    slotsRequest.current = controller
     const { from, to } = vnDateRange()
-    setSlots({ status: 'loading', data: null, error: null })
     fetchServiceSlots({ from, to }, controller.signal)
-      .then((data) => setSlots({ status: 'ready', data, error: null }))
+      .then((data) => {
+        if (!controller.signal.aborted) setSlots({ status: 'ready', data, error: null })
+      })
       .catch((error) => {
         if (controller.signal.aborted) return
         setSlots({ status: 'error', data: null, error })
       })
-  }
-
-  // Bước 2: tải khung giờ lần đầu (hoặc lần trước lỗi); đã có rồi thì giữ nguyên.
-  const openSlotStep = () => {
-    setStep(1)
-    if (slots.status === 'idle' || slots.status === 'error') loadSlots()
-  }
+    return () => controller.abort()
+  }, [step, slots.status])
 
   const bookingDisabled = service.status !== 'ready'
 
@@ -136,7 +127,7 @@ export default function ServiceBookingPage() {
           />
           <Space className={styles.actions}>
             <Button onClick={() => navigate('/dich-vu')}>Quay lại</Button>
-            <Button type="primary" size="large" disabled={bookingDisabled} onClick={openSlotStep}>
+            <Button type="primary" size="large" disabled={bookingDisabled} onClick={() => setStep(1)}>
               Tiếp tục chọn khung giờ
             </Button>
           </Space>
@@ -154,11 +145,11 @@ export default function ServiceBookingPage() {
           <Title level={4}>Chọn khung giờ bạn muốn đến</Title>
           <Paragraph type="secondary">Chỉ hiện các khung giờ còn trống.</Paragraph>
 
-          {slots.status === 'loading' && <LoadingState text="Đang tải khung giờ..." />}
+          {slots.status === 'idle' && <LoadingState text="Đang tải khung giờ..." />}
           {slots.status === 'error' && (
             <ErrorState
               message={slots.error?.response?.data?.message || 'Không tải được khung giờ.'}
-              onRetry={loadSlots}
+              onRetry={() => setSlots({ status: 'idle', data: null, error: null })}
             />
           )}
           {slots.status === 'ready' && (
@@ -266,7 +257,7 @@ export default function ServiceBookingPage() {
           )}
 
           <Space className={styles.actions}>
-            <Button onClick={openSlotStep} disabled={submission.status === 'loading'}>Quay lại</Button>
+            <Button onClick={() => setStep(1)} disabled={submission.status === 'loading'}>Quay lại</Button>
             <Button type="primary" size="large" htmlType="submit" loading={submission.status === 'loading'}>
               Xác nhận đặt lịch
             </Button>

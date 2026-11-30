@@ -419,12 +419,12 @@ export default function SmartCarSearchBox({
       <div className={`${styles.wrapper} ${styles.catalogCard}`} ref={rootRef}>
         <form onSubmit={handleFormSubmit} role="search" aria-label="Tìm kiếm thông minh">
           <div className={`${styles.catalogBar} ${open ? styles.catalogBarFocused : ''}`}>
-            <SearchOutlined className={styles.searchIcon} />
+            <SearchOutlined className={styles.searchIcon} aria-hidden="true" />
             <input
               ref={inputRef}
               type="text"
               className={styles.catalogInput}
-              placeholder="Tìm theo tên xe, hãng, đời xe, khoảng giá (VD: Mazda CX-5 dưới 800 triệu)..."
+              placeholder="VD: Mazda CX-5"
               value={keyword}
               onFocus={() => setOpen(true)}
               onChange={(e) => {
@@ -433,7 +433,7 @@ export default function SmartCarSearchBox({
                 setActiveIndex(-1)
               }}
               onKeyDown={handleKeyDown}
-              aria-label="Từ khoá"
+              aria-label="Tên, mã xe hoặc ngân sách"
             />
             {keyword && (
               <button
@@ -451,7 +451,7 @@ export default function SmartCarSearchBox({
               </button>
             )}
             <button type="submit" className={styles.catalogSubmitBtn}>
-              <SearchOutlined />
+              <SearchOutlined aria-hidden="true" />
               <span>Tìm xe</span>
             </button>
           </div>
@@ -471,16 +471,6 @@ export default function SmartCarSearchBox({
               </button>
             ))}
           </div>
-
-          {smartParsed.recognizedTags.length > 0 && (
-            <div className={styles.recognizedInline}>
-              {smartParsed.recognizedTags.map((tag) => (
-                <span key={tag.key} className={styles.recognizedBadge}>
-                  <ThunderboltFilled /> {tag.label}
-                </span>
-              ))}
-            </div>
-          )}
         </div>
 
         {renderPopover()}

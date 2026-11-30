@@ -32,16 +32,19 @@ function toTitleCase(make) {
 // GET /public/cars/filters -> { success: true, data: { brands: string[], bodyTypes, fuelTypes, transmissions, priceRange, yearRange } }
 // brands là danh sách make (chữ HOA) thực tế có trong DB (chỉ tính xe AVAILABLE).
 export async function getBrands() {
-  const { data } = await api.get('/public/cars/filters')
-  const brands = data?.data?.brands ?? []
-  return brands.map((make) => ({
+  const { brands } = await getFilterOptions()
+  return (brands ?? []).map(toBrandOption)
+}
+
+export function toBrandOption(make) {
+  return {
     value: make,
     label: toTitleCase(make),
     logo: BRAND_LOGOS[make] || null,
-  }))
+  }
 }
 
-export async function getFilterOptions() {
-  const { data } = await api.get('/public/cars/filters')
+export async function getFilterOptions({ signal } = {}) {
+  const { data } = await api.get('/public/cars/filters', { signal })
   return data?.data ?? {}
 }
