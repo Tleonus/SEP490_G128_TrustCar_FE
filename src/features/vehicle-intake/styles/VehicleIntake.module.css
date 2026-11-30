@@ -494,10 +494,10 @@
 }
 
 .segmented button.selected {
-  border-color: #1e40af;
-  background: linear-gradient(135deg, #1e40af 0%, #1d4ed8 100%);
+  border-color: var(--btn-navy-border);
+  background: var(--btn-navy-bg);
   color: #ffffff;
-  box-shadow: 0 3px 10px rgba(29, 78, 216, 0.2);
+  box-shadow: var(--btn-navy-shadow);
 }
 
 .price-hint {
@@ -913,29 +913,31 @@
 .primary-button {
   width: 100%;
   min-height: 50px;
-  border: 1px solid #1e3a8a;
+  border: 1px solid var(--btn-navy-border);
   border-radius: 12px;
   padding: 12px 18px;
-  background: linear-gradient(135deg, #1e40af 0%, #1d4ed8 55%, #2563eb 100%);
+  background: var(--btn-navy-bg);
   color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
-  box-shadow: 0 6px 18px rgba(29, 78, 216, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  box-shadow: var(--btn-navy-shadow);
   font-family: var(--font-display);
   font-size: 15px;
   font-weight: 800;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
 }
 
 .primary-button:hover:not(:disabled) {
-  background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 55%, #1d4ed8 100%);
+  background: var(--btn-navy-bg-hover);
   transform: translateY(-1px);
-  box-shadow: 0 10px 24px rgba(29, 78, 216, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  box-shadow: var(--btn-navy-shadow-hover);
 }
 
 .primary-button:active:not(:disabled) {
-  transform: translateY(0);
+  transform: translateY(2px);
+  box-shadow: var(--btn-navy-shadow-active);
 }
 
 .primary-button:disabled {

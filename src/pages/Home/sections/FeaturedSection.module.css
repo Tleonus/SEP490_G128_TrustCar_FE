@@ -44,41 +44,26 @@
 .actions :global(.ant-btn-primary) {
   height: 46px;
   padding: 0 28px;
-  border-radius: 14px;
+  border-radius: 999px;
   font-family: var(--font-display);
   font-size: 14.5px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.01em;
   color: #ffffff !important;
-  background: #18181b !important;
-  border: 2px solid #27272a !important;
-  box-shadow: 0 4px 0 0 #09090b !important;
-  transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.12s ease !important;
-}
-
-:root[data-theme='dark'] .actions :global(.ant-btn-primary) {
-  background: #ffffff !important;
-  color: #0f172a !important;
-  border: 2px solid #e2e8f0 !important;
-  box-shadow: 0 4px 0 0 #94a3b8 !important;
+  background: var(--btn-navy-bg) !important;
+  border: 1px solid var(--btn-navy-border) !important;
+  box-shadow: var(--btn-navy-shadow) !important;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease !important;
 }
 
 .actions :global(.ant-btn-primary:hover) {
+  background: var(--btn-navy-bg-hover) !important;
+  color: #ffffff !important;
   transform: translateY(-1px);
-  box-shadow: 0 5px 0 0 #09090b !important;
-}
-
-:root[data-theme='dark'] .actions :global(.ant-btn-primary:hover) {
-  background: #f8fafc !important;
-  box-shadow: 0 5px 0 0 #94a3b8 !important;
+  box-shadow: var(--btn-navy-shadow-hover) !important;
 }
 
 .actions :global(.ant-btn-primary:active) {
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 0 #09090b !important;
-}
-
-:root[data-theme='dark'] .actions :global(.ant-btn-primary:active) {
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 0 #94a3b8 !important;
+  transform: translateY(2px);
+  box-shadow: var(--btn-navy-shadow-active) !important;
 }

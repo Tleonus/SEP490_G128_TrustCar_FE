@@ -1108,12 +1108,21 @@
 }
 
 .page :global(.ant-btn-primary:not(.ant-btn-dangerous):not([disabled])) {
-  background: var(--blue);
-  box-shadow: none;
+  background: var(--btn-navy-bg);
+  border-color: var(--btn-navy-border);
+  color: #ffffff;
+  box-shadow: var(--btn-navy-shadow);
 }
 
 .page :global(.ant-btn-primary:not(.ant-btn-dangerous):not([disabled]):hover) {
-  background: var(--blue-hover);
+  background: var(--btn-navy-bg-hover);
+  color: #ffffff;
+  box-shadow: var(--btn-navy-shadow-hover);
+}
+
+.page :global(.ant-btn-primary:not(.ant-btn-dangerous):not([disabled]):active) {
+  transform: translateY(2px);
+  box-shadow: var(--btn-navy-shadow-active);
 }
 
 .proposalFields {

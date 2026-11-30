@@ -124,22 +124,22 @@
 }
 
 .primaryBtn {
-  border: 2px solid #fbbf24;
-  background: #f59e0b;
-  color: #111827;
-  box-shadow: 0 4px 0 0 #b45309;
+  border: 1px solid var(--btn-navy-border);
+  background: var(--btn-navy-bg);
+  color: #ffffff;
+  box-shadow: var(--btn-navy-shadow);
 }
 
 .primaryBtn:hover {
   transform: translateY(-1px);
-  background: #fbbf24;
-  color: #111827;
-  box-shadow: 0 5px 0 0 #b45309;
+  background: var(--btn-navy-bg-hover);
+  color: #ffffff;
+  box-shadow: var(--btn-navy-shadow-hover);
 }
 
 .primaryBtn:active {
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 0 #b45309;
+  transform: translateY(2px);
+  box-shadow: var(--btn-navy-shadow-active);
 }
 
 .secondaryBtn {

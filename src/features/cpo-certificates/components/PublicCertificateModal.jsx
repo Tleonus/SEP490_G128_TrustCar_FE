@@ -39,7 +39,7 @@ export default function PublicCertificateModal({ open, onClose, report, carKey, 
       open={open}
       onCancel={() => { setError(null); onClose() }}
       title={<div className={styles.modalHeading}>
-        <span className={styles.badge}><SafetyCertificateFilled /> TrustCar Certified</span>
+        <span className={styles.badge}><SafetyCertificateFilled /> TrustCar chứng nhận</span>
         <span className={styles.modalCode}>{report.certificateId}</span>
         <span className={styles.modalIssued}>Cấp ngày {formatDate(report.issuedAt)}</span>
       </div>}

@@ -219,21 +219,29 @@
 
 .primaryButton {
   min-height: 42px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  padding: 7px 14px;
-  background: var(--blue);
-  color: #fff;
-  font-weight: 750;
+  border: 1px solid var(--btn-navy-border);
+  border-radius: 999px;
+  padding: 7px 18px;
+  background: var(--btn-navy-bg);
+  color: #ffffff;
+  font-weight: 700;
   font-size: 14px;
   white-space: nowrap;
+  box-shadow: var(--btn-navy-shadow);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
 }
 
 .primaryButton:hover {
-  background: var(--blue-hover);
+  background: var(--btn-navy-bg-hover);
+  transform: translateY(-1px);
+  box-shadow: var(--btn-navy-shadow-hover);
 }
 
-.primaryButton:active,
+.primaryButton:active {
+  transform: translateY(2px);
+  box-shadow: var(--btn-navy-shadow-active);
+}
+
 .chip:active {
   transform: translateY(1px);
 }

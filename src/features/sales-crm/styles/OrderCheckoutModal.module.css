@@ -370,7 +370,9 @@
 }
 
 .submitButton {
-  background: var(--blue);
+  background: var(--btn-navy-bg);
+  border: 1px solid var(--btn-navy-border);
+  box-shadow: var(--btn-navy-shadow);
 }
 
 @media (max-width: 900px) {

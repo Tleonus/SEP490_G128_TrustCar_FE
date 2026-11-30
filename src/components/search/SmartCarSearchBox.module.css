@@ -217,23 +217,32 @@
 
 .catalogSubmitBtn {
   min-height: 40px;
-  padding: 0 clamp(10px, 2vw, 20px);
-  border-radius: 8px;
-  border: none;
-  background: var(--blue);
-  color: #fff;
+  padding: 0 clamp(14px, 2vw, 22px);
+  border-radius: 999px;
+  border: 1px solid var(--btn-navy-border);
+  background: var(--btn-navy-bg);
+  color: #ffffff;
   font: inherit;
   font-size: 14px;
-  font-weight: 750;
+  font-weight: 700;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   cursor: pointer;
   white-space: nowrap;
+  box-shadow: var(--btn-navy-shadow);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
 }
 
 .catalogSubmitBtn:hover {
-  background: var(--blue-hover);
+  background: var(--btn-navy-bg-hover);
+  transform: translateY(-1px);
+  box-shadow: var(--btn-navy-shadow-hover);
+}
+
+.catalogSubmitBtn:active {
+  transform: translateY(2px);
+  box-shadow: var(--btn-navy-shadow-active);
 }
 
 .catalogMetaRow {
