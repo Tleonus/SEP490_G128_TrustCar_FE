@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   BankOutlined,
@@ -49,8 +49,13 @@ export default function AdminBaseSettingsPage() {
   const [settings, setSettings] = useState(getBaseSettings)
   const [savedSettings, setSavedSettings] = useState(getBaseSettings)
   const [saveState, setSaveState] = useState('idle')
+  // mục Quy tắc lái thử lưu qua API, nhưng dùng chung nút "Lưu cấu hình" / "Hủy thay đổi" ở đầu trang
+  const testDriveRef = useRef(null)
+  const [testDrive, setTestDrive] = useState({ dirty: false, valid: true })
+  const onTestDriveState = useCallback((state) => setTestDrive(state), [])
 
-  const isDirty = JSON.stringify(settings) !== JSON.stringify(savedSettings)
+  const showroomDirty = JSON.stringify(settings) !== JSON.stringify(savedSettings)
+  const isDirty = showroomDirty || testDrive.dirty
 
   useEffect(() => {
     if (saveState !== 'success') return undefined
@@ -75,17 +80,28 @@ export default function AdminBaseSettingsPage() {
 
   function handleReset() {
     setSettings(savedSettings)
+    testDriveRef.current?.reset()
     setSaveState('idle')
   }
 
-  function handleSave(event) {
+  async function handleSave(event) {
     event.preventDefault()
     if (!isValidTime(settings.openingTime) || !isValidTime(settings.closingTime) || timeToMinutes(settings.closingTime) <= timeToMinutes(settings.openingTime)) {
       setSaveState('error')
       return
     }
-    saveBaseSettings(settings)
-    setSavedSettings(settings)
+    if (!testDrive.valid) return // lỗi hiện ngay trong mục Quy tắc lái thử
+    setSaveState('saving')
+    try {
+      await testDriveRef.current?.save()
+    } catch {
+      setSaveState('idle') // lỗi lưu quy tắc lái thử hiện trong mục đó
+      return
+    }
+    if (showroomDirty) {
+      saveBaseSettings(settings)
+      setSavedSettings(settings)
+    }
     setSaveState('success')
   }
 
@@ -123,7 +139,7 @@ export default function AdminBaseSettingsPage() {
           <div className={styles.headerActions}>
             {isDirty && <span className={styles.unsavedNote}>C&oacute; thay &#273;&#7893;i ch&#432;a l&#432;u</span>}
             <button type="button" className={styles.secondaryButton} onClick={handleReset} disabled={!isDirty}>H&#7911;y thay &#273;&#7893;i</button>
-            <button type="submit" className={styles.primaryButton} disabled={!isDirty}>
+            <button type="submit" className={styles.primaryButton} disabled={!isDirty || !testDrive.valid || saveState === 'saving'}>
               <SaveOutlined aria-hidden="true" />
               L&#432;u c&#7845;u h&igrave;nh
             </button>
@@ -275,7 +291,7 @@ export default function AdminBaseSettingsPage() {
           </section>
         </div>
       </form>
-      <AdminTestDriveSettingsSection />
+      <AdminTestDriveSettingsSection ref={testDriveRef} onStateChange={onTestDriveState} />
     </div>
   )
 }

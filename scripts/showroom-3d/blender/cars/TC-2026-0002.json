@@ -1,0 +1,9 @@
+{
+  "_note": "Ford Everest Titanium 4x2 - mô hình đã tách sẵn trong Blender (TC_*), prepare-assets chỉ nén. interior = số thứ tự ảnh (1, 2, ...) mở khi bấm chấm ở cửa / cốp.",
+  "interior": {
+    "driver": 2,
+    "passenger": 6,
+    "rearLeft": 7,
+    "rearRight": 3
+  }
+}

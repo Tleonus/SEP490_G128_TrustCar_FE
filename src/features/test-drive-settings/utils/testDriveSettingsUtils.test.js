@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { getSettingsErrorMessage } from './settingsErrors'
-import { buildCapacityChanges, FIXED_SLOT_STARTS, maxGuestsPerDay, validateMaxGuests } from './testDriveCapacity'
+import { buildCapacityChanges, FIXED_SLOT_STARTS, maxGuestsPerDay, validateMaxGuests, validateSlotTimes } from './testDriveCapacity'
 
 const apiError = (status, data) => ({ response: { status, data } })
 
@@ -43,5 +43,21 @@ describe('getSettingsErrorMessage', () => {
   it('báo lỗi mạng và lỗi máy chủ', () => {
     expect(getSettingsErrorMessage(new Error('Network Error'))).toContain('kết nối')
     expect(getSettingsErrorMessage(apiError(500, { code: 'INTERNAL_ERROR' }))).toContain('Máy chủ')
+  })
+})
+
+describe('validateSlotTimes', () => {
+  it('accepts ordered times at least 90 minutes apart', () => {
+    expect(validateSlotTimes(['08:00', '09:30', '13:00'])).toBeNull()
+  })
+  it('refuses empty, bad, unordered or too close times', () => {
+    expect(validateSlotTimes([])).toMatch(/ít nhất một/)
+    expect(validateSlotTimes(['8h'])).toMatch(/HH:MM/)
+    expect(validateSlotTimes(['10:00', '08:00'])).toMatch(/tăng dần/)
+    expect(validateSlotTimes(['08:00', '09:00'])).toMatch(/90 phút/)
+  })
+  it('sends edited slot times with the capacity changes', () => {
+    const saved = { maxGuestsPerSlot: 3, slotTimes: ['08:00', '10:00'] }
+    expect(buildCapacityChanges({ ...saved, slotTimes: ['08:00', '11:00'] }, saved)).toEqual({ slotTimes: ['08:00', '11:00'] })
   })
 })

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { findCarsWithModels, hasModel } from './modelAvailability'
+import { findCarsWithModels, hasModel, manifestInterior } from './modelAvailability'
 
 const reply = (status, type) => ({ ok: status >= 200 && status < 300, headers: new Map([['content-type', type]]) })
 
@@ -65,5 +65,16 @@ describe('showroom-3d màu sơn thật trong manifest', () => {
     expect(manifestPaint({ 'TC-2026-0025': { paint: '#0e1013' } }, 'TC-2026-0025')).toBe('#0e1013')
     expect(manifestPaint({ 'TC-2026-0025': { paint: 'red; x' } }, 'TC-2026-0025')).toBeNull()
     expect(manifestPaint(null, 'TC-2026-0025')).toBeNull()
+  })
+})
+
+describe('manifestInterior', () => {
+  const photos = [1, 2, 3].map((n) => `/showroom-3d/cars/TC-2026-0002/${n}.webp`)
+  it('maps photo numbers (from 1) to urls and drops missing ones', () => {
+    const m = { 'TC-2026-0002': { photos, interior: { driver: 2, trunk: 9, passenger: 'x' } } }
+    expect(manifestInterior(m, 'TC-2026-0002')).toEqual({ driver: photos[1] })
+  })
+  it('returns null without a mapping', () => {
+    expect(manifestInterior({ 'TC-2026-0002': { photos } }, 'TC-2026-0002')).toBeNull()
   })
 })

@@ -4,6 +4,7 @@ import { SLOTS } from './layout'
 import { Turntable } from './turntable'
 import { carLengthMeters, carModelUrl } from '../utils/carSpecs'
 import { applyPartLooks, applyTruePaint } from './carMaterials'
+import { addHotspots, faceHotspots } from './hotspots'
 
 /**
  * Các kệ xoay và xe trên đó. Mỗi mô hình xe chỉ tải một lần; kệ nào cần thì lấy bản sao
@@ -21,6 +22,27 @@ export class CarStage {
     }
     this.templates = new Map()
     this.tokens = {}
+    this.spotsOn = false // chấm nội thất chỉ hiện ở điểm dừng "Dàn xe"
+  }
+
+  /** Hiện / ẩn chấm nội thất trên 2 kệ sảnh (engine gọi khi đổi điểm dừng). */
+  setSpotsVisible(on) {
+    this.spotsOn = on
+    for (const key of ['left', 'right']) this.applySpots(this.tables[key])
+  }
+
+  applySpots(table, on = this.spotsOn) {
+    const dots = table.car?.getObjectByName('hotspots')
+    if (dots) dots.visible = on
+  }
+
+  /** Ẩn chấm ở mặt xe quay lưng với camera (gọi mỗi khung khi chấm đang bật). */
+  faceSpots(camera) {
+    if (!this.spotsOn) return
+    for (const key of ['left', 'right']) {
+      const dots = this.tables[key].car?.getObjectByName('hotspots')
+      if (dots) faceHotspots(dots, camera)
+    }
   }
 
   template(car, onProgress) {
@@ -35,6 +57,7 @@ export class CarStage {
         wrap.name = `car_${code}`
         if (holder.userData.longAxis === 'z') holder.rotation.y = Math.PI / 2
         wrap.add(holder)
+        addHotspots(wrap, car.showroomInterior) // chấm ở cửa / cốp mở ảnh nội thất
         return wrap
       })
       p.catch(() => this.templates.delete(code))
@@ -55,6 +78,7 @@ export class CarStage {
     const model = await this.template(car, onProgress)
     if (token !== this.tokens[key]) return
     table.setCar(model.clone(), car)
+    this.applySpots(table)
   }
 
   /** Đặt xe lên bục studio (vật liệu riêng để đổi màu). */
@@ -67,7 +91,26 @@ export class CarStage {
       if (o.isMesh) o.material = o.material.clone()
     })
     studio.setCar(model, car)
+    this.applySpots(studio, false) // bục studio không có chấm nội thất
     return model
+  }
+
+  /** Chấm nội thất bị tia chiếu trúng trên xe ở sảnh (không bị thân xe che): { spot, car } hoặc null. */
+  pickSpot(raycaster) {
+    if (!this.spotsOn) return null
+    let best = null
+    for (const key of ['left', 'right']) {
+      const t = this.tables[key]
+      if (!t.car) continue
+      const dots = t.car.getObjectByName('hotspots')
+      if (!dots?.children.length) continue
+      const hit = raycaster.intersectObjects(dots.children.filter((s) => s.visible), false)[0]
+      if (!hit || (best && hit.distance >= best.distance)) continue
+      const body = raycaster.intersectObject(t.spin, true).find((h) => !h.object.isSprite)
+      if (body && body.distance < hit.distance - 0.05) continue // chấm ở mặt khuất của xe
+      best = { distance: hit.distance, spot: hit.object.userData.spot, car: t.carData }
+    }
+    return best
   }
 
   /** Kệ có xe bị tia chiếu trúng (bấm / kéo). */

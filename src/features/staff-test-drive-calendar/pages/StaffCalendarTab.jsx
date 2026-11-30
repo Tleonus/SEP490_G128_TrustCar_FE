@@ -7,7 +7,9 @@ import DayDrawer from '../components/DayDrawer'
 import MonthGrid from '../components/MonthGrid'
 import VisitDetailModal from '../components/VisitDetailModal'
 import WeekGrid from '../components/WeekGrid'
-import { MAX_VISITS, MODE } from '../constants/calendarConstants'
+import { useEffect, useState } from 'react'
+import { MAX_VISITS, MODE, setSlotTimes } from '../constants/calendarConstants'
+import { getPublicTestDriveSettings } from '../../test-drive-settings/api/testDriveSettingsApi'
 import { useCalendarScreen } from '../hooks/useCalendarScreen'
 import { useIsNarrow } from '../hooks/useIsNarrow'
 import { titleOf, todayKey } from '../utils/calendarRange'
@@ -26,6 +28,20 @@ import styles from '../styles/StaffCalendar.module.css'
  * @param {boolean} bookingOpen  Hộp "Đặt hộ khách" (ở tiêu đề trang) đang mở
  */
 export default function StaffCalendarTab({ active = true, bookingOpen = false }) {
+  // khung giờ lái thử do Admin cấu hình: đọc một lần khi mở lịch rồi vẽ lại
+  const [, setSlotsVersion] = useState(0)
+  useEffect(() => {
+    let alive = true
+    getPublicTestDriveSettings()
+      .then((td) => {
+        if (alive && td?.slotTimes) {
+          setSlotTimes(td.slotTimes)
+          setSlotsVersion((v) => v + 1)
+        }
+      })
+      .catch(() => {}) // không đọc được: giữ khung mặc định
+    return () => { alive = false }
+  }, [])
   const s = useCalendarScreen({ active, bookingOpen })
   const narrow = useIsNarrow()
   const { data } = s

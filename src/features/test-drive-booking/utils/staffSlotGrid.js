@@ -26,7 +26,7 @@ export function summarizeVisit(visit) {
  * @ears .sdd/features/test-drive-booking/SPEC.md#REQ-F33
  * @param {{ start: string, available: boolean, capacityRemaining?: number, reason?: string|null, carIds?: string[], visits?: object[] }} slot
  * @param {Record<string, string>} [carNames] id xe → tên, nêu tên xe kín khi `CAR_BOOKED`
- * @returns {{ time: string, selectable: boolean, past: boolean, remaining: number, note: string, label: string, visits: object[] }}
+ * @returns {{ time: string, selectable: boolean, past: boolean, remaining: number, note: string, label: string, visits: object[], others: number }}
  *   `selectable`: chọn được; `past`: khung đã qua (mờ); `label` dùng cho `aria-label`.
  */
 export function describeStaffSlot(slot, carNames = {}) {
@@ -34,6 +34,8 @@ export function describeStaffSlot(slot, carNames = {}) {
   const remaining = Math.max(0, Number(slot?.capacityRemaining) || 0)
   const selectable = slot?.available === true
   const visits = (Array.isArray(slot?.visits) ? slot.visits : []).map(summarizeVisit)
+  // nhân viên bán hàng chỉ thấy lượt của mình + lượt chưa ai phụ trách; lượt của người khác chỉ là con số
+  const others = Math.max(0, Number(slot?.othersCount) || 0)
 
   let note
   if (selectable) {
@@ -43,5 +45,5 @@ export function describeStaffSlot(slot, carNames = {}) {
     const names = (slot?.carIds ?? []).map((id) => carNames[id]).filter(Boolean)
     note = slot?.reason === 'CAR_BOOKED' && names.length > 0 ? `${base}: ${names.join(', ')}` : base
   }
-  return { time, selectable, past: slot?.reason === 'PAST', remaining, note, label: `${time} - ${note}`, visits }
+  return { time, selectable, past: slot?.reason === 'PAST', remaining, note, label: `${time} - ${note}`, visits, others }
 }

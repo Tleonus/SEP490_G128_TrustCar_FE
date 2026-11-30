@@ -695,3 +695,41 @@
     flex: 1;
   }
 }
+
+/* Khung giờ lái thử chỉnh được */
+.slotEditor {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.slotItem {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.slotItem .input {
+  width: 128px;
+  padding-right: 34px;
+}
+
+.slotRemove {
+  position: absolute;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #94a3b8;
+  cursor: pointer;
+}
+
+.slotRemove:hover {
+  background: #fee2e2;
+  color: #dc2626;
+}
