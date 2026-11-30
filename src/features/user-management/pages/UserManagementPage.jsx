@@ -209,8 +209,8 @@ export default function UserManagementPage() {
           open
           saving={Boolean(s.savingId)}
           onCancel={() => setEditing(null)}
-          onSave={async (names) => {
-            const ok = await s.saveRoles(editing, names)
+          onSave={async (names, reason) => {
+            const ok = await s.saveRoles(editing, names, reason)
             if (ok) setEditing(null)
           }}
         />

@@ -42,6 +42,28 @@ export function addedRoles(currentNames, selectedNames) {
 }
 
 /**
+ * Bỏ ADMIN khỏi một tài khoản là thao tác nguy hiểm: backend bắt buộc nhập lý do
+ * (và vẫn chặn nếu đó là admin cuối cùng). UI dùng hàm này để hiện ô lý do ngay
+ * trong modal gán vai trò, tránh phải gọi API rồi mới biết thiếu.
+ *
+ * @param {string[]} currentNames  Vai trò hiện tại của tài khoản.
+ * @param {string[]} selectedNames Vai trò người dùng đang tick.
+ * @returns {boolean}
+ */
+export function requiresAdminRemovalReason(currentNames, selectedNames) {
+  return (currentNames || []).includes('ADMIN') && !(selectedNames || []).includes('ADMIN')
+}
+
+/**
+ * Kiểm tra sớm phía UI cho thao tác thu hồi ADMIN. Trả chuỗi lỗi tiếng Việt hoặc
+ * null nếu hợp lệ — backend vẫn kiểm lại (400 REASON_REQUIRED / LAST_ADMIN).
+ */
+export function validateAdminRemoval(currentNames, selectedNames, reason) {
+  if (!requiresAdminRemovalReason(currentNames, selectedNames)) return null
+  return (reason || '').trim() ? null : 'Vui lòng nhập lý do thu hồi vai trò Quản trị viên.'
+}
+
+/**
  * Kiểm tra sớm trước khi gọi API. Trả về chuỗi lỗi tiếng Việt hoặc null nếu hợp lệ.
  * Backend vẫn kiểm lại (400/409), đây chỉ để phản hồi nhanh trên UI.
  */
