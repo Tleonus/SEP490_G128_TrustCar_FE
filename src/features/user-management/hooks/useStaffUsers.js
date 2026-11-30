@@ -8,7 +8,7 @@ import {
   lockStaffUser,
   unlockStaffUser,
 } from '../api/userManagementApi'
-import { buildRoleIdsPayload, validateRoleSelection } from '../utils/roleSelection'
+import { buildRoleIdsPayload, validateAdminRemoval, validateRoleSelection } from '../utils/roleSelection'
 
 /**
  * Trạng thái màn quản lý nhân sự (KAN-93). Tách khỏi component để trang chỉ lo
@@ -48,17 +48,24 @@ export function useStaffUsers() {
    * Lưu tập role mới cho một nhân sự. Trả về true khi BE chấp nhận.
    * Cập nhật lại dòng trong danh sách bằng dữ liệu BE trả về — không tự suy đoán
    * để tránh lệch với role chính do BE chọn.
+   *
+   * `reason` được chuyển tiếp cho BE khi thao tác thu hồi ADMIN; BE vẫn là nơi
+   * quyết định cuối cùng (REASON_REQUIRED / LAST_ADMIN).
    */
-  const saveRoles = useCallback(async (user, selectedNames) => {
+  const saveRoles = useCallback(async (user, selectedNames, reason) => {
     const invalid = validateRoleSelection(selectedNames)
     if (invalid) { message.error(invalid); return false }
+
+    const currentNames = user.roleNames?.length ? user.roleNames : (user.roleName ? [user.roleName] : [])
+    const reasonInvalid = validateAdminRemoval(currentNames, selectedNames, reason)
+    if (reasonInvalid) { message.error(reasonInvalid); return false }
 
     const roleIds = buildRoleIdsPayload(selectedNames, user.roleName, roles)
     if (roleIds.length === 0) { message.error('Vai trò đã chọn không hợp lệ.'); return false }
 
     setSavingId(user._id)
     try {
-      const updated = await updateUserRoles(user._id, roleIds)
+      const updated = await updateUserRoles(user._id, roleIds, { reason })
       setResponse((previous) => ({
         ...previous,
         items: previous.items.map((entry) => (
