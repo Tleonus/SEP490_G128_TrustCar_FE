@@ -72,7 +72,7 @@ export default function StaffActionModal({ action, onClose, onDone, onStale }) {
       cancelButtonProps={{ disabled: busy }}
       onOk={confirm}
       onCancel={() => { if (!busy) onClose() }}
-      maskClosable={!busy}
+      mask={{ closable: !busy }}
       keyboard={!busy}
     >
       <p>{PROMPT[status]} ({formatVnDateTime(visit.scheduledAt)}, {visit.customer?.fullName ?? 'khách'})</p>
