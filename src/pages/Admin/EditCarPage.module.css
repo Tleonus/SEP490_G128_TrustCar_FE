@@ -284,3 +284,90 @@
     width: 100%;
   }
 }
+
+/* Image Management */
+.imageGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.imageItem {
+  position: relative;
+  aspect-ratio: 4/3;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 2px solid #e5e7eb;
+  background: #f9fafb;
+}
+
+.carImage {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.primaryBadge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  background: rgba(79, 70, 229, 0.95);
+  color: white;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.deleteImageBtn {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.imageItem:hover .deleteImageBtn {
+  opacity: 1;
+}
+
+.uploadBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-height: 150px;
+  border: 2px dashed #d1d5db;
+  border-radius: 12px;
+  background: #f9fafb;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.uploadBox:hover {
+  border-color: #4f46e5;
+  background: #f5f3ff;
+}
+
+.uploadBox svg {
+  font-size: 32px;
+  color: #9ca3af;
+  margin-bottom: 8px;
+}
+
+.uploadBox:hover svg {
+  color: #4f46e5;
+}
+
+.uploadText {
+  color: #6b7280;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.uploadBox:hover .uploadText {
+  color: #4f46e5;
+}
+
