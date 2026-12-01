@@ -31,7 +31,7 @@ export default function ResetPasswordPage() {
 
   return (
     <AuthLayout title="Đặt lại mật khẩu" subtitle="Tạo mật khẩu mới cho tài khoản TrustCar." footer={<AuthBackLink />}>
-      {!token && <Alert type="warning" showIcon message="Liên kết đặt lại mật khẩu bị thiếu token." className={styles.alert} />}
+      {!token && <Alert type="warning" showIcon title="Liên kết đặt lại mật khẩu bị thiếu token." className={styles.alert} />}
       <Form layout="vertical" onFinish={handleSubmit} className={styles.form} requiredMark={false}>
         <Form.Item name="newPassword" label="Mật khẩu mới" rules={[{ required: true, message: 'Vui lòng nhập mật khẩu mới' }, { min: 8, message: 'Mật khẩu tối thiểu 8 ký tự' }, passwordRule]}>
           <Input.Password prefix={<LockOutlined />} size="large" autoComplete="new-password" />

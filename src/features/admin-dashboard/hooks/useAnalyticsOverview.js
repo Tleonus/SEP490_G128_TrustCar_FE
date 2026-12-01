@@ -25,8 +25,9 @@ function defaultRange() {
  * Trả về `{ data, loading, error, range, setRange, reload }`. `setRange` nhận
  * `{from, to}` dạng Date hoặc null (để reset về default). Nếu cả hai null thì
  * range quay về mặc định 180 ngày tới hôm nay.
+ * `enabled = false` (người không phải ADMIN): không gọi API, tránh 403 vô ích.
  */
-export function useAnalyticsOverview() {
+export function useAnalyticsOverview({ enabled = true } = {}) {
   const [range, setRangeState] = useState(defaultRange)
   const [response, setResponse] = useState(null)
   const [reloadKey, setReloadKey] = useState(0)
@@ -38,6 +39,7 @@ export function useAnalyticsOverview() {
   }, [range])
 
   useEffect(() => {
+    if (!enabled) return undefined
     const controller = new AbortController()
     const request = { range: debouncedRange, reloadKey }
     fetchAnalyticsOverview(debouncedRange, controller.signal)
@@ -54,11 +56,11 @@ export function useAnalyticsOverview() {
       })
 
     return () => controller.abort()
-  }, [debouncedRange, reloadKey])
+  }, [enabled, debouncedRange, reloadKey])
 
-  const loading = response?.range !== debouncedRange || response?.reloadKey !== reloadKey
+  const loading = enabled && (response?.range !== debouncedRange || response?.reloadKey !== reloadKey)
   const data = response?.data ?? null
-  const error = loading ? null : response.error
+  const error = loading || !response ? null : response.error
 
   const setRange = useCallback((next) => {
     if (!next || (!next.from && !next.to)) {

@@ -23,7 +23,7 @@ export default function RejectedBanner({ notice, onAction, actionLabel = 'Lập 
       type="error"
       showIcon
       className={styles.rejectedBanner}
-      message={notice.title}
+      title={notice.title}
       description={(
         <div className={styles.rejectedBody}>
           <p className={styles.rejectedReason}>{notice.reason}</p>

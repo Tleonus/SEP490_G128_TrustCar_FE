@@ -26,7 +26,7 @@ export default function ForgotPasswordPage() {
 
   return (
     <AuthLayout title="Quên mật khẩu?" subtitle="Nhập email đã đăng ký, chúng tôi sẽ gửi liên kết để bạn đặt lại mật khẩu." footer={<AuthBackLink />}>
-      {submitted && <Alert type="success" showIcon message="Hãy kiểm tra hộp thư và làm theo hướng dẫn trong email." className={styles.alert} />}
+      {submitted && <Alert type="success" showIcon title="Hãy kiểm tra hộp thư và làm theo hướng dẫn trong email." className={styles.alert} />}
       <Form layout="vertical" onFinish={handleSubmit} className={styles.form} requiredMark={false}>
         <Form.Item name="email" label="Email" rules={[{ required: true, message: 'Vui lòng nhập email' }, { type: 'email', message: 'Email không hợp lệ' }]}>
           <Input prefix={<MailOutlined />} placeholder="email@example.com" size="large" autoComplete="email" />

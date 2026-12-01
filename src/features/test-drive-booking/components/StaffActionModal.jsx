@@ -77,7 +77,7 @@ export default function StaffActionModal({ action, onClose, onDone, onStale }) {
     >
       <p>{PROMPT[status]} ({formatVnDateTime(visit.scheduledAt)}, {visit.customer?.fullName ?? 'khách'})</p>
       {status === 'CONFIRMED' && hasUnavailableCar(visit) && (
-        <Alert type="warning" showIcon style={{ marginBottom: 12 }} message="Có xe trong lượt không còn bán; hệ thống sẽ từ chối xác nhận." />
+        <Alert type="warning" showIcon style={{ marginBottom: 12 }} title="Có xe trong lượt không còn bán; hệ thống sẽ từ chối xác nhận." />
       )}
       {cancelling && <CancelReasonFields value={cancel} disabled={busy} onChange={(patch) => setCancel((prev) => ({ ...prev, ...patch }))} />}
       {status === 'COMPLETED' && <FeedbackFields value={feedback} disabled={busy} onChange={setFeedback} />}
@@ -92,7 +92,7 @@ export default function StaffActionModal({ action, onClose, onDone, onStale }) {
           aria-label="Kết quả"
         />
       )}
-      {problem && <Alert type="error" showIcon style={{ marginTop: 12 }} message={problem.message} />}
+      {problem && <Alert type="error" showIcon style={{ marginTop: 12 }} title={problem.message} />}
     </Modal>
   )
 }

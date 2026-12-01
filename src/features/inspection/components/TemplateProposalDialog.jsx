@@ -139,7 +139,7 @@ export default function TemplateProposalDialog({ initial, access, template, onCl
 
   return (
     <Modal title={saved._id ? 'Bản soạn mẫu kiểm định' : 'Soạn mẫu kiểm định'} open centered width={850}
-      maskClosable={false} closable={!action} keyboard={!action} onCancel={() => onClose(dirty)}
+      mask={{ closable: false }} closable={!action} keyboard={!action} onCancel={() => onClose(dirty)}
       styles={{ body: { maxHeight: 'min(68dvh, 640px)', overflowY: 'auto', overscrollBehavior: 'contain' } }}
       footer={<div className={styles.actionButtons}>
         <Button disabled={Boolean(action)} onClick={() => onClose(dirty)}>Đóng</Button>
