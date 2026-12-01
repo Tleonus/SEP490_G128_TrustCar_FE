@@ -201,7 +201,7 @@ export default function AdminServicesPage() {
         okText="Lưu"
         cancelText="Huỷ"
         onOk={() => form.submit()}
-        destroyOnClose
+        destroyOnHidden
       >
         <Form form={form} layout="vertical" onFinish={onSubmit}>
           <Form.Item
