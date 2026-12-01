@@ -10,7 +10,7 @@ import styles from '../styles/PublicCertificate.module.css'
 function CertifiedBadge() {
   return (
     <span className={styles.badge}>
-      <SafetyCertificateFilled /> TrustCar Certified
+      <SafetyCertificateFilled /> TrustCar chứng nhận
     </span>
   )
 }

@@ -905,19 +905,25 @@
   font-weight: 600;
 }
 
-/* Chỉ áp nền xanh đậm + chữ trắng cho nút primary đặc (solid), KHÔNG áp cho nút ghost/outlined/danger */
+/* Chỉ áp nền xanh navy đồng bộ + chữ trắng cho nút primary đặc (solid), KHÔNG áp cho nút ghost/outlined/danger */
 .app-shell :global(.ant-btn-primary:not(.ant-btn-background-ghost):not(.ant-btn-variant-outlined):not(.ant-btn-variant-dashed):not(.ant-btn-variant-text):not(.ant-btn-variant-link):not(.ant-btn-dangerous):not(:disabled)) {
-  background: linear-gradient(135deg, #1e40af 0%, #1d4ed8 55%, #2563eb 100%) !important;
-  border-color: #1e3a8a !important;
+  background: var(--btn-navy-bg) !important;
+  border-color: var(--btn-navy-border) !important;
   color: #ffffff !important;
-  box-shadow: 0 3px 10px rgba(29, 78, 216, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  box-shadow: var(--btn-navy-shadow) !important;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease !important;
 }
 
 .app-shell :global(.ant-btn-primary:not(.ant-btn-background-ghost):not(.ant-btn-variant-outlined):not(.ant-btn-variant-dashed):not(.ant-btn-variant-text):not(.ant-btn-variant-link):not(.ant-btn-dangerous):not(:disabled):hover) {
-  background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 55%, #1d4ed8 100%) !important;
+  background: var(--btn-navy-bg-hover) !important;
   color: #ffffff !important;
   transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgba(29, 78, 216, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  box-shadow: var(--btn-navy-shadow-hover) !important;
+}
+
+.app-shell :global(.ant-btn-primary:not(.ant-btn-background-ghost):not(.ant-btn-variant-outlined):not(.ant-btn-variant-dashed):not(.ant-btn-variant-text):not(.ant-btn-variant-link):not(.ant-btn-dangerous):not(:disabled):active) {
+  transform: translateY(2px);
+  box-shadow: var(--btn-navy-shadow-active) !important;
 }
 
 /* Nút primary ghost / outlined (VD: "Chốt đơn", "Lập biên bản"): nền xanh băng nhạt, chữ xanh đậm tương phản cao */

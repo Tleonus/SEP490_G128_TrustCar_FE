@@ -227,20 +227,22 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 5px 12px;
+  padding: 6px 14px;
   border-radius: 999px;
   font-size: 12px;
   font-weight: 700;
-  background: linear-gradient(180deg, #bfdbfe 0%, #1d4ed8 100%);
-  color: #081527;
-  border: 1px solid #93c5fd;
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  background: var(--btn-navy-bg);
+  color: #ffffff;
+  border: 1px solid var(--btn-navy-border);
+  box-shadow: var(--btn-navy-shadow);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
 }
 
 .addMore:hover {
   transform: translateY(-1px);
-  color: #081527;
-  box-shadow: 0 4px 12px rgba(29, 78, 216, 0.25);
+  background: var(--btn-navy-bg-hover);
+  color: #ffffff;
+  box-shadow: var(--btn-navy-shadow-hover);
 }
 
 .clearBtn {

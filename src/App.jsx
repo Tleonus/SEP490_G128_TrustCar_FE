@@ -18,9 +18,9 @@ function App() {
       theme={{
         algorithm: mode === 'dark' ? theme.darkAlgorithm : theme.defaultAlgorithm,
         token: {
-          colorPrimary: mode === 'dark' ? '#f59e0b' : '#18181b',
-          colorInfo: '#0f766e',
-          colorLink: mode === 'dark' ? '#fbbf24' : '#0f172a',
+          colorPrimary: '#13315c',
+          colorInfo: '#13315c',
+          colorLink: mode === 'dark' ? '#93c5fd' : '#1b3f73',
           borderRadius: 12,
           fontFamily:
             "'Be Vietnam Pro', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",
@@ -28,7 +28,7 @@ function App() {
         components: {
           Button: {
             fontWeight: 700,
-            primaryColor: mode === 'dark' ? '#111827' : '#ffffff',
+            primaryColor: '#ffffff',
             borderRadius: 12,
           },
         },

@@ -3,7 +3,7 @@ import { CERT_SCOPE_LINE } from '../constants/cpoCertificateConstants'
 import PrintPortal from './PrintPortal'
 
 /**
- * Tem in chứng nhận: QR (SVG vector), mã CPO, huy hiệu TrustCar Certified, dòng phạm vi.
+ * Tem in chứng nhận: QR (SVG vector), mã CPO, huy hiệu TrustCar chứng nhận, dòng phạm vi.
  *
  * @param {{ qrSvgDataUrl: string, certificateId: string, vehicleTitle: string, onDone: () => void }} props
  */
@@ -13,7 +13,7 @@ export default function CertificatePrintLabel({ qrSvgDataUrl, certificateId, veh
       <div className="cpo-print-label">
         <div className="cpo-print-badge">
           <SafetyCertificateFilled />
-          <span>TrustCar Certified</span>
+          <span>TrustCar chứng nhận</span>
         </div>
         <img className="cpo-print-qr" src={qrSvgDataUrl} alt="" />
         <div className="cpo-print-code">{certificateId}</div>

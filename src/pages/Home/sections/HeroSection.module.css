@@ -261,6 +261,7 @@
     opacity: 0;
     transform: translate3d(-18px, 8px, 0);
   }
+
   to {
     opacity: 1;
     transform: translate3d(0, 0, 0);
@@ -342,38 +343,24 @@
   transform: translateY(3px);
 }
 
-.heroLight .primaryCta {
-  background: #18181b;
-  color: #ffffff;
-  border: 2px solid #27272a;
-  box-shadow: 0 4px 0 0 #09090b;
-}
-
-.heroLight .primaryCta:hover {
-  background: #27272a;
-  color: #ffffff;
-  box-shadow: 0 5px 0 0 #09090b;
-}
-
-.heroLight .primaryCta:active {
-  box-shadow: 0 1px 0 0 #09090b;
-}
-
+.heroLight .primaryCta,
 .heroDark .primaryCta {
-  background: #f59e0b;
-  color: #111827;
-  border: 2px solid #fbbf24;
-  box-shadow: 0 4px 0 0 #b45309;
+  background: var(--btn-navy-bg);
+  color: #ffffff;
+  border: 1px solid var(--btn-navy-border);
+  box-shadow: var(--btn-navy-shadow);
 }
 
+.heroLight .primaryCta:hover,
 .heroDark .primaryCta:hover {
-  color: #111827;
-  background: #fbbf24;
-  box-shadow: 0 5px 0 0 #b45309;
+  background: var(--btn-navy-bg-hover);
+  color: #ffffff;
+  box-shadow: var(--btn-navy-shadow-hover);
 }
 
+.heroLight .primaryCta:active,
 .heroDark .primaryCta:active {
-  box-shadow: 0 1px 0 0 #b45309;
+  box-shadow: var(--btn-navy-shadow-active);
 }
 
 .heroLight .secondaryCta {
@@ -785,6 +772,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .slideCopyAnimated,
   .title,
   .primaryCta,
