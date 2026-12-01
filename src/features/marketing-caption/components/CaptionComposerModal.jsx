@@ -60,6 +60,8 @@ export default function CaptionComposerModal({ open, car, onClose, imageUrl: pre
   // Ô sửa caption thủ công
   const [editing, setEditing] = useState(false)
   const [editedCaption, setEditedCaption] = useState('')
+  // Chọn nhiều ảnh để đăng
+  const [selectedImages, setSelectedImages] = useState([]) // Array of image URLs theo thứ tự chọn
   // KAN-91: trạng thái đăng thật lên Facebook Page.
   const [publishing, setPublishing] = useState(false)
   const [published, setPublished] = useState(null) // { postId, permalinkUrl, key }
@@ -107,12 +109,19 @@ export default function CaptionComposerModal({ open, car, onClose, imageUrl: pre
   useEffect(() => {
     if (!open) {
       autoRunRef.current = false
+      setSelectedImages([]) // Reset selected images khi đóng modal
       return
     }
     if (autoRunRef.current || !car?._id) return
     autoRunRef.current = true
+    // Mặc định chọn ảnh đầu tiên (primary hoặc ảnh đầu trong gallery)
+    const carImages = car?.images || []
+    if (carImages.length > 0) {
+      const primaryImage = carImages.find(img => img.isPrimary) || carImages[0]
+      setSelectedImages([primaryImage.url])
+    }
     generate()
-  }, [open, car?._id, generate])
+  }, [open, car?._id, car?.images, generate])
 
   async function handleGenerate() {
     setChosenIndex(0)
@@ -125,16 +134,40 @@ export default function CaptionComposerModal({ open, car, onClose, imageUrl: pre
   }
 
   /**
+   * Toggle chọn/bỏ chọn ảnh. Giữ thứ tự chọn.
+   */
+  function toggleImageSelection(imageUrl) {
+    setSelectedImages(prev => {
+      const index = prev.indexOf(imageUrl)
+      if (index >= 0) {
+        // Đã chọn → bỏ chọn
+        return prev.filter(url => url !== imageUrl)
+      } else {
+        // Chưa chọn → thêm vào cuối
+        return [...prev, imageUrl]
+      }
+    })
+  }
+
+  /**
    * KAN-91 – Đăng thật lên Facebook Page qua Backend. Chỉ báo thành công khi Backend trả
    * postId/permalink của Graph API; mọi lỗi (thiếu cấu hình, token hết hạn…) hiện nguyên nhân.
    */
   async function handlePublish() {
     if (!finalCaption || publishing || alreadyPublished) return
+    if (selectedImages.length === 0) {
+      message.error('Vui lòng chọn ít nhất 1 ảnh để đăng')
+      return
+    }
     const key = publishKey
     setPublishing(true)
     setPublishError(null)
     try {
-      const result = await publishCaptionToFacebook(car?._id, captionToClipboard(finalCaption, tags))
+      const result = await publishCaptionToFacebook(
+        car?._id,
+        captionToClipboard(finalCaption, tags),
+        selectedImages // Gửi mảng URLs theo thứ tự đã chọn
+      )
       setPublished({ ...result, key })
       message.success('Đã đăng bài lên Facebook Page')
     } catch (err) {
@@ -261,13 +294,44 @@ export default function CaptionComposerModal({ open, car, onClose, imageUrl: pre
               )}
             </>
           )}
+
+          {/* Chọn ảnh để đăng */}
+          {car?.images && car.images.length > 0 && (
+            <div className={styles.imageSelection}>
+              <span className={styles.fieldLabel}>Chọn ảnh đăng ({selectedImages.length} ảnh)</span>
+              <div className={styles.imageGrid}>
+                {car.images.map((image, index) => {
+                  const isSelected = selectedImages.includes(image.url)
+                  const orderNumber = isSelected ? selectedImages.indexOf(image.url) + 1 : null
+                  return (
+                    <div
+                      key={image._id || index}
+                      className={`${styles.imageItem} ${isSelected ? styles.selected : ''}`}
+                      onClick={() => toggleImageSelection(image.url)}
+                    >
+                      <img src={image.url} alt={`Xe ${index + 1}`} className={styles.imageThumbnail} />
+                      <div className={styles.imageCheckbox}>
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => toggleImageSelection(image.url)}
+                          onClick={(e) => e.stopPropagation()}
+                        />
+                      </div>
+                      {isSelected && <div className={styles.imageOrder}>{orderNumber}</div>}
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          )}
         </div>
 
         <aside className={styles.previewPane}>
           <span className={styles.previewLabel}>Xem trước bài đăng</span>
           <FacebookPostPreview
             car={car}
-            imageUrl={imageUrl}
+            imageUrl={selectedImages[0] || imageUrl}
             caption={finalCaption}
             hashtags={tags}
           />

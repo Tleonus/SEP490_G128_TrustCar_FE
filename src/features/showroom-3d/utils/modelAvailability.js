@@ -32,6 +32,24 @@ export function manifestPaint(manifest, code) {
   return typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c : null
 }
 
+export const INTERIOR_SPOTS = ['driver', 'passenger', 'rearLeft', 'rearRight', 'trunk']
+
+/**
+ * Ảnh nội thất cho các chấm trên xe: { driver: url, ... } lấy theo số thứ tự ảnh khai trong manifest
+ * (`interior: { driver: 2, ... }`, đếm từ 1). Ảnh không tồn tại thì bỏ chấm đó.
+ */
+export function manifestInterior(manifest, code) {
+  const map = manifest?.[code]?.interior
+  const photos = manifestPhotos(manifest, code)
+  if (!map || typeof map !== 'object') return null
+  const out = {}
+  for (const key of INTERIOR_SPOTS) {
+    const n = Number(map[key])
+    if (Number.isInteger(n) && n >= 1 && photos[n - 1]) out[key] = photos[n - 1]
+  }
+  return Object.keys(out).length ? out : null
+}
+
 /**
  * Có file mô hình thật không. Máy chủ web trả `index.html` (200) cho đường dẫn không có file,
  * nên ngoài mã 200 còn phải loại trả lời dạng HTML.

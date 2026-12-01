@@ -17,7 +17,7 @@ import { Realism } from './realism'
 
 /**
  * Lõi showroom 3D (không phụ thuộc React). React gọi API công khai và nhận sự kiện qua `on`.
- * on: { stop(i), select(car), loading({ busy, progress }), frame(state) }
+ * on: { stop(i), select(car), deselect(), spot({ key, photo, label }), loading({ busy, progress }), frame(state) }
  */
 export class ShowroomEngine {
   progress = (p) => this.on.loading?.({ busy: true, progress: p })
@@ -118,13 +118,10 @@ export class ShowroomEngine {
     this.props ??= buildProps().then((g) => this.scene.add(g)).then(() => this.wake(true))
   }
 
-  /** Chọn xe: đặt lên bục studio và báo React (mở bảng thông số nếu `open`). */
-  async selectCar(car, open = true) {
+  /** Chọn xe: báo React (mở bảng thông số nếu `open`). Studio màu sơn đã bỏ nên không tải xe lên bục nữa. */
+  selectCar(car, open = true) {
     this.selected = car
-    this.paint = null
     if (open) this.on.select?.(car)
-    await this.track(this.stage.showStudio(car, this.progress))
-    if (this.selected === car) this.sweep.setCar(this.stage.tables.studio.car)
   }
 
   /** Đổi màu sơn bằng vòm quét từ đầu xe ra đuôi xe. */
@@ -147,6 +144,7 @@ export class ShowroomEngine {
     const { camera, door, studio } = this
     if (updateDoor({ camera, door, studio, studioTable: this.stage.tables.studio.group })) this.wake(true)
     const spun = this.stage.update(dt) // xoay trước, rồi vòm quét theo góc xe mới nhất
+    this.stage.faceSpots(camera) // chấm nội thất chỉ hiện ở mặt xe nhìn thấy
     const sweeping = this.sweep.update(dt)
     const spinning = spun || sweeping
     if (moving || spinning) this.wake(spinning)
@@ -154,6 +152,8 @@ export class ShowroomEngine {
     const stop = Math.round(this.rig.goal)
     if (stop !== this.lastStop) {
       this.lastStop = stop
+      this.stage.setSpotsVisible(STOPS[stop]?.key === 'cars') // sảnh trưng bày không có chấm nội thất
+      this.wake(true)
       this.on.stop?.(stop)
     }
     this.idleTime += dt

@@ -20,6 +20,8 @@
 .brand strong { font-size: 17px; font-weight: 700; letter-spacing: 0.04em; }
 .brand small { font-size: 10px; letter-spacing: 0.28em; text-transform: uppercase; opacity: 0.7; }
 .topActions { display: flex; gap: 8px; align-items: center; }
+/* trình phát YouTube của nhạc nền: nằm sau cảnh 3D, không nhận chuột */
+.musicHost { position: fixed; left: 0; bottom: 0; width: 200px; height: 200px; overflow: hidden; opacity: 0; pointer-events: none; z-index: -1; }
 .realism, .close { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 4px; background: rgba(12, 13, 15, 0.55); color: #f4f4f4; font-size: 12px; letter-spacing: 0.06em; cursor: pointer; text-decoration: none; backdrop-filter: blur(6px); }
 .close:hover, .realism:hover { color: #fff; border-color: rgba(255, 255, 255, 0.5); }
 .realism em { font-style: normal; opacity: 0.6; font-variant-numeric: tabular-nums; }
@@ -29,7 +31,7 @@
 @keyframes pulse { 50% { opacity: 0.25; } }
 
 /* cột 01–04 */
-.stopNav { position: absolute; left: var(--sr-pad); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 6px; }
+.stopNav { position: absolute; left: var(--sr-pad); top: clamp(84px, 14vh, 130px); display: flex; flex-direction: column; gap: 6px; }
 .stopItem, .stopActive { display: flex; align-items: center; gap: 10px; min-height: 28px; padding: 0; border: 0; background: none; color: rgba(255, 255, 255, 0.5); font-size: 11px; letter-spacing: 0.08em; cursor: pointer; text-align: left; }
 .stopActive { color: #fff; }
 .stopNum { font-variant-numeric: tabular-nums; width: 18px; }

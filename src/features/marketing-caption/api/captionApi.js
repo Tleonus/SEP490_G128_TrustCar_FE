@@ -51,12 +51,13 @@ export async function suggestCaptions(carId, { presetId, length } = {}) {
  *
  * @param {string} carId ObjectId của xe
  * @param {string} caption nội dung bài viết (đã gồm hashtag)
+ * @param {string[]} imageUrls mảng URLs ảnh theo thứ tự đăng (tối đa 10 ảnh)
  */
-export async function publishCaptionToFacebook(carId, caption) {
+export async function publishCaptionToFacebook(carId, caption, imageUrls = []) {
   if (!carId) throw new Error('Missing carId')
   const { data } = await api.post(
     '/marketing/facebook/publish',
-    { carId, caption },
+    { carId, caption, imageUrls },
     { timeout: PUBLISH_TIMEOUT_MS },
   )
   const payload = data?.data ?? null

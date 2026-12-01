@@ -3,8 +3,10 @@ import { Routes, Route, Navigate } from 'react-router-dom'
 import MainLayout from '../layouts/MainLayout'
 import AdminLayout from '../layouts/AdminLayout'
 import AdminRoute from './AdminRoute'
+import AdminLanding from './AdminLanding'
 import AdminOnlyRoute from './AdminOnlyRoute'
 import CertificateAccess from '../features/cpo-certificates/components/CertificateAccess'
+import InspectionAccess from '../features/inspection/components/InspectionAccess'
 import HomePage from '../pages/Home/HomePage'
 import CarsPage from '../pages/Cars/CarsPage'
 import CarDetailPage from '../pages/CarDetail/CarDetailPage'
@@ -163,7 +165,8 @@ export default function AppRouter() {
           </AdminRoute>
         }
       >
-        <Route index element={<Navigate to={ADMIN_PATHS.overview} replace />} />
+        {/* Trang đích theo vai trò: kiểm định viên vào hàng chờ, còn lại vào tổng quan. */}
+        <Route index element={<AdminLanding />} />
         {/* KAN-35: trang tổng quan hợp nhất cho nhân viên showroom. */}
         <Route path="overview" element={<Suspense fallback={<LoadingState />}><AdminDashboardPage /></Suspense>} />
         {/* Đường dẫn cũ của KAN-35: giữ để link đã chia sẻ không chết. */}
@@ -180,22 +183,22 @@ export default function AppRouter() {
         <Route path="vehicle-intake" element={<Suspense fallback={<LoadingState />}><AdminVehicleIntakePage /></Suspense>} />
         <Route path="base-settings" element={<Suspense fallback={<LoadingState />}><AdminBaseSettingsPage /></Suspense>} />
         <Route path="inspection-dashboard" element={<Navigate to={ADMIN_PATHS.cpoCertificates} replace />} />
-        {/* Kiểm định xe và soạn mẫu dành cho Inspector. */}
+        {/* Kiểm định xe và soạn mẫu: chỉ kiểm định viên (guard theo quyền inspection:read). */}
         <Route
           path="inspection"
-          element={<Suspense fallback={<LoadingState />}><InspectionQueuePage /></Suspense>}
+          element={<InspectionAccess><Suspense fallback={<LoadingState />}><InspectionQueuePage /></Suspense></InspectionAccess>}
         />
         <Route
           path="inspection/:carId"
-          element={<Suspense fallback={<LoadingState />}><InspectionDetailPage /></Suspense>}
+          element={<InspectionAccess><Suspense fallback={<LoadingState />}><InspectionDetailPage /></Suspense></InspectionAccess>}
         />
         <Route
           path="inspection/records/:inspectionId"
-          element={<Suspense fallback={<LoadingState />}><InspectionDetailPage /></Suspense>}
+          element={<InspectionAccess><Suspense fallback={<LoadingState />}><InspectionDetailPage /></Suspense></InspectionAccess>}
         />
         <Route
           path="inspection/templates"
-          element={<Suspense fallback={<LoadingState />}><InspectionTemplatesPage /></Suspense>}
+          element={<InspectionAccess><Suspense fallback={<LoadingState />}><InspectionTemplatesPage /></Suspense></InspectionAccess>}
         />
         <Route path="approval" element={<Navigate to={ADMIN_PATHS.cpoCertificates} replace />} />
         {/* Nhật ký hoạt động (KAN-40): chỉ ADMIN. Backend vẫn kiểm quyền cuối cùng. */}

@@ -143,7 +143,7 @@
 
 .tableWrap {
   max-width: 100%;
-  overflow-x: auto;
+  /* không đặt overflow: tiêu đề cột dính (sticky) phải bám theo cuộn của trang; cuộn ngang do bảng tự lo */
   border: 1px solid var(--color-border);
   border-radius: 16px;
   background: var(--color-surface);
@@ -263,4 +263,13 @@
 
 .modalAlert {
   margin-top: 12px;
+}
+
+/* Một việc cần làm tiếp: nhãn + câu hướng dẫn ngắn */
+.todo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  cursor: help;
 }

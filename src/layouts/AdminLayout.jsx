@@ -51,6 +51,23 @@ function readStoredGroups() {
 // - "Nhập xe vào kho" gộp trong "Quản lý kho xe" (đã có nút + Nhập xe & Thẩm định)
 // - "Mẫu kiểm định" gộp trong "Kiểm định xe" (có nút mở Mẫu kiểm định ngay đầu trang)
 // - "Lãi suất trả góp" gộp trong "Cấu hình showroom" (có thanh chuyển tab đầu trang)
+
+/**
+ * Tách bạch nghiệp vụ giữa 3 vai trò nội bộ. Mỗi mục menu khai báo những vai trò
+ * được phép thấy nó; backend vẫn là nơi kiểm quyền cuối cùng (đây chỉ là UI).
+ *
+ *  - desk       : nhân viên bán hàng + quản trị — kho xe, CRM, cọc, lịch hẹn, nội dung
+ *  - inspection : kiểm định viên + quản trị — hàng chờ, biên bản, chứng nhận CPO
+ *  - shared     : cả 3 đều xem được (chứng nhận CPO ở mức đọc)
+ *  - admin      : chỉ quản trị viên
+ */
+const NAV_ROLES = {
+  desk: ['ADMIN', 'SALES_STAFF'],
+  inspection: ['ADMIN', 'INSPECTOR'],
+  shared: ['ADMIN', 'SALES_STAFF', 'INSPECTOR'],
+  admin: ['ADMIN'],
+}
+
 const NAV_GROUPS = [
   {
     key: 'executive',
@@ -62,6 +79,7 @@ const NAV_GROUPS = [
         shortLabel: 'Tổng quan',
         icon: 'chart',
         groupLabel: 'ĐIỀU HÀNH',
+        roles: NAV_ROLES.desk,
       },
     ],
   },
@@ -76,6 +94,7 @@ const NAV_GROUPS = [
         shortLabel: 'Kho xe',
         icon: 'car',
         groupLabel: 'KHO & CPO',
+        roles: NAV_ROLES.desk,
       },
       {
         to: ADMIN_PATHS.inspection,
@@ -84,6 +103,7 @@ const NAV_GROUPS = [
         shortLabel: 'Kiểm định',
         icon: 'shield',
         groupLabel: 'KHO & CPO',
+        roles: NAV_ROLES.inspection,
       },
       {
         to: ADMIN_PATHS.cpoCertificates,
@@ -91,6 +111,7 @@ const NAV_GROUPS = [
         shortLabel: 'Chứng nhận',
         iconNode: <SafetyCertificateOutlined />,
         groupLabel: 'KHO & CPO',
+        roles: NAV_ROLES.shared,
       },
     ],
   },
@@ -104,6 +125,7 @@ const NAV_GROUPS = [
         shortLabel: 'Bán hàng',
         icon: 'sales',
         groupLabel: 'KINH DOANH',
+        roles: NAV_ROLES.desk,
       },
       {
         to: ADMIN_PATHS.liveChat,
@@ -118,6 +140,7 @@ const NAV_GROUPS = [
         shortLabel: 'Đặt cọc',
         iconNode: <WalletOutlined />,
         groupLabel: 'KINH DOANH',
+        roles: NAV_ROLES.desk,
       },
       {
         to: '/admin/lich-lai-thu',
@@ -125,6 +148,7 @@ const NAV_GROUPS = [
         shortLabel: 'Lịch lái thử',
         iconNode: <CalendarOutlined />,
         groupLabel: 'KINH DOANH',
+        roles: NAV_ROLES.desk,
       },
       {
         to: ADMIN_PATHS.services,
@@ -132,6 +156,7 @@ const NAV_GROUPS = [
         shortLabel: 'Dịch vụ',
         iconNode: <ToolOutlined />,
         groupLabel: 'DỊCH VỤ',
+        roles: NAV_ROLES.desk,
       },
       {
         to: ADMIN_PATHS.blog,
@@ -139,6 +164,7 @@ const NAV_GROUPS = [
         shortLabel: 'Tin tức',
         iconNode: <ReadOutlined />,
         groupLabel: 'NỘI DUNG',
+        roles: NAV_ROLES.desk,
       },
     ],
   },
@@ -153,22 +179,23 @@ const NAV_GROUPS = [
         shortLabel: 'Cấu hình',
         icon: 'settings',
         groupLabel: 'HỆ THỐNG',
+        roles: NAV_ROLES.admin,
       },
       {
         to: ADMIN_PATHS.userManagement,
         label: 'Quản lý người dùng',
         shortLabel: 'Nhân sự',
         iconNode: <TeamOutlined />,
-        adminOnly: true,
         groupLabel: 'HỆ THỐNG',
+        roles: NAV_ROLES.admin,
       },
       {
         to: ADMIN_PATHS.auditLogs,
         label: 'Nhật ký hoạt động',
         shortLabel: 'Nhật ký',
         iconNode: <HistoryOutlined />,
-        adminOnly: true,
         groupLabel: 'BẢO MẬT',
+        roles: NAV_ROLES.admin,
       },
     ],
   },
@@ -308,8 +335,14 @@ export default function AdminLayout() {
   const displayName = user?.fullName || user?.email || 'Tài khoản quản lý'
   const userRoles = rolesOf(user)
   const isAdmin = userRoles.includes('ADMIN')
-  const roleLabel = ADMIN_ROLE_LABELS[user?.roleName] || 'Nhân viên'
-  const workspaceEyebrow = isAdmin ? 'ADMIN WORKSPACE' : 'SALES WORKSPACE'
+  // Hiển thị đủ vai trò của tài khoản kiêm nhiệm, không chỉ vai trò chính.
+  const roleLabel = userRoles.map((role) => ADMIN_ROLE_LABELS[role]).filter(Boolean).join(' · ')
+    || ADMIN_ROLE_LABELS[user?.roleName]
+    || 'Nhân viên'
+  const isInspectionCrew = userRoles.includes('INSPECTOR') && !userRoles.includes('SALES_STAFF')
+  const workspaceEyebrow = isAdmin
+    ? 'ADMIN WORKSPACE'
+    : isInspectionCrew ? 'INSPECTION WORKSPACE' : 'SALES WORKSPACE'
   const initials = displayName.trim().split(/\s+/).slice(-2).map((part) => part[0]).join('').toUpperCase()
 
   async function handleLogout() {
@@ -350,9 +383,12 @@ export default function AdminLayout() {
           <nav className={styles['main-nav']} aria-label="Điều hướng quản lý">
             {NAV_GROUPS.map((group) => {
               const visibleItems = group.items.filter((item) => {
+                // 1) Vai trò quyết định mục menu có thuộc không gian làm việc này không.
+                if (item.roles && !item.roles.some((role) => userRoles.includes(role))) return false
+                // 2) Quyền chi tiết (từ /auth/me) quyết định có được mở hay không.
                 if (item.to === ADMIN_PATHS.inspection) return inspectionAccess.read
                 if (item.to === ADMIN_PATHS.cpoCertificates) return inspectionAccess.certificates
-                return !item.adminOnly || isAdmin
+                return true
               })
               if (visibleItems.length === 0) return null
               const isCollapsed = Boolean(collapsedGroups[group.key])
