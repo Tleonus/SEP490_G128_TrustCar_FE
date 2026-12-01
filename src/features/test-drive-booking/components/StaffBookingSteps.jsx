@@ -67,7 +67,7 @@ export default function StaffBookingSteps({ booking }) {
         </>
       )}
 
-      {problem && <Alert type="error" showIcon message={problem.message} action={retry} />}
+      {problem && <Alert type="error" showIcon title={problem.message} action={retry} />}
     </div>
   )
 }

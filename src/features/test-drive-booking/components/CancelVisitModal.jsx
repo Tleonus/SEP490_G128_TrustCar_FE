@@ -47,7 +47,7 @@ export default function CancelVisitModal({ visit, onClose, onCancelled, onStale 
       okButtonProps={{ danger: true, loading: busy }}
       onOk={confirm}
       onCancel={onClose}
-      maskClosable={!busy}
+      mask={{ closable: !busy }}
     >
       <p>Lượt lái thử lúc {formatVnDateTime(visit.scheduledAt)} sẽ bị hủy cho tất cả các xe trong lượt.</p>
       {isLateHint(visit) && (
@@ -55,7 +55,7 @@ export default function CancelVisitModal({ visit, onClose, onCancelled, onStale 
           type="warning"
           showIcon
           style={{ marginBottom: 12 }}
-          message={`Còn dưới ${LATE_CANCEL_HOURS} giờ nữa tới giờ hẹn. Showroom có thể ghi nhận đây là hủy sát giờ.`}
+          title={`Còn dưới ${LATE_CANCEL_HOURS} giờ nữa tới giờ hẹn. Showroom có thể ghi nhận đây là hủy sát giờ.`}
         />
       )}
       <Input.TextArea
@@ -67,7 +67,7 @@ export default function CancelVisitModal({ visit, onClose, onCancelled, onStale 
         placeholder="Lý do hủy (không bắt buộc)"
         aria-label="Lý do hủy"
       />
-      {problem && <Alert type="error" showIcon style={{ marginTop: 12 }} message={problem.message} />}
+      {problem && <Alert type="error" showIcon style={{ marginTop: 12 }} title={problem.message} />}
     </Modal>
   )
 }

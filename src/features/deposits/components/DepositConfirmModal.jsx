@@ -42,7 +42,7 @@ export default function DepositConfirmModal({
     <Modal
       open={open}
       onCancel={submitting ? undefined : onCancel}
-      maskClosable={!submitting}
+      mask={{ closable: !submitting }}
       title={<span><SafetyCertificateFilled style={{ color: 'var(--color-accent)' }} /> Xác nhận đặt cọc giữ xe</span>}
       width={620}
       destroyOnHidden

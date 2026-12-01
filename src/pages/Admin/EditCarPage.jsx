@@ -355,7 +355,7 @@ export default function EditCarPage() {
                     formatter={(value) => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
                     parser={(value) => value.replace(/,/g, '')}
                     placeholder="38,000 km"
-                    addonAfter="km"
+                    suffix="km"
                     min={0}
                     className={styles.infoInput}
                   />
@@ -476,7 +476,7 @@ export default function EditCarPage() {
                   formatter={(value) => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
                   parser={(value) => value.replace(/,/g, '')}
                   placeholder="850,000,000"
-                  addonAfter="VNĐ"
+                  suffix="VNĐ"
                   min={0}
                   className={styles.priceInput}
                   size="large"
@@ -494,7 +494,7 @@ export default function EditCarPage() {
                   formatter={(value) => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
                   parser={(value) => value.replace(/,/g, '')}
                   placeholder="810,000,000"
-                  addonAfter="VNĐ"
+                  suffix="VNĐ"
                   min={0}
                   className={styles.priceInput}
                   size="large"

@@ -140,7 +140,7 @@ export default function BlogPostEditorModal({ open, post, onClose, onSaved }) {
       onCancel={onClose}
       width={980}
       title={isEdit ? 'Chỉnh sửa bài viết' : 'Soạn bài viết Showroom (Ưu đãi / Thông báo)'}
-      destroyOnClose
+      destroyOnHidden
       footer={[
         <Button key="cancel" onClick={onClose} disabled={saving}>
           Hủy

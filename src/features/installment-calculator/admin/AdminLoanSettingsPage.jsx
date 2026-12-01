@@ -103,7 +103,7 @@ export default function AdminLoanSettingsPage() {
   if (error && !form) {
     return (
       <div className={styles.page}>
-        <Alert type="error" showIcon message={getSettingsErrorMessage(error, 'Không tải được cấu hình trả góp.')} action={<Button onClick={reload}>Thử lại</Button>} />
+        <Alert type="error" showIcon title={getSettingsErrorMessage(error, 'Không tải được cấu hình trả góp.')} action={<Button onClick={reload}>Thử lại</Button>} />
       </div>
     )
   }
@@ -213,7 +213,7 @@ export default function AdminLoanSettingsPage() {
           <h2 id="loan-banks-title" className={styles.cardTitle}>Ngân hàng ({form.banks.length}/{MAX_BANKS})</h2>
           <Button icon={<PlusOutlined />} onClick={() => setPicking(true)} disabled={form.banks.length >= MAX_BANKS}>Thêm ngân hàng</Button>
         </div>
-        {errorsShown.list && <Alert type="error" showIcon message={errorsShown.list} className={styles.listAlert} />}
+        {errorsShown.list && <Alert type="error" showIcon title={errorsShown.list} className={styles.listAlert} />}
         {selected ? (
           <div className={styles.bankLayout}>
             <BankList banks={form.banks} errors={errorsShown.banks} selectedKey={selected.key} onSelect={setSelectedKey} />
@@ -239,8 +239,8 @@ export default function AdminLoanSettingsPage() {
 
       <div className={styles.saveBar}>
         <div className={styles.saveMessage} aria-live="polite">
-          {save.status === 'error' && <Alert type="error" showIcon message={save.message} />}
-          {save.status === 'success' && <Alert type="success" showIcon icon={<CheckCircleOutlined />} message={save.message} />}
+          {save.status === 'error' && <Alert type="error" showIcon title={save.message} />}
+          {save.status === 'success' && <Alert type="success" showIcon icon={<CheckCircleOutlined />} title={save.message} />}
         </div>
         <Button icon={<ReloadOutlined />} onClick={reload} disabled={!dirty || save.status === 'saving'}>Hủy thay đổi</Button>
         <Button type="primary" icon={<SaveOutlined />} onClick={handleSave} loading={save.status === 'saving'} disabled={!dirty}>Lưu</Button>

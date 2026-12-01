@@ -109,6 +109,7 @@ export default function CaptionComposerModal({ open, car, onClose, imageUrl: pre
   useEffect(() => {
     if (!open) {
       autoRunRef.current = false
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reset ảnh đã chọn khi modal đóng (prop open đổi)
       setSelectedImages([]) // Reset selected images khi đóng modal
       return
     }

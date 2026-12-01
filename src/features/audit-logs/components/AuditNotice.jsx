@@ -31,7 +31,7 @@ export default function AuditNotice({ kind, error, onRetry, title = 'KhÃ´ng thá»
       type={error?.kind === 'FORBIDDEN' ? 'error' : 'warning'}
       showIcon
       role="alert"
-      message={title}
+      title={title}
       description={error?.message}
       action={action}
     />

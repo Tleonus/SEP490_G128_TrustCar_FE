@@ -65,7 +65,7 @@ function AddCarsDialog({ visit, onClose, onDone, onStale }) {
         heldIds={heldIds}
         disabled={busy}
       />
-      {problem && <Alert type="error" showIcon style={{ marginTop: 12 }} message={problem.message} />}
+      {problem && <Alert type="error" showIcon style={{ marginTop: 12 }} title={problem.message} />}
     </Modal>
   )
 }
