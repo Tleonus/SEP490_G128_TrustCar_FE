@@ -233,9 +233,7 @@ export default function ChatWidget() {
   const [open, setOpen] = useState(false)
   const [chatMode, setChatMode] = useState('ai') // 'ai' | 'live'
   const [liveVehicleCode, setLiveVehicleCode] = useState(null)
-  const [liveConversationCode, setLiveConversationCode] = useState(
-    () => getSavedLiveConversationCode() || null,
-  )
+  const [liveConversationCode, setLiveConversationCode] = useState(null)
   const [expanded, setExpanded] = useState(false)
   const [showHint, setShowHint] = useState(false)
   const [activeCategory, setActiveCategory] = useState('popular')
@@ -301,6 +299,10 @@ export default function ChatWidget() {
 
   useEffect(() => {
     function handleOpenLiveChat(event) {
+      if (!isAuthenticated) {
+        navigate('/dang-nhap')
+        return
+      }
       const code = event?.detail?.vehicleCode || null
       const convCode = event?.detail?.conversationCode || null
       if (code) setLiveVehicleCode(code)
@@ -311,20 +313,27 @@ export default function ChatWidget() {
     }
     window.addEventListener('trustcar:open-live-chat', handleOpenLiveChat)
     return () => window.removeEventListener('trustcar:open-live-chat', handleOpenLiveChat)
-  }, [])
+  }, [isAuthenticated, navigate])
 
-  // Tự động kiểm tra các phiên tư vấn đang có của khách để đồng bộ số tin chưa đọc
+  // Xóa sạch trạng thái chat tư vấn khi đăng xuất hoặc đổi tài khoản
   useEffect(() => {
-    let cancelled = false
-    const saved = getSavedLiveConversationCode() || null
-    if (!isAuthenticated && !saved) return undefined
+    if (!isAuthenticated || !user?._id) {
+      saveLiveConversationCode('')
+      setLiveConversationCode(null)
+      setLiveVehicleCode(null)
+      setChatMode('ai')
+      setLiveUnread(0)
+      return undefined
+    }
 
-    listMyLiveConversations(saved)
+    let cancelled = false
+    setLiveConversationCode(null)
+    listMyLiveConversations()
       .then((res) => {
         if (cancelled) return
         const items = Array.isArray(res?.items) ? res.items : []
         setLiveUnread(Number(res?.totalUnread || 0))
-        if (!liveConversationCode && items[0]?.conversationCode) {
+        if (items[0]?.conversationCode) {
           saveLiveConversationCode(items[0].conversationCode)
           setLiveConversationCode(items[0].conversationCode)
         }
@@ -334,11 +343,11 @@ export default function ChatWidget() {
     return () => {
       cancelled = true
     }
-  }, [isAuthenticated, user?._id, liveConversationCode, setLiveUnread])
+  }, [isAuthenticated, user?._id, setLiveUnread])
 
   // Lắng nghe tin nhắn trả lời từ nhân viên theo thời gian thực ngay cả khi khách đóng khung chat
   useEffect(() => {
-    if (!liveConversationCode) return undefined
+    if (!isAuthenticated || !liveConversationCode) return undefined
     const isViewingLive = open && chatMode === 'live'
     if (isViewingLive) return undefined
 
@@ -370,7 +379,7 @@ export default function ChatWidget() {
       socket.emit('chat:leave', { conversationCode: liveConversationCode })
       socket.disconnect()
     }
-  }, [liveConversationCode, open, chatMode, setLiveUnread])
+  }, [isAuthenticated, liveConversationCode, open, chatMode, setLiveUnread])
 
   useEffect(() => () => abortRef.current?.abort(), [])
 
@@ -573,33 +582,36 @@ export default function ChatWidget() {
             </div>
           </header>
 
-          {/* THANH CHUYỂN CHẾ ĐỘ: TRỢ LÝ AI <-> CHAT TRỰC TIẾP VỚI TƯ VẤN VIÊN */}
-          <div className={styles.modeSwitchBar} role="tablist" aria-label="Chọn kênh tư vấn">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={chatMode === 'ai'}
-              className={`${styles.modeTab} ${chatMode === 'ai' ? styles.modeTabActive : ''}`}
-              onClick={() => setChatMode('ai')}
-            >
-              <RobotOutlined />
-              <span>Trợ lý AI</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={chatMode === 'live'}
-              className={`${styles.modeTab} ${chatMode === 'live' ? styles.modeTabActive : ''}`}
-              onClick={() => setChatMode('live')}
-            >
-              <CustomerServiceOutlined />
-              <span>Chat tư vấn viên</span>
-              {liveUnread > 0 && <span className={styles.modeUnreadBadge}>{liveUnread}</span>}
-            </button>
-          </div>
+          {/* THANH CHUYỂN CHẾ ĐỘ: CHỈ HIỆN TAB CHAT TƯ VẤN VIÊN KHI ĐÃ ĐĂNG NHẬP */}
+          {isAuthenticated && user && (
+            <div className={styles.modeSwitchBar} role="tablist" aria-label="Chọn kênh tư vấn">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={chatMode === 'ai'}
+                className={`${styles.modeTab} ${chatMode === 'ai' ? styles.modeTabActive : ''}`}
+                onClick={() => setChatMode('ai')}
+              >
+                <RobotOutlined />
+                <span>Trợ lý AI</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={chatMode === 'live'}
+                className={`${styles.modeTab} ${chatMode === 'live' ? styles.modeTabActive : ''}`}
+                onClick={() => setChatMode('live')}
+              >
+                <CustomerServiceOutlined />
+                <span>Chat tư vấn viên</span>
+                {liveUnread > 0 && <span className={styles.modeUnreadBadge}>{liveUnread}</span>}
+              </button>
+            </div>
+          )}
 
-          {chatMode === 'live' ? (
+          {isAuthenticated && user && chatMode === 'live' ? (
             <LiveConsultPanel
+              key={user._id || 'user'}
               active={open && chatMode === 'live'}
               initialVehicleCode={liveVehicleCode}
               requestedConversationCode={liveConversationCode}
@@ -865,9 +877,13 @@ export default function ChatWidget() {
             <span className={styles.launcherPulse} aria-hidden="true" />
             <div className={styles.launcherAvatarFrame}>
               <RobotMascot size={66} className={styles.mascot} />
-              {liveUnread > 0 && <span className={styles.launcherUnreadBadge}>{liveUnread}</span>}
+              {isAuthenticated && liveUnread > 0 && (
+                <span className={styles.launcherUnreadBadge}>{liveUnread}</span>
+              )}
             </div>
-            <span className={styles.launcherBadge}>AI &amp; Tư Vấn</span>
+            <span className={styles.launcherBadge}>
+              {isAuthenticated ? 'AI & Tư Vấn' : 'AI Tư Vấn'}
+            </span>
           </button>
         </div>
       )}

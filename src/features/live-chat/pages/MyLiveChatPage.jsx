@@ -39,11 +39,12 @@ function formatTime(iso) {
 
 export default function MyLiveChatPage() {
   const user = useAuthStore((state) => state.user)
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
   const setGlobalUnread = useLiveChatStore((state) => state.setUnreadCount)
 
   const [conversations, setConversations] = useState([])
   const [loadingList, setLoadingList] = useState(true)
-  const [selectedCode, setSelectedCode] = useState(() => getSavedLiveConversationCode() || null)
+  const [selectedCode, setSelectedCode] = useState(null)
   const [activeConv, setActiveConv] = useState(null)
   const [messages, setMessages] = useState([])
   const [loadingDetail, setLoadingDetail] = useState(false)
@@ -76,13 +77,25 @@ export default function MyLiveChatPage() {
   }, [messages.length, staffTyping, scrollToBottom])
 
   const loadList = useCallback(async ({ silent = false } = {}) => {
+    if (!isAuthenticated || !user?._id) {
+      setConversations([])
+      setSelectedCode(null)
+      setActiveConv(null)
+      setMessages([])
+      setGlobalUnread(0)
+      return
+    }
     if (!silent) setLoadingList(true)
     try {
-      const savedCode = getSavedLiveConversationCode() || null
-      const res = await listMyLiveConversations(savedCode)
+      const res = await listMyLiveConversations()
       const items = Array.isArray(res?.items) ? res.items : []
       setConversations(items)
-      if (!selectedCodeRef.current && items.length > 0) {
+      setGlobalUnread(Number(res?.totalUnread || 0))
+      if (items.length === 0) {
+        setSelectedCode(null)
+        setActiveConv(null)
+        setMessages([])
+      } else if (!selectedCodeRef.current || !items.some((c) => c.conversationCode === selectedCodeRef.current)) {
         setSelectedCode(items[0].conversationCode)
       }
     } catch {
@@ -90,9 +103,13 @@ export default function MyLiveChatPage() {
     } finally {
       if (!silent) setLoadingList(false)
     }
-  }, [])
+  }, [isAuthenticated, user?._id, setGlobalUnread])
 
   useEffect(() => {
+    setConversations([])
+    setSelectedCode(null)
+    setActiveConv(null)
+    setMessages([])
     loadList()
   }, [loadList, user?._id])
 

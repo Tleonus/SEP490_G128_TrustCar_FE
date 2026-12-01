@@ -21,6 +21,7 @@ import {
 import { sendContactRequest } from '../../services/carService'
 import { openLiveChatWidget, saveLiveConversationCode } from '../../services/liveChatService'
 import { useContactInfo } from '../../config/contactInfo'
+import { useAuthStore } from '../../store/useAuthStore'
 import { trackEvent } from '../../utils/trackEvent'
 import showroomImg1 from '../../assets/Contacts/contact_1.jpg'
 import showroomImg2 from '../../assets/Contacts/contact_2.jpg'
@@ -36,6 +37,7 @@ const QUICK_TOPICS = [
 
 export default function ContactPage() {
   const contactInfo = useContactInfo()
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
   const [sending, setSending] = useState(false)
   const [selectedTopic, setSelectedTopic] = useState('')
   const [activeSlideIndex, setActiveSlideIndex] = useState(0)
@@ -97,7 +99,7 @@ export default function ContactPage() {
       )
       form.resetFields()
       setSelectedTopic('')
-      if (convCode) {
+      if (isAuthenticated && convCode) {
         saveLiveConversationCode(convCode)
         openLiveChatWidget({ conversationCode: convCode })
       }
@@ -584,9 +586,11 @@ export default function ContactPage() {
               <div className={styles.formQuickFooter}>
                 <span>Cần phản hồi ngay lập tức?</span>
                 <div className={styles.formQuickLinks}>
-                  <Link to="/tu-van-cua-toi">
-                    <MessageFilled /> Chat trực tiếp trên web
-                  </Link>
+                  {isAuthenticated && (
+                    <Link to="/tu-van-cua-toi">
+                      <MessageFilled /> Chat trực tiếp trên web
+                    </Link>
+                  )}
                   <a href={contactInfo.phoneHref}>
                     <PhoneOutlined /> {contactInfo.phoneDisplay}
                   </a>

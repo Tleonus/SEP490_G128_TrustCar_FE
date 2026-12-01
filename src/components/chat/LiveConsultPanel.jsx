@@ -82,51 +82,57 @@ export default function LiveConsultPanel({
     scrollToBottom()
   }, [messages.length, staffTyping, scrollToBottom])
 
-  // Load requested or saved conversation (or restore latest thread for signed-in user)
+  // Load strictly the signed-in user's conversation (never leak another account's localStorage)
   useEffect(() => {
-    const targetCode = requestedConversationCode || getSavedLiveConversationCode()
+    if (!isAuthenticated || !user?._id) {
+      setConversation(null)
+      setMessages([])
+      onUnreadChange?.(0)
+      return undefined
+    }
+
     let cancelled = false
 
     async function loadInitial() {
-      if (targetCode) {
-        setLoadingInit(true)
-        try {
-          const res = await getPublicLiveConversation(targetCode)
-          if (cancelled) return
-          if (res?.conversation?.conversationCode) {
-            saveLiveConversationCode(res.conversation.conversationCode)
-            setConversation(res.conversation)
-            setMessages(Array.isArray(res.messages) ? res.messages : [])
-            onUnreadChange?.(Number(res.conversation.unreadByCustomer || 0))
-            return
-          }
-        } catch {
-          if (!cancelled && !requestedConversationCode) {
-            saveLiveConversationCode('')
-          }
-        } finally {
-          if (!cancelled) setLoadingInit(false)
-        }
-      }
-
-      if (isAuthenticated) {
-        setLoadingInit(true)
-        try {
-          const listRes = await listMyLiveConversations()
-          const latest = listRes?.items?.[0]
-          if (!cancelled && latest?.conversationCode) {
-            const detail = await getPublicLiveConversation(latest.conversationCode)
+      setLoadingInit(true)
+      try {
+        if (requestedConversationCode) {
+          try {
+            const res = await getPublicLiveConversation(requestedConversationCode)
             if (cancelled) return
-            saveLiveConversationCode(latest.conversationCode)
-            setConversation(detail.conversation || latest)
-            setMessages(Array.isArray(detail.messages) ? detail.messages : [])
-            onUnreadChange?.(Number(detail.conversation?.unreadByCustomer || 0))
+            if (res?.conversation?.conversationCode) {
+              saveLiveConversationCode(res.conversation.conversationCode)
+              setConversation(res.conversation)
+              setMessages(Array.isArray(res.messages) ? res.messages : [])
+              onUnreadChange?.(Number(res.conversation.unreadByCustomer || 0))
+              return
+            }
+          } catch {
+            // Fall through to fetching user's own conversations
           }
-        } catch {
-          // Ignore restore errors
-        } finally {
-          if (!cancelled) setLoadingInit(false)
         }
+
+        const listRes = await listMyLiveConversations()
+        const latest = listRes?.items?.[0]
+        if (!cancelled && latest?.conversationCode) {
+          const detail = await getPublicLiveConversation(latest.conversationCode)
+          if (cancelled) return
+          saveLiveConversationCode(latest.conversationCode)
+          setConversation(detail.conversation || latest)
+          setMessages(Array.isArray(detail.messages) ? detail.messages : [])
+          onUnreadChange?.(Number(detail.conversation?.unreadByCustomer || 0))
+        } else if (!cancelled) {
+          setConversation(null)
+          setMessages([])
+          onUnreadChange?.(0)
+        }
+      } catch {
+        if (!cancelled) {
+          setConversation(null)
+          setMessages([])
+        }
+      } finally {
+        if (!cancelled) setLoadingInit(false)
       }
     }
 
@@ -134,7 +140,7 @@ export default function LiveConsultPanel({
     return () => {
       cancelled = true
     }
-  }, [requestedConversationCode, isAuthenticated, onUnreadChange])
+  }, [requestedConversationCode, isAuthenticated, user?._id, onUnreadChange])
 
   // Clear unread counter when user opens the Live Consult tab
   useEffect(() => {

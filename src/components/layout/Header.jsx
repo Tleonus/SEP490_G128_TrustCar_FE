@@ -104,15 +104,17 @@ export default function Header() {
               <strong>{CONTACT_INFO.phoneDisplay}</strong>
             </span>
           </a>
-          <Link
-            to="/tu-van-cua-toi"
-            className={`${styles.wishlistBtn} ${liveChatUnread > 0 ? styles.wishlistActive : ''}`}
-            aria-label={`Tin nhắn tư vấn (${liveChatUnread} chưa đọc)`}
-            title={liveChatUnread > 0 ? `${liveChatUnread} tin nhắn mới từ tư vấn viên` : 'Tin nhắn tư vấn với cửa hàng'}
-          >
-            <MessageOutlined />
-            {liveChatUnread > 0 && <span className={styles.wishlistCount}>{liveChatUnread}</span>}
-          </Link>
+          {isAuthenticated && user && (
+            <Link
+              to="/tu-van-cua-toi"
+              className={`${styles.wishlistBtn} ${liveChatUnread > 0 ? styles.wishlistActive : ''}`}
+              aria-label={`Tin nhắn tư vấn (${liveChatUnread} chưa đọc)`}
+              title={liveChatUnread > 0 ? `${liveChatUnread} tin nhắn mới từ tư vấn viên` : 'Tin nhắn tư vấn với cửa hàng'}
+            >
+              <MessageOutlined />
+              {liveChatUnread > 0 && <span className={styles.wishlistCount}>{liveChatUnread}</span>}
+            </Link>
+          )}
           <Link
             to="/xe-da-luu"
             className={`${styles.wishlistBtn} ${savedCount > 0 ? styles.wishlistActive : ''}`}

@@ -39,6 +39,7 @@ import { CarDepositPanel } from '../../features/deposits'
 import { trackEvent } from '../../utils/trackEvent'
 import styles from './CarDetailPage.module.css'
 import { CONTACT_INFO } from '../../config/contactInfo'
+import { useAuthStore } from '../../store/useAuthStore'
 
 const OWNER_TYPE_LABEL = {
   INDIVIDUAL: 'Cá nhân đứng tên',
@@ -48,6 +49,7 @@ const OWNER_TYPE_LABEL = {
 export default function CarDetailPage() {
   const { stockCode } = useParams()
   const navigate = useNavigate()
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
   const { car, similarCars, loading, error } = useCarDetail(stockCode)
   const [activeImage, setActiveImage] = useState(0)
   const thumbsRef = useRef(null)
@@ -162,7 +164,7 @@ export default function CarDetailPage() {
       message.success(res?.message || 'Đã gửi yêu cầu tư vấn. TrustCar sẽ liên hệ với bạn sớm nhất.')
       setContactOpen(false)
       form.resetFields()
-      if (convCode) {
+      if (isAuthenticated && convCode) {
         saveLiveConversationCode(convCode)
         openLiveChatWidget({ conversationCode: convCode, vehicleCode: car.vehicleCode })
       }
