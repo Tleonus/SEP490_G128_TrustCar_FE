@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { PerspectiveCamera } from 'three'
 import { CameraRig } from './cameraRig'
-import { STOPS } from './layout'
+import { ALL_STOPS as STOPS } from './layout'
 
 const run = (rig, seconds, now0 = 10000) => {
   let now = now0

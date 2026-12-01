@@ -1,5 +1,5 @@
 import { CylinderGeometry, DoubleSide, Group, Mesh, MeshStandardMaterial, PlaneGeometry, TorusGeometry } from 'three'
-import { DOOR, STOPS, STUDIO } from './layout'
+import { ALL_STOPS, DOOR, STUDIO } from './layout'
 import { box, glow, std } from './room'
 import { floorTexture, studioWordTexture } from './textures'
 
@@ -49,7 +49,7 @@ function logo(g, logoTexture) {
   // nên mặt biển quay thẳng về phía camera điểm 04 (vẫn là hình tròn khi nhìn từ đó).
   const sign = new Group()
   sign.name = 'logo_sign'
-  const [cx, , cz] = STOPS[3].pos
+  const [cx, , cz] = ALL_STOPS[3].pos
   const yaw = Math.atan2(cx - STUDIO.minX, cz - LOGO_Z)
   const reach = SIGN_R * Math.abs(Math.cos(yaw)) + 0.15 // đẩy ra khỏi tường để mép biển không cắm vào tường
   sign.position.set(STUDIO.minX + reach, LOGO_Y, LOGO_Z)

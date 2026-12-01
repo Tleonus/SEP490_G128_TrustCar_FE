@@ -14,7 +14,7 @@ export const SLOTS = {
 }
 export const LOUNGE = { x: -6.0, z: 4.3 }
 
-export const STOPS = [
+export const ALL_STOPS = [
   {
     key: 'hall',
     label: 'Sảnh trưng bày',
@@ -60,3 +60,7 @@ export const STOPS = [
     ],
   },
 ]
+
+// Điểm dừng người xem đi qua: sảnh, dàn xe, bàn tư vấn. Studio màu sơn (ALL_STOPS[3]) đã bỏ khỏi lộ trình;
+// phòng studio vẫn dựng sau cửa cuốn đóng (studio.js đọc vị trí từ ALL_STOPS).
+export const STOPS = ALL_STOPS.slice(0, 3)

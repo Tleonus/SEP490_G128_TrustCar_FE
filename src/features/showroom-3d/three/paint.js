@@ -96,8 +96,8 @@ function patch(material, uniforms) {
         'uniform float uColorMatch, uBodyHue, uBodySat, uBodyVal;\n' +
         'uniform float uOnOld, uOnNew, uSweep, uGlow, uBodyLum, uUseMask, uKeepRed, uLampLum;\nvarying vec3 vCarPos;\nvarying vec3 vCarNormal;')
       .replace('#include <map_fragment>', `#include <map_fragment>\n${FRAG_MASK}`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.42, paintMask);')
-      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.12, paintMask);')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.5, paintMask);')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.2, paintMask);')
       // dải sáng mảnh trên thân xe ngay dưới vòm lúc đang quét
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' +
         // chỉ trên phần thân được sơn (bánh, kính không lóe khi mặt phẳng quét trùng mặt bánh)
@@ -108,7 +108,7 @@ function patch(material, uniforms) {
   }
   if (material.isMeshPhysicalMaterial) {
     material.clearcoat = 1
-    material.clearcoatRoughness = 0.06
+    material.clearcoatRoughness = 0.12 // bóng nhưng không như gương, đỡ lộ chỗ gợn của lưới AI
   }
   material.customProgramCacheKey = () => 'tc-paint'
   material.needsUpdate = true

@@ -4,6 +4,7 @@ import { ConfigProvider, Dropdown, theme } from 'antd'
 import {
   CalendarOutlined,
   ClockCircleOutlined,
+  CustomerServiceOutlined,
   DownOutlined,
   HistoryOutlined,
   HomeOutlined,
@@ -127,6 +128,13 @@ const NAV_GROUPS = [
         roles: NAV_ROLES.desk,
       },
       {
+        to: ADMIN_PATHS.liveChat,
+        label: 'Chat tư vấn trực tuyến',
+        shortLabel: 'Chat tư vấn',
+        iconNode: <CustomerServiceOutlined />,
+        groupLabel: 'KINH DOANH',
+      },
+      {
         to: ADMIN_PATHS.deposits,
         label: 'Quản lý đặt cọc',
         shortLabel: 'Đặt cọc',
@@ -218,8 +226,8 @@ function resolveCurrentPage(pathname) {
 const ADMIN_ANTD_THEME = {
   algorithm: theme.defaultAlgorithm,
   token: {
-    colorPrimary: '#1d4ed8',
-    colorInfo: '#1d4ed8',
+    colorPrimary: '#13315c',
+    colorInfo: '#13315c',
     colorSuccess: '#0f766e',
     colorWarning: '#b45309',
     colorError: '#b91c1c',
@@ -240,7 +248,8 @@ const ADMIN_ANTD_THEME = {
   components: {
     Button: {
       fontWeight: 600,
-      primaryShadow: '0 4px 12px rgba(29, 78, 216, 0.22)',
+      primaryColor: '#ffffff',
+      primaryShadow: '0 3px 0 #061121, 0 8px 16px rgba(11, 31, 58, 0.26)',
     },
     Table: {
       headerBg: '#f6f9fd',

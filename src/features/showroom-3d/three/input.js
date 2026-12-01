@@ -82,7 +82,8 @@ export function attachInput(canvas, engine) {
       pinch = { dist: Math.hypot(a[0] - b[0], a[1] - b[1]) }
       return
     }
-    down = { x: e.clientX, y: e.clientY, t: performance.now(), hit: tableAt(e), mode: null }
+    const hit = tableAt(e)
+    down = { x: e.clientX, y: e.clientY, t: performance.now(), hit, spot: engine.stage.pickSpot(ray), mode: null }
     canvas.setPointerCapture(e.pointerId)
   }
 
@@ -107,7 +108,8 @@ export function attachInput(canvas, engine) {
   const onMove = (e) => {
     if (pinch && touches.has(e.pointerId)) return onPinch(e)
     if (!down) {
-      canvas.style.cursor = tableAt(e) ? 'pointer' : 'grab'
+      const onTable = tableAt(e)
+      canvas.style.cursor = onTable || engine.stage.pickSpot(ray) ? 'pointer' : 'grab'
       return
     }
     const dx = e.clientX - down.x
@@ -129,7 +131,9 @@ export function attachInput(canvas, engine) {
     if (touches.size < 2) pinch = null
     if (!down) return
     if (down.mode === 'rotate') down.hit.release()
-    if (!down.mode && down.hit?.carData) engine.selectCar(down.hit.carData, true)
+    if (!down.mode && down.spot) engine.on.spot?.(down.spot.spot) // bấm chấm cửa / cốp: ảnh nội thất ({ key, photo, label })
+    else if (!down.mode && down.hit?.carData) engine.selectCar(down.hit.carData, true)
+    else if (!down.mode) engine.on.deselect?.() // bấm vào chỗ trống: đóng bảng thông tin
     canvas.style.cursor = 'grab'
     down = null
   }

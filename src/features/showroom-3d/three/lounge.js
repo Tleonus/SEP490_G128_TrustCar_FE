@@ -11,7 +11,7 @@ const ITEMS = [
   { file: 'coffee-table.glb', size: 1.1, at: [0, 0], yaw: 0 },
   { file: 'armchair.glb', size: 0.9, at: [-1.35, -0.2], yaw: Math.PI / 2, tint: LEATHER },
   { file: 'armchair.glb', size: 0.9, at: [1.35, 0.25], yaw: -Math.PI / 2, tint: LEATHER },
-  { file: 'floor-lamp2.glb', height: 1.7, at: [-2.4, 1.3], yaw: 0 },
+  { file: 'floor-lamp2.glb', height: 1.7, at: [-2.4, 1.3], yaw: Math.PI }, // chụp đèn quay vào ghế
   { file: 'plant2.glb', height: 1.5, at: [-2.6, -1.9], yaw: 0.4 },
 ]
 

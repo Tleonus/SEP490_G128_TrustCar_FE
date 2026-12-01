@@ -131,26 +131,26 @@
 }
 
 .actions :global(.ant-btn-primary) {
-  border-radius: 12px !important;
+  border-radius: 999px !important;
   font-family: var(--font-display) !important;
-  font-weight: 800 !important;
-  background: #f59e0b !important;
-  color: #111827 !important;
-  border: 2px solid #fbbf24 !important;
-  box-shadow: 0 3px 0 0 #b45309 !important;
-  transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.12s ease !important;
+  font-weight: 700 !important;
+  background: var(--btn-navy-bg) !important;
+  color: #ffffff !important;
+  border: 1px solid var(--btn-navy-border) !important;
+  box-shadow: var(--btn-navy-shadow) !important;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease !important;
 }
 
 .actions :global(.ant-btn-primary:hover) {
-  background: #fbbf24 !important;
-  color: #111827 !important;
+  background: var(--btn-navy-bg-hover) !important;
+  color: #ffffff !important;
   transform: translateY(-1px);
-  box-shadow: 0 4px 0 0 #b45309 !important;
+  box-shadow: var(--btn-navy-shadow-hover) !important;
 }
 
 .actions :global(.ant-btn-primary:active) {
   transform: translateY(2px);
-  box-shadow: 0 1px 0 0 #b45309 !important;
+  box-shadow: var(--btn-navy-shadow-active) !important;
 }
 
 .hint {

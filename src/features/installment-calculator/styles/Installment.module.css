@@ -318,10 +318,11 @@
 
 .chipActive,
 .chipActive:hover {
-  border-color: var(--color-accent);
-  background: linear-gradient(180deg, #ebd074 0%, #c9a227 100%);
-  color: #0b1f3a;
-  font-weight: 800;
+  border-color: var(--btn-navy-border);
+  background: var(--btn-navy-bg);
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: var(--btn-navy-shadow);
 }
 
 .sliderWrap {
@@ -485,14 +486,21 @@
 }
 
 .ctaPrimary {
-  border-color: #c9a227;
-  border-bottom-color: #967210;
-  background: linear-gradient(180deg, #ebd074 0%, #c9a227 100%);
-  color: #0b1f3a;
+  border: 1px solid var(--btn-navy-border);
+  background: var(--btn-navy-bg);
+  color: #ffffff;
+  box-shadow: var(--btn-navy-shadow);
 }
 
 .ctaPrimary:hover {
-  color: #081527;
+  background: var(--btn-navy-bg-hover);
+  color: #ffffff;
+  box-shadow: var(--btn-navy-shadow-hover);
+}
+
+.ctaPrimary:active {
+  transform: translateY(2px);
+  box-shadow: var(--btn-navy-shadow-active);
 }
 
 /* ── So sánh ngân hàng ──────────────────────────────────────────────── */

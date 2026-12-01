@@ -80,29 +80,29 @@
 }
 
 .heroSearchBtn {
-  border: 2px solid #fbbf24;
-  background: #f59e0b;
-  color: #111827;
+  border: 1px solid var(--btn-navy-border);
+  background: var(--btn-navy-bg);
+  color: #ffffff;
   font-family: var(--font-display);
-  font-weight: 800;
+  font-weight: 700;
   font-size: 14px;
   padding: 9px 20px;
-  border-radius: 10px;
-  box-shadow: 0 3px 0 0 #b45309;
+  border-radius: 999px;
+  box-shadow: var(--btn-navy-shadow);
   cursor: pointer;
   white-space: nowrap;
-  transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.12s ease;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
 }
 
 .heroSearchBtn:hover {
-  background: #fbbf24;
+  background: var(--btn-navy-bg-hover);
   transform: translateY(-1px);
-  box-shadow: 0 4px 0 0 #b45309;
+  box-shadow: var(--btn-navy-shadow-hover);
 }
 
 .heroSearchBtn:active {
   transform: translateY(2px);
-  box-shadow: 0 1px 0 0 #b45309;
+  box-shadow: var(--btn-navy-shadow-active);
 }
 
 /* ── Main container ── */
@@ -178,30 +178,30 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: #f59e0b;
-  color: #111827;
+  background: var(--btn-navy-bg);
+  color: #ffffff;
   font-family: var(--font-display);
-  font-weight: 800;
+  font-weight: 700;
   font-size: 14px;
   padding: 9px 18px;
-  border-radius: 12px;
-  border: 2px solid #fbbf24;
-  box-shadow: 0 3px 0 0 #b45309;
+  border-radius: 999px;
+  border: 1px solid var(--btn-navy-border);
+  box-shadow: var(--btn-navy-shadow);
   white-space: nowrap;
   flex-shrink: 0;
-  transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.12s ease;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
 }
 
 .promoCta:hover {
-  background: #fbbf24;
-  color: #111827;
+  background: var(--btn-navy-bg-hover);
+  color: #ffffff;
   transform: translateY(-1px);
-  box-shadow: 0 4px 0 0 #b45309;
+  box-shadow: var(--btn-navy-shadow-hover);
 }
 
 .promoCta:active {
   transform: translateY(2px);
-  box-shadow: 0 1px 0 0 #b45309;
+  box-shadow: var(--btn-navy-shadow-active);
 }
 
 /* ── Badges ── */

@@ -13,8 +13,11 @@ const cx = (...names) => names.filter(Boolean).join(' ')
 
 /** Danh sách lượt đang đặt trong khung (mã, trạng thái, tên, SĐT, xe). */
 function SlotVisits({ info }) {
-  if (info.visits.length === 0) return <p className={styles.empty}>Khung {info.time} chưa có lượt nào.</p>
+  // nhân viên bán hàng: lượt của người khác chỉ hiện con số (BE không gửi chi tiết)
+  const others = info.others > 0 && <p className={styles.empty}>{info.others} lượt của nhân viên khác trong khung này.</p>
+  if (info.visits.length === 0) return others || <p className={styles.empty}>Khung {info.time} chưa có lượt nào.</p>
   return (
+    <>
     <ul className={styles.visits} aria-label={`Khách đã đặt khung ${info.time}`}>
       {info.visits.map((visit) => (
         <li key={visit.key} className={styles.visit}>
@@ -28,6 +31,8 @@ function SlotVisits({ info }) {
         </li>
       ))}
     </ul>
+    {others}
+    </>
   )
 }
 
@@ -108,7 +113,7 @@ export default function StaffSlotPicker({
             >
               <span className={slotStyles.time}>{info.time}</span>
               <span className={slotStyles.note}>{note}</span>
-              {info.visits.length > 0 && <span className={styles.count}>{info.visits.length} lượt</span>}
+              {info.visits.length + info.others > 0 && <span className={styles.count}>{info.visits.length + info.others} lượt</span>}
             </button>
           )
         })}

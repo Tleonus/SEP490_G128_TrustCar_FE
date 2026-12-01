@@ -1,8 +1,20 @@
 // Hằng số của lịch lái thử cho nhân viên.
 // Ref: .sdd/features/staff-test-drive-calendar/SPEC.md (CF2, CF6, CF7, CF12)
 
-/** 4 khung cố định mỗi ngày (giờ VN). Lượt có giờ khác (dữ liệu cũ) vào khối `OTHER_SLOT`. */
-export const SLOT_TIMES = Object.freeze(['08:00', '10:00', '13:00', '15:00'])
+import { FIXED_SLOT_STARTS, validateSlotTimes } from '../../test-drive-settings/utils/testDriveCapacity'
+
+/**
+ * Khung giờ lái thử mỗi ngày (giờ VN). Mặc định 4 khung; Admin đổi được (testDrive.slotTimes), lịch gọi
+ * `setSlotTimes` sau khi đọc cấu hình. Lượt có giờ khác (dữ liệu cũ) vào khối `OTHER_SLOT`.
+ */
+// `let` có chủ đích: import ES là liên kết sống, lưới tuần / ngày luôn đọc danh sách mới nhất
+export let SLOT_TIMES = Object.freeze([...FIXED_SLOT_STARTS])
+
+/** Dùng `list` làm khung giờ (danh sách sai thì bỏ qua, giữ khung đang có). Trả về khung đang dùng. */
+export function setSlotTimes(list) {
+  if (validateSlotTimes(list) === null) SLOT_TIMES = Object.freeze([...list])
+  return SLOT_TIMES
+}
 export const OTHER_SLOT = 'other'
 export const OTHER_SLOT_LABEL = 'Giờ khác'
 

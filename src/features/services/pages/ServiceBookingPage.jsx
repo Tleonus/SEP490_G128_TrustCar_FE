@@ -143,7 +143,7 @@ export default function ServiceBookingPage() {
         {stepsNode}
         <Card className={styles.card}>
           <Title level={4}>Chọn khung giờ bạn muốn đến</Title>
-          <Paragraph type="secondary">Các khung giờ cố định: 08:00, 10:00, 13:00, 15:00. Chỉ hiện các khung còn trống.</Paragraph>
+          <Paragraph type="secondary">Chỉ hiện các khung giờ còn trống.</Paragraph>
 
           {slots.status === 'idle' && <LoadingState text="Đang tải khung giờ..." />}
           {slots.status === 'error' && (

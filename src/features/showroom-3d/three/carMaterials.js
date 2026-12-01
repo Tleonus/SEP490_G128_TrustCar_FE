@@ -3,6 +3,8 @@
 // Mô hình chưa tách (1 vật liệu) thì giữ nguyên, phần đổi màu dùng mặt nạ ước lượng trong paint.js.
 // @ears .sdd/features/showroom-3d/SPEC.md#REQ-F09
 
+import { MeshPhysicalMaterial, MeshStandardMaterial } from 'three'
+
 export const PAINT_MATERIAL = 'TC_Body_Paint'
 
 const LOOK = {
@@ -38,7 +40,8 @@ const LOOK = {
     Object.assign(m, { emissiveIntensity: 0.35, roughness: 0.1, metalness: 0.2 })
   },
   TC_Body_Paint: (m) => {
-    Object.assign(m, { roughness: 0.38, metalness: 0.15, envMapIntensity: 1.2 })
+    // lớp nền hơi nhám (giấu chỗ gợn của lưới AI), độ bóng do lớp clearcoat phía trên tạo
+    Object.assign(m, { roughness: 0.5, metalness: 0.2, envMapIntensity: 1.1 })
     m.roughnessMap = null
     m.metalnessMap = null
   },
@@ -56,8 +59,19 @@ export function isSplitModel(root) {
 /** Chỉnh chất liệu từng bộ phận theo tên vật liệu. Trả về true nếu là mô hình đã tách. */
 export function applyPartLooks(root) {
   const done = new Set()
+  const physical = new Map()
   root.traverse((o) => {
     if (!o.isMesh) return
+    // sơn thân: đổi sang vật liệu vật lý để có lớp bóng clearcoat như sơn xe thật (paint.js bật clearcoat)
+    if (!Array.isArray(o.material) && o.material?.name === PAINT_MATERIAL && !o.material.isMeshPhysicalMaterial) {
+      const old = o.material
+      if (!physical.has(old)) {
+        const m = new MeshPhysicalMaterial()
+        MeshStandardMaterial.prototype.copy.call(m, old)
+        physical.set(old, m)
+      }
+      o.material = physical.get(old)
+    }
     for (const m of [o.material].flat()) {
       if (!m || done.has(m) || !LOOK[m.name]) continue
       LOOK[m.name](m)
