@@ -222,6 +222,7 @@ export default function ChatWidget() {
   const [open, setOpen] = useState(false)
   const [chatMode, setChatMode] = useState('ai') // 'ai' | 'live'
   const [liveVehicleCode, setLiveVehicleCode] = useState(null)
+  const [liveConversationCode, setLiveConversationCode] = useState(null)
   const [liveUnread, setLiveUnread] = useState(0)
   const [expanded, setExpanded] = useState(false)
   const [showHint, setShowHint] = useState(false)
@@ -289,7 +290,9 @@ export default function ChatWidget() {
   useEffect(() => {
     function handleOpenLiveChat(event) {
       const code = event?.detail?.vehicleCode || null
+      const convCode = event?.detail?.conversationCode || null
       if (code) setLiveVehicleCode(code)
+      if (convCode) setLiveConversationCode(convCode)
       setChatMode('live')
       setOpen(true)
       setShowHint(false)
@@ -528,6 +531,7 @@ export default function ChatWidget() {
             <LiveConsultPanel
               active={open && chatMode === 'live'}
               initialVehicleCode={liveVehicleCode}
+              requestedConversationCode={liveConversationCode}
               onUnreadChange={setLiveUnread}
             />
           ) : (

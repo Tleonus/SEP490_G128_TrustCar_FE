@@ -25,6 +25,7 @@ import { formatPrice, formatMileage } from '../../utils/format'
 import { getCarTitle, sortCarImages, getCarPriceComparison } from '../../utils/car'
 import { BODY_TYPE_LABEL, FUEL_TYPE_LABEL, TRANSMISSION_LABEL, labelOf } from '../../utils/constants'
 import { sendContactRequest } from '../../services/carService'
+import { openLiveChatWidget, saveLiveConversationCode } from '../../services/liveChatService'
 import CarCard from '../../components/car/CarCard'
 import { LoadingState, ErrorState } from '../../components/common/StateBlock'
 import CompareToggle from '../../features/vehicle-compare/components/CompareToggle'
@@ -157,9 +158,14 @@ export default function CarDetailPage() {
     setSending(true)
     try {
       const res = await sendContactRequest({ vehicleCode: car.vehicleCode, ...values })
+      const convCode = res?.data?.conversationCode || null
       message.success(res?.message || 'Đã gửi yêu cầu tư vấn. TrustCar sẽ liên hệ với bạn sớm nhất.')
       setContactOpen(false)
       form.resetFields()
+      if (convCode) {
+        saveLiveConversationCode(convCode)
+        openLiveChatWidget({ conversationCode: convCode, vehicleCode: car.vehicleCode })
+      }
     } catch (err) {
       const detailMsg =
         err?.response?.data?.errors?.[0]?.message ||

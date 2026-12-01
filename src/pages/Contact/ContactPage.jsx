@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Form, Input, Button, Image, message } from 'antd'
 import {
   PhoneOutlined,
@@ -18,6 +19,7 @@ import {
   ExpandOutlined,
 } from '@ant-design/icons'
 import { sendContactRequest } from '../../services/carService'
+import { openLiveChatWidget, saveLiveConversationCode } from '../../services/liveChatService'
 import { useContactInfo } from '../../config/contactInfo'
 import { trackEvent } from '../../utils/trackEvent'
 import showroomImg1 from '../../assets/Contacts/contact_1.jpg'
@@ -89,9 +91,16 @@ export default function ContactPage() {
     setSending(true)
     try {
       const res = await sendContactRequest(values)
-      message.success(res?.message || 'Đã gửi yêu cầu liên hệ. TrustCar sẽ phản hồi sớm nhất.')
+      const convCode = res?.data?.conversationCode || null
+      message.success(
+        res?.message || 'Đã gửi yêu cầu liên hệ. Bạn có thể chat trực tiếp với tư vấn viên ngay trên web.',
+      )
       form.resetFields()
       setSelectedTopic('')
+      if (convCode) {
+        saveLiveConversationCode(convCode)
+        openLiveChatWidget({ conversationCode: convCode })
+      }
     } catch (err) {
       const detailMsg =
         err?.response?.data?.errors?.[0]?.message ||
@@ -575,6 +584,9 @@ export default function ContactPage() {
               <div className={styles.formQuickFooter}>
                 <span>Cần phản hồi ngay lập tức?</span>
                 <div className={styles.formQuickLinks}>
+                  <Link to="/tu-van-cua-toi">
+                    <MessageFilled /> Chat trực tiếp trên web
+                  </Link>
                   <a href={contactInfo.phoneHref}>
                     <PhoneOutlined /> {contactInfo.phoneDisplay}
                   </a>

@@ -55,6 +55,12 @@ export async function startOrResumeLiveConversation(payload) {
   return data?.data ?? data
 }
 
+export async function listMyLiveConversations(conversationCode = null) {
+  const params = conversationCode ? { conversationCode } : undefined
+  const { data } = await api.get('/public/live-chat/my-conversations', { params })
+  return data?.data ?? { items: [], totalUnread: 0 }
+}
+
 export async function getPublicLiveConversation(conversationCode) {
   const { data } = await api.get(`/public/live-chat/conversations/${encodeURIComponent(conversationCode)}`)
   return data?.data ?? data

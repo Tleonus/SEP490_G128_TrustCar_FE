@@ -51,6 +51,8 @@ export default function Header() {
     },
     ...(user?.roleName === 'CUSTOMER'
       ? [
+          // Hộp thư chat tư vấn trực tuyến với cửa hàng
+          { key: 'my-live-chat', label: <Link to="/tu-van-cua-toi">Tin nhắn tư vấn</Link> },
           // KAN-16: lượt lái thử (đặt tối đa 3 xe).
           { key: 'my-visits', label: <Link to="/lich-hen">Lịch hẹn của tôi</Link> },
           // KAN-22: lịch sử đặt cọc giữ xe của khách.
