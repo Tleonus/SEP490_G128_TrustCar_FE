@@ -88,12 +88,16 @@ export default function ContactPage() {
   async function handleSubmit(values) {
     setSending(true)
     try {
-      await sendContactRequest(values)
-      message.success('Đã gửi yêu cầu liên hệ. TrustCar sẽ phản hồi sớm nhất.')
+      const res = await sendContactRequest(values)
+      message.success(res?.message || 'Đã gửi yêu cầu liên hệ. TrustCar sẽ phản hồi sớm nhất.')
       form.resetFields()
       setSelectedTopic('')
-    } catch {
-      message.error('Không thể gửi yêu cầu lúc này. Vui lòng thử lại sau hoặc gọi hotline.')
+    } catch (err) {
+      const detailMsg =
+        err?.response?.data?.errors?.[0]?.message ||
+        err?.response?.data?.message ||
+        'Không thể gửi yêu cầu lúc này. Vui lòng thử lại sau hoặc gọi hotline.'
+      message.error(detailMsg)
     } finally {
       setSending(false)
     }
@@ -524,9 +528,15 @@ export default function ContactPage() {
                   <Form.Item
                     name="phone_number"
                     label="Số điện thoại"
-                    rules={[{ required: true, message: 'Vui lòng nhập số điện thoại' }]}
+                    rules={[
+                      { required: true, message: 'Vui lòng nhập số điện thoại' },
+                      {
+                        pattern: /^(0[3-9]\d{8}|\+84[3-9]\d{8})$/,
+                        message: 'Số điện thoại Việt Nam gồm 10 chữ số (VD: 0985469544)',
+                      },
+                    ]}
                   >
-                    <Input placeholder="09xxxxxxxx" size="large" />
+                    <Input placeholder="09xxxxxxxx" size="large" inputMode="tel" maxLength={12} />
                   </Form.Item>
                 </div>
 
@@ -541,6 +551,7 @@ export default function ContactPage() {
                 <Form.Item
                   name="request_content"
                   label="Nội dung cần tư vấn / Mẫu xe quan tâm"
+                  rules={[{ required: true, message: 'Vui lòng nhập nội dung cần tư vấn' }]}
                 >
                   <Input.TextArea
                     rows={4}

@@ -65,6 +65,8 @@ const AdminServicesPage = lazy(() => import('../features/services/pages/AdminSer
 const PublicBlogPage = lazy(() => import('../features/blog/pages/PublicBlogPage.jsx'))
 const BlogDetailPage = lazy(() => import('../features/blog/pages/BlogDetailPage.jsx'))
 const AdminBlogPage = lazy(() => import('../features/blog/pages/AdminBlogPage.jsx'))
+// Hộp thư chat tư vấn trực tuyến khách hàng <-> nhân viên showroom
+const AdminLiveChatPage = lazy(() => import('../features/live-chat/pages/AdminLiveChatPage.jsx'))
 
 export default function AppRouter() {
   return (
@@ -170,6 +172,8 @@ export default function AppRouter() {
         <Route path="cars/:id/edit" element={<EditCarPage />} />
         {/* Quản lý bán hàng & chốt đơn (KAN-18): ADMIN, SALES_STAFF */}
         <Route path="sales" element={<Suspense fallback={<LoadingState />}><SalesCrmPage /></Suspense>} />
+        {/* Hộp thư chat tư vấn trực tuyến (real-time Socket.IO): ADMIN, SALES_STAFF */}
+        <Route path="tu-van" element={<Suspense fallback={<LoadingState />}><AdminLiveChatPage /></Suspense>} />
         {/* KAN-22: quản lý đặt cọc. BE cho ADMIN + SALES_STAFF đọc/xác nhận;
             riêng hoàn cọc là ADMIN — nút đó AdminDepositsPage tự ẩn theo roleName. */}
         <Route path="deposits" element={<Suspense fallback={<LoadingState />}><AdminDepositsPage /></Suspense>} />

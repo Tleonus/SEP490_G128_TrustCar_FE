@@ -156,12 +156,16 @@ export default function CarDetailPage() {
   async function handleSendContact(values) {
     setSending(true)
     try {
-      await sendContactRequest({ vehicleCode: car.vehicleCode, ...values })
-      message.success('Đã gửi yêu cầu tư vấn. TrustCar sẽ liên hệ với bạn sớm nhất.')
+      const res = await sendContactRequest({ vehicleCode: car.vehicleCode, ...values })
+      message.success(res?.message || 'Đã gửi yêu cầu tư vấn. TrustCar sẽ liên hệ với bạn sớm nhất.')
       setContactOpen(false)
       form.resetFields()
-    } catch {
-      message.error('Không thể gửi yêu cầu lúc này. Vui lòng thử lại sau hoặc gọi hotline.')
+    } catch (err) {
+      const detailMsg =
+        err?.response?.data?.errors?.[0]?.message ||
+        err?.response?.data?.message ||
+        'Không thể gửi yêu cầu lúc này. Vui lòng thử lại sau hoặc gọi hotline.'
+      message.error(detailMsg)
     } finally {
       setSending(false)
     }
@@ -568,12 +572,19 @@ export default function CarDetailPage() {
             label="Số điện thoại"
             rules={[
               { required: true, message: 'Vui lòng nhập số điện thoại' },
-              { pattern: /^0\d{9}$/, message: 'Số điện thoại gồm 10 chữ số, bắt đầu bằng 0' },
+              {
+                pattern: /^(0[3-9]\d{8}|\+84[3-9]\d{8})$/,
+                message: 'Số điện thoại Việt Nam gồm 10 chữ số (VD: 0985469544)',
+              },
             ]}
           >
-            <Input placeholder="09xxxxxxxx" inputMode="tel" maxLength={10} />
+            <Input placeholder="09xxxxxxxx" inputMode="tel" maxLength={12} />
           </Form.Item>
-          <Form.Item name="request_content" label="Lời nhắn">
+          <Form.Item
+            name="request_content"
+            label="Lời nhắn"
+            rules={[{ required: true, message: 'Vui lòng nhập nội dung cần tư vấn' }]}
+          >
             <Input.TextArea rows={3} placeholder="Tôi muốn xem xe này..." maxLength={1000} />
           </Form.Item>
           <Button type="primary" htmlType="submit" loading={sending} block>

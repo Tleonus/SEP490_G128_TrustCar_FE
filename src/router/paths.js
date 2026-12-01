@@ -8,6 +8,8 @@ export const ADMIN_PATHS = {
   inspectionTemplates: '/admin/inspection/templates',
   inspectionDashboard: '/admin/inspection-dashboard',
   sales: '/admin/sales',
+  // Hộp thư chat tư vấn trực tuyến khách hàng <-> showroom (ADMIN + SALES_STAFF)
+  liveChat: '/admin/tu-van',
   // KAN-22: quản lý lượt đặt cọc giữ xe (ADMIN + SALES_STAFF; hoàn cọc chỉ ADMIN)
   deposits: '/admin/deposits',
   baseSettings: '/admin/base-settings',

@@ -4,6 +4,7 @@ import { ConfigProvider, Dropdown, theme } from 'antd'
 import {
   CalendarOutlined,
   ClockCircleOutlined,
+  CustomerServiceOutlined,
   DownOutlined,
   HistoryOutlined,
   HomeOutlined,
@@ -102,6 +103,13 @@ const NAV_GROUPS = [
         label: 'Quản lý bán hàng',
         shortLabel: 'Bán hàng',
         icon: 'sales',
+        groupLabel: 'KINH DOANH',
+      },
+      {
+        to: ADMIN_PATHS.liveChat,
+        label: 'Chat tư vấn trực tuyến',
+        shortLabel: 'Chat tư vấn',
+        iconNode: <CustomerServiceOutlined />,
         groupLabel: 'KINH DOANH',
       },
       {

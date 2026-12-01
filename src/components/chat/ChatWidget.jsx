@@ -16,8 +16,11 @@ import {
   QuestionCircleOutlined,
   UpOutlined,
   DownOutlined,
+  CustomerServiceOutlined,
+  RobotOutlined,
 } from '@ant-design/icons'
 import RobotMascot, { UserChatAvatar } from './RobotMascot'
+import LiveConsultPanel from './LiveConsultPanel'
 import AiDisclaimer from '../common/AiDisclaimer'
 import { AI_DISCLAIMER_CHAT } from '../../constants/aiDisclaimer'
 import {
@@ -217,6 +220,9 @@ export default function ChatWidget() {
   const user = useAuthStore((state) => state.user)
 
   const [open, setOpen] = useState(false)
+  const [chatMode, setChatMode] = useState('ai') // 'ai' | 'live'
+  const [liveVehicleCode, setLiveVehicleCode] = useState(null)
+  const [liveUnread, setLiveUnread] = useState(0)
   const [expanded, setExpanded] = useState(false)
   const [showHint, setShowHint] = useState(false)
   const [activeCategory, setActiveCategory] = useState('popular')
@@ -278,6 +284,18 @@ export default function ChatWidget() {
   useEffect(() => {
     const timer = window.setTimeout(() => setShowHint(true), 1400)
     return () => window.clearTimeout(timer)
+  }, [])
+
+  useEffect(() => {
+    function handleOpenLiveChat(event) {
+      const code = event?.detail?.vehicleCode || null
+      if (code) setLiveVehicleCode(code)
+      setChatMode('live')
+      setOpen(true)
+      setShowHint(false)
+    }
+    window.addEventListener('trustcar:open-live-chat', handleOpenLiveChat)
+    return () => window.removeEventListener('trustcar:open-live-chat', handleOpenLiveChat)
   }, [])
 
   useEffect(() => () => abortRef.current?.abort(), [])
@@ -434,26 +452,32 @@ export default function ChatWidget() {
 
             <div className={styles.headText}>
               <div className={styles.headTitleRow}>
-                <span className={styles.headTitle}>Trợ lý AI TrustCar</span>
+                <span className={styles.headTitle}>
+                  {chatMode === 'live' ? 'Tư vấn viên TrustCar' : 'Trợ lý AI TrustCar'}
+                </span>
                 <span className={styles.liveApiBadge}>
-                  <ThunderboltFilled /> Live API
+                  <ThunderboltFilled /> {chatMode === 'live' ? 'Real-time' : 'Live API'}
                 </span>
               </div>
               <div className={styles.headSub}>
-                Tư vấn kho xe thực tế &middot; Định vị Showroom 24/7
+                {chatMode === 'live'
+                  ? 'Chat trực tiếp với nhân viên showroom · Có lưu lịch sử'
+                  : 'Tư vấn kho xe thực tế · Định vị Showroom 24/7'}
               </div>
             </div>
 
             <div className={styles.headControls}>
-              <button
-                type="button"
-                className={styles.headBtn}
-                onClick={handleResetChat}
-                title="Làm mới cuộc trò chuyện"
-                aria-label="Làm mới cuộc trò chuyện"
-              >
-                <ReloadOutlined />
-              </button>
+              {chatMode === 'ai' && (
+                <button
+                  type="button"
+                  className={styles.headBtn}
+                  onClick={handleResetChat}
+                  title="Làm mới cuộc trò chuyện"
+                  aria-label="Làm mới cuộc trò chuyện"
+                >
+                  <ReloadOutlined />
+                </button>
+              )}
               <button
                 type="button"
                 className={`${styles.headBtn} ${styles.expandBtn}`}
@@ -475,6 +499,39 @@ export default function ChatWidget() {
             </div>
           </header>
 
+          {/* THANH CHUYỂN CHẾ ĐỘ: TRỢ LÝ AI <-> CHAT TRỰC TIẾP VỚI TƯ VẤN VIÊN */}
+          <div className={styles.modeSwitchBar} role="tablist" aria-label="Chọn kênh tư vấn">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={chatMode === 'ai'}
+              className={`${styles.modeTab} ${chatMode === 'ai' ? styles.modeTabActive : ''}`}
+              onClick={() => setChatMode('ai')}
+            >
+              <RobotOutlined />
+              <span>Trợ lý AI</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={chatMode === 'live'}
+              className={`${styles.modeTab} ${chatMode === 'live' ? styles.modeTabActive : ''}`}
+              onClick={() => setChatMode('live')}
+            >
+              <CustomerServiceOutlined />
+              <span>Chat tư vấn viên</span>
+              {liveUnread > 0 && <span className={styles.modeUnreadBadge}>{liveUnread}</span>}
+            </button>
+          </div>
+
+          {chatMode === 'live' ? (
+            <LiveConsultPanel
+              active={open && chatMode === 'live'}
+              initialVehicleCode={liveVehicleCode}
+              onUnreadChange={setLiveUnread}
+            />
+          ) : (
+            <>
           {/* KHU VỰC BONG BÓNG HỘI THOẠI (KHÔNG BỊ CHE BỞI THANH GỢI Ý TRÊN ĐẦU) */}
           <div className={styles.messages} ref={listRef} aria-live="polite">
             {messages.map((msg, msgIndex) => {
@@ -686,6 +743,8 @@ export default function ChatWidget() {
 
           {/* CẢNH BÁO AI TOÀN HỆ THỐNG (KAN-77) */}
           <AiDisclaimer variant="chat" text={AI_DISCLAIMER_CHAT} />
+            </>
+          )}
 
           <footer className={styles.panelFooter}>
             <span>
@@ -731,8 +790,9 @@ export default function ChatWidget() {
             <span className={styles.launcherPulse} aria-hidden="true" />
             <div className={styles.launcherAvatarFrame}>
               <RobotMascot size={66} className={styles.mascot} />
+              {liveUnread > 0 && <span className={styles.launcherUnreadBadge}>{liveUnread}</span>}
             </div>
-            <span className={styles.launcherBadge}>AI Tư Vấn</span>
+            <span className={styles.launcherBadge}>AI &amp; Tư Vấn</span>
           </button>
         </div>
       )}
