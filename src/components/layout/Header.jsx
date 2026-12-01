@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { Avatar, Button, Drawer, Dropdown } from 'antd'
-import { SunOutlined, MoonOutlined, MenuOutlined, UserOutlined, PhoneFilled, HeartFilled, HeartOutlined } from '@ant-design/icons'
+import { SunOutlined, MoonOutlined, MenuOutlined, UserOutlined, PhoneFilled, HeartFilled, HeartOutlined, MessageOutlined } from '@ant-design/icons'
 import logo from '../../assets/logo-transparent.png'
 import { useThemeStore } from '../../store/useThemeStore'
 import { useAuthStore } from '../../store/useAuthStore'
+import { useLiveChatStore } from '../../store/useLiveChatStore'
 import { useSavedCarsStore } from '../../features/saved-cars/store/useSavedCarsStore'
 import { hasUnseenAlert } from '../../features/saved-cars/utils/savedCars'
 import styles from './Header.module.css'
@@ -33,6 +34,7 @@ export default function Header() {
   const logout          = useAuthStore((state) => state.logout)
   const savedCount      = useSavedCarsStore((state) => state.items.length)
   const unseenDrops     = useSavedCarsStore((state) => state.items.filter(hasUnseenAlert).length)
+  const liveChatUnread  = useLiveChatStore((state) => state.unreadCount)
 
   const handleLogout = () => {
     logout()
@@ -102,6 +104,15 @@ export default function Header() {
               <strong>{CONTACT_INFO.phoneDisplay}</strong>
             </span>
           </a>
+          <Link
+            to="/tu-van-cua-toi"
+            className={`${styles.wishlistBtn} ${liveChatUnread > 0 ? styles.wishlistActive : ''}`}
+            aria-label={`Tin nhắn tư vấn (${liveChatUnread} chưa đọc)`}
+            title={liveChatUnread > 0 ? `${liveChatUnread} tin nhắn mới từ tư vấn viên` : 'Tin nhắn tư vấn với cửa hàng'}
+          >
+            <MessageOutlined />
+            {liveChatUnread > 0 && <span className={styles.wishlistCount}>{liveChatUnread}</span>}
+          </Link>
           <Link
             to="/xe-da-luu"
             className={`${styles.wishlistBtn} ${savedCount > 0 ? styles.wishlistActive : ''}`}

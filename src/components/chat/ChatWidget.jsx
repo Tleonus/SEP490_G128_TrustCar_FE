@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { notification } from 'antd'
 import {
   CloseOutlined,
   SendOutlined,
@@ -31,6 +32,13 @@ import {
 } from '../../services/chatService'
 import { useContactInfo } from '../../config/contactInfo'
 import { useAuthStore } from '../../store/useAuthStore'
+import { useLiveChatStore } from '../../store/useLiveChatStore'
+import {
+  createChatSocket,
+  getSavedLiveConversationCode,
+  listMyLiveConversations,
+  saveLiveConversationCode,
+} from '../../services/liveChatService'
 import styles from './ChatWidget.module.css'
 
 const QUESTION_CATEGORIES = [
@@ -218,12 +226,16 @@ export default function ChatWidget() {
   const navigate = useNavigate()
   const contactInfo = useContactInfo()
   const user = useAuthStore((state) => state.user)
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
+  const liveUnread = useLiveChatStore((state) => state.unreadCount)
+  const setLiveUnread = useLiveChatStore((state) => state.setUnreadCount)
 
   const [open, setOpen] = useState(false)
   const [chatMode, setChatMode] = useState('ai') // 'ai' | 'live'
   const [liveVehicleCode, setLiveVehicleCode] = useState(null)
-  const [liveConversationCode, setLiveConversationCode] = useState(null)
-  const [liveUnread, setLiveUnread] = useState(0)
+  const [liveConversationCode, setLiveConversationCode] = useState(
+    () => getSavedLiveConversationCode() || null,
+  )
   const [expanded, setExpanded] = useState(false)
   const [showHint, setShowHint] = useState(false)
   const [activeCategory, setActiveCategory] = useState('popular')
@@ -300,6 +312,65 @@ export default function ChatWidget() {
     window.addEventListener('trustcar:open-live-chat', handleOpenLiveChat)
     return () => window.removeEventListener('trustcar:open-live-chat', handleOpenLiveChat)
   }, [])
+
+  // Tự động kiểm tra các phiên tư vấn đang có của khách để đồng bộ số tin chưa đọc
+  useEffect(() => {
+    let cancelled = false
+    const saved = getSavedLiveConversationCode() || null
+    if (!isAuthenticated && !saved) return undefined
+
+    listMyLiveConversations(saved)
+      .then((res) => {
+        if (cancelled) return
+        const items = Array.isArray(res?.items) ? res.items : []
+        setLiveUnread(Number(res?.totalUnread || 0))
+        if (!liveConversationCode && items[0]?.conversationCode) {
+          saveLiveConversationCode(items[0].conversationCode)
+          setLiveConversationCode(items[0].conversationCode)
+        }
+      })
+      .catch(() => {})
+
+    return () => {
+      cancelled = true
+    }
+  }, [isAuthenticated, user?._id, liveConversationCode, setLiveUnread])
+
+  // Lắng nghe tin nhắn trả lời từ nhân viên theo thời gian thực ngay cả khi khách đóng khung chat
+  useEffect(() => {
+    if (!liveConversationCode) return undefined
+    const isViewingLive = open && chatMode === 'live'
+    if (isViewingLive) return undefined
+
+    const socket = createChatSocket()
+    const join = () => socket.emit('chat:join', { conversationCode: liveConversationCode })
+    socket.on('connect', join)
+    if (socket.connected) join()
+
+    socket.on('chat:message', (payload) => {
+      if (!payload || payload.conversationCode !== liveConversationCode) return
+      if (payload.message?.senderType !== 'STAFF') return
+      const unread = Number(payload.conversation?.unreadByCustomer || 1)
+      setLiveUnread(unread)
+      notification.info({
+        message: `${payload.message.senderName || 'Tư vấn viên TrustCar'} vừa nhắn cho bạn`,
+        description: String(payload.message.content || '').slice(0, 120),
+        placement: 'bottomRight',
+        duration: 6,
+        style: { cursor: 'pointer' },
+        onClick: () => {
+          setChatMode('live')
+          setOpen(true)
+          setShowHint(false)
+        },
+      })
+    })
+
+    return () => {
+      socket.emit('chat:leave', { conversationCode: liveConversationCode })
+      socket.disconnect()
+    }
+  }, [liveConversationCode, open, chatMode, setLiveUnread])
 
   useEffect(() => () => abortRef.current?.abort(), [])
 

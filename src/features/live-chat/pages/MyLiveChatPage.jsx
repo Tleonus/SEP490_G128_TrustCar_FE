@@ -19,6 +19,7 @@ import {
   startOrResumeLiveConversation,
 } from '../../../services/liveChatService'
 import { useAuthStore } from '../../../store/useAuthStore'
+import { useLiveChatStore } from '../../../store/useLiveChatStore'
 import styles from '../styles/MyLiveChatPage.module.css'
 
 function formatTime(iso) {
@@ -38,6 +39,7 @@ function formatTime(iso) {
 
 export default function MyLiveChatPage() {
   const user = useAuthStore((state) => state.user)
+  const setGlobalUnread = useLiveChatStore((state) => state.setUnreadCount)
 
   const [conversations, setConversations] = useState([])
   const [loadingList, setLoadingList] = useState(true)
@@ -109,6 +111,7 @@ export default function MyLiveChatPage() {
       setMessages(Array.isArray(res.messages) ? res.messages : [])
       if (Number(res.conversation?.unreadByCustomer || 0) > 0) {
         markCustomerLiveRead(code).catch(() => {})
+        setGlobalUnread(0)
         setConversations((prev) =>
           prev.map((c) => (c.conversationCode === code ? { ...c, unreadByCustomer: 0 } : c)),
         )
