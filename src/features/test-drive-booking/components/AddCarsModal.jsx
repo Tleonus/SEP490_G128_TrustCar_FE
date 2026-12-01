@@ -49,7 +49,7 @@ function AddCarsDialog({ visit, onClose, onDone, onStale }) {
       okButtonProps={{ disabled: added.length === 0, loading: busy }}
       onOk={submit}
       onCancel={onClose}
-      maskClosable={!busy}
+      mask={{ closable: !busy }}
       width="min(640px, calc(100vw - 24px))"
     >
       <p>
