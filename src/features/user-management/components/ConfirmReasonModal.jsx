@@ -39,8 +39,8 @@ export default function ConfirmReasonModal({ open, config, user, saving, onCance
       confirmLoading={saving}
       onOk={handleOk}
       onCancel={onCancel}
-      maskClosable={!saving}
-      destroyOnClose
+      mask={{ closable: !saving }}
+      destroyOnHidden
     >
       <p style={{ margin: '0 0 12px' }}>
         {config.description} <strong>{user.fullName || user.email}</strong>?
@@ -49,7 +49,7 @@ export default function ConfirmReasonModal({ open, config, user, saving, onCance
         <Alert
           type="warning"
           showIcon
-          message={config.warning}
+          title={config.warning}
           style={{ marginBottom: 12 }}
         />
       )}

@@ -63,7 +63,7 @@ function BookingDialog({ currentCar, onClose }) {
       onCancel={onClose}
       footer={footer}
       width="min(720px, calc(100vw - 16px))"
-      maskClosable={!submitting}
+      mask={{ closable: !submitting }}
       styles={{
         header: { padding: '18px 22px 14px', marginBottom: 0 },
         body: {
@@ -138,7 +138,7 @@ function BookingDialog({ currentCar, onClose }) {
             <Alert
               type="error"
               showIcon
-              message={problem.message}
+              title={problem.message}
               action={problem.action && <Button size="small" onClick={() => goTo(problem.action.to)}>{problem.action.label}</Button>}
             />
           )}

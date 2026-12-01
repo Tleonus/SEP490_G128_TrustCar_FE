@@ -353,8 +353,8 @@ export default function ContactPage() {
               <div style={{ display: 'none' }}>
                 <Image.PreviewGroup
                   preview={{
-                    visible: previewOpen,
-                    onVisibleChange: (vis) => setPreviewOpen(vis),
+                    open: previewOpen,
+                    onOpenChange: (vis) => setPreviewOpen(vis),
                     current: activeSlideIndex,
                     onChange: (current) => setActiveSlideIndex(current),
                   }}

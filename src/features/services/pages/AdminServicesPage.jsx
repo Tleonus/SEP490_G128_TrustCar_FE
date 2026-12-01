@@ -179,7 +179,7 @@ export default function AdminServicesPage() {
       {error && (
         <Alert
           type="error" showIcon
-          message={error?.response?.data?.message || 'Không tải được danh sách dịch vụ.'}
+          title={error?.response?.data?.message || 'Không tải được danh sách dịch vụ.'}
         />
       )}
 

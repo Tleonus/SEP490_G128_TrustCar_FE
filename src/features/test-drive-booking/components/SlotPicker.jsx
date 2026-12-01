@@ -54,7 +54,7 @@ export default function SlotPicker({
       <Alert
         type="warning"
         showIcon
-        message="Không thể tải khung giờ"
+        title="Không thể tải khung giờ"
         description={message}
         action={<Button size="small" onClick={onRetry}>Thử lại</Button>}
       />

@@ -75,8 +75,8 @@ describe('facebookShareUrl / zaloShareUrl', () => {
     expect(facebookShareUrl(shareUrl)).toBe(`https://www.facebook.com/sharer/sharer.php?u=${encoded}`)
   })
 
-  it('mã hoá link Backend vào tham số u của Zalo', async () => {
+  it('mã hoá link vào tham số text của deep link Zalo', async () => {
     const { zaloShareUrl } = await loadShareUrl()
-    expect(zaloShareUrl(shareUrl)).toBe(`https://zalo.me/share?u=${encoded}`)
+    expect(zaloShareUrl(shareUrl)).toBe(`zalo://share?text=${encoded}`)
   })
 })

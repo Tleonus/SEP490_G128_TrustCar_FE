@@ -71,7 +71,7 @@ export default function LoginPage() {
         <Alert
           type="info"
           showIcon
-          message="Bạn có xe đã lưu tạm trên trình duyệt"
+          title="Bạn có xe đã lưu tạm trên trình duyệt"
           description="Sau khi đăng nhập, danh sách này sẽ được đồng bộ vào tài khoản của bạn."
           className={styles.alert}
         />

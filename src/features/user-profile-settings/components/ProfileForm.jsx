@@ -67,7 +67,7 @@ export default function ProfileForm({ profile, saving, onSave }) {
           className={styles.banner}
           type="warning"
           showIcon
-          message={banner.message}
+          title={banner.message}
           action={<Link to={banner.action.to}>{banner.action.label}</Link>}
         />
       )}
