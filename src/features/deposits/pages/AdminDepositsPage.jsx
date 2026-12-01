@@ -203,7 +203,7 @@ export default function AdminDepositsPage() {
   const cfg = action ? ACTIONS[action.type] : null
 
   return (
-    <div>
+    <div className={styles.adminPage}>
       <div className={styles.pageHead}>
         <h1 className={styles.pageTitle}>Quản lý đặt cọc giữ xe</h1>
         <Button icon={<ReloadOutlined />} onClick={load} loading={loading}>Tải lại</Button>
