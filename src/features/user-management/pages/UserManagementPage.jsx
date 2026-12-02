@@ -176,7 +176,7 @@ export default function UserManagementPage() {
         <Alert
           type="error"
           showIcon
-          message="Không tải được danh sách nhân sự"
+          title="Không tải được danh sách nhân sự"
           description={s.error}
           action={<Button size="small" onClick={s.load}>Thử lại</Button>}
         />

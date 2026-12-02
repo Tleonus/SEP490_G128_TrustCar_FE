@@ -35,6 +35,7 @@ export default function LiveConsultPanel({
 
   const [conversation, setConversation] = useState(null)
   const [messages, setMessages] = useState([])
+  // Có mã hội thoại đã lưu thì bắt đầu ở trạng thái đang tải (effect bên dưới tải lịch sử).
   const [loadingInit, setLoadingInit] = useState(() => Boolean(getSavedLiveConversationCode()))
   const [connected, setConnected] = useState(false)
   const [staffTyping, setStaffTyping] = useState(null)
@@ -58,17 +59,19 @@ export default function LiveConsultPanel({
   const typingTimerRef = useRef(null)
   const conversationCode = conversation?.conversationCode || ''
 
-  const userId = user?.id ?? null
-  const [prefillUserId, setPrefillUserId] = useState(userId)
-  if (prefillUserId !== userId) {
-    setPrefillUserId(userId)
+  // Điền sẵn tên/SĐT khi tài khoản đổi (vd. vừa đăng nhập lúc khung chat đang mở), chỉ vào ô còn trống.
+  // Điều chỉnh state ngay khi render thay vì trong effect, để khách xoá ô thì không bị điền lại.
+  const [prefillUserId, setPrefillUserId] = useState(user?.id ?? null)
+  if ((user?.id ?? null) !== prefillUserId) {
+    setPrefillUserId(user?.id ?? null)
     if (user?.fullName && !customerName) setCustomerName(user.fullName)
     if (user?.phone && !customerPhone) setCustomerPhone(user.phone)
   }
 
-  const [prefillVehicleCode, setPrefillVehicleCode] = useState(initialVehicleCode)
-  if (initialVehicleCode !== prefillVehicleCode) {
-    setPrefillVehicleCode(initialVehicleCode)
+  // Mở chat từ một xe khác: gợi ý câu hỏi về xe đó nếu chưa có hội thoại và ô tin nhắn còn trống.
+  const [prefillVehicle, setPrefillVehicle] = useState(initialVehicleCode)
+  if (initialVehicleCode !== prefillVehicle) {
+    setPrefillVehicle(initialVehicleCode)
     if (initialVehicleCode && !conversation && !firstMessage) {
       setFirstMessage(`Tôi cần tư vấn thêm về xe mã ${initialVehicleCode}.`)
     }

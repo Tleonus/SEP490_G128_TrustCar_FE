@@ -6,12 +6,15 @@ export function useCarDetail(stockCode) {
   const [similarCars, setSimilarCars] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  // 404: xe không còn công khai (đã bán, đang được đặt cọc giữ chỗ, đang kiểm định...) — thử lại cũng vô ích.
+  const [notFound, setNotFound] = useState(false)
 
   useEffect(() => {
     let active = true
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoading(true)
     setError(null)
+    setNotFound(false)
 
     getCarByStockCode(stockCode)
       .then((data) => {
@@ -25,11 +28,9 @@ export function useCarDetail(stockCode) {
       })
       .catch((err) => {
         if (!active) return
-        setError(
-          err.status === 404 || err.response?.status === 404
-            ? 'Không tìm thấy thông tin xe này.'
-            : 'Không thể tải thông tin xe. Vui lòng thử lại.',
-        )
+        const missing = err.status === 404 || err.response?.status === 404
+        setNotFound(missing)
+        setError(missing ? 'Không tìm thấy thông tin xe này.' : 'Không thể tải thông tin xe. Vui lòng thử lại.')
       })
       .finally(() => {
         if (active) setLoading(false)
@@ -40,5 +41,5 @@ export function useCarDetail(stockCode) {
     }
   }, [stockCode])
 
-  return { car, similarCars, loading, error }
+  return { car, similarCars, loading, error, notFound }
 }

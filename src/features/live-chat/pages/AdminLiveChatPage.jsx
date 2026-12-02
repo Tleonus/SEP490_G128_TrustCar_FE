@@ -130,11 +130,10 @@ export default function AdminLiveChatPage() {
   }, [])
 
   useEffect(() => {
-    if (!selectedCode) return undefined
-    const timer = window.setTimeout(() => {
+    if (selectedCode) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- tải chi tiết hội thoại từ API khi đổi lựa chọn
       loadConversationDetail(selectedCode)
-    }, 0)
-    return () => window.clearTimeout(timer)
+    }
   }, [selectedCode, loadConversationDetail])
 
   // Real-time Socket.IO connection for Staff Inbox

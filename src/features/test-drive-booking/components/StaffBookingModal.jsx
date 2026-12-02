@@ -65,7 +65,7 @@ function BookingDialog({ onClose, onBooked }) {
       onCancel={close}
       footer={footerOf(booking, close)}
       width="min(720px, calc(100vw - 24px))"
-      maskClosable={!submitting}
+      mask={{ closable: !submitting }}
       keyboard={!submitting}
       styles={{ body: { maxHeight: '72vh', overflowY: 'auto', overflowX: 'hidden' } }}
     >

@@ -50,6 +50,7 @@ import {
 } from '../constants/dashboardConstants'
 import { ADMIN_PATHS } from '../../../router/paths'
 import { useAuthStore } from '../../../store/useAuthStore'
+import { hasAnyRole } from '../../../utils/roles'
 import { ErrorState } from '../../../components/common/StateBlock'
 import { useAnalyticsOverview } from '../hooks/useAnalyticsOverview'
 import {
@@ -93,11 +94,11 @@ function StockTile({ label, value, icon, tone, to, loading }) {
 
 export default function AdminDashboardPage() {
   const { cars, leads, leadsAvailable, partial, carTotal, loading, error, reload } = useDashboardData()
-  const isAdmin = useAuthStore((state) => state.user?.roleName === 'ADMIN')
+  // KAN-93: xét mọi vai trò của tài khoản, không chỉ vai trò chính.
+  const isAdmin = useAuthStore((state) => hasAnyRole(state.user, ['ADMIN']))
 
-  // KAN-100 — chỉ ADMIN mới được xem phân tích chi tiết; SALES_STAFF hiển thị
-  // thông báo thân thiện ở section mới mà không gọi API (tránh 403 noise).
-  const analytics = useAnalyticsOverview()
+  // KAN-100 — chỉ ADMIN mới được xem phân tích chi tiết; vai trò khác không gọi API (tránh 403).
+  const analytics = useAnalyticsOverview({ enabled: isAdmin })
 
   const kpis = computeKpis(cars)
   const stock = inventoryBreakdown(cars)

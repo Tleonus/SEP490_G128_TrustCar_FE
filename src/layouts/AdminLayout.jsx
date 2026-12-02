@@ -142,6 +142,7 @@ const NAV_GROUPS = [
         shortLabel: 'Chat tư vấn',
         iconNode: <CustomerServiceOutlined />,
         groupLabel: 'KINH DOANH',
+        roles: NAV_ROLES.desk,
       },
       {
         to: ADMIN_PATHS.deposits,

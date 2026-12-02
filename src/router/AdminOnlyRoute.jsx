@@ -15,7 +15,8 @@ export default function AdminOnlyRoute({ children }) {
   const location = useLocation()
 
   if (!hasAnyRole(user, ['ADMIN'])) {
-    return <Navigate to="/admin/overview" state={{ from: location }} replace />
+    // Về trang đích theo vai trò (/admin): kiểm định viên → hàng chờ kiểm định, nhân viên → tổng quan.
+    return <Navigate to="/admin" state={{ from: location }} replace />
   }
 
   return children

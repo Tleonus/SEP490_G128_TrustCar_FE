@@ -76,7 +76,7 @@ export default function RoleAssignModal({ user, roles, open, saving, onCancel, o
           <Alert
             type="warning"
             showIcon
-            message="Thu hồi quyền Quản trị viên"
+            title="Thu hồi quyền Quản trị viên"
             description="Hệ thống phải còn ít nhất một quản trị viên đang hoạt động. Lý do sẽ được lưu vào Nhật ký hoạt động."
             style={{ marginBottom: 12 }}
           />

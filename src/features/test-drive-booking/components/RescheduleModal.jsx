@@ -49,7 +49,7 @@ function RescheduleDialog({ visit, audience, onClose, onDone, onStale }) {
       onCancel={close}
       footer={footer}
       width="min(640px, calc(100vw - 24px))"
-      maskClosable={!submitting}
+      mask={{ closable: !submitting }}
       styles={{ body: { maxHeight: '70vh', overflowY: 'auto', overflowX: 'hidden' } }}
     >
       {result ? (
@@ -85,7 +85,7 @@ function RescheduleDialog({ visit, audience, onClose, onDone, onStale }) {
             onRetry={reschedule.slots.reload}
           />
 
-          {problem && <Alert type="error" showIcon message={problem.message} action={retry ?? go} />}
+          {problem && <Alert type="error" showIcon title={problem.message} action={retry ?? go} />}
         </div>
       )}
     </Modal>

@@ -5,6 +5,7 @@ import AdminLayout from '../layouts/AdminLayout'
 import AdminRoute from './AdminRoute'
 import AdminLanding from './AdminLanding'
 import AdminOnlyRoute from './AdminOnlyRoute'
+import StaffRoute from './StaffRoute'
 import CertificateAccess from '../features/cpo-certificates/components/CertificateAccess'
 import InspectionAccess from '../features/inspection/components/InspectionAccess'
 import HomePage from '../pages/Home/HomePage'
@@ -171,21 +172,21 @@ export default function AppRouter() {
         {/* Trang đích theo vai trò: kiểm định viên vào hàng chờ, còn lại vào tổng quan. */}
         <Route index element={<AdminLanding />} />
         {/* KAN-35: trang tổng quan hợp nhất cho nhân viên showroom. */}
-        <Route path="overview" element={<Suspense fallback={<LoadingState />}><AdminDashboardPage /></Suspense>} />
+        <Route path="overview" element={<StaffRoute><Suspense fallback={<LoadingState />}><AdminDashboardPage /></Suspense></StaffRoute>} />
         {/* Đường dẫn cũ của KAN-35: giữ để link đã chia sẻ không chết. */}
         <Route path="dashboard" element={<LegacyRedirect to={ADMIN_PATHS.overview} />} />
-        <Route path="inventory" element={<AdminCarsPage />} />
-        <Route path="cars/:id/edit" element={<EditCarPage />} />
+        <Route path="inventory" element={<StaffRoute><AdminCarsPage /></StaffRoute>} />
+        <Route path="cars/:id/edit" element={<StaffRoute><EditCarPage /></StaffRoute>} />
         {/* Quản lý bán hàng & chốt đơn (KAN-18): ADMIN, SALES_STAFF */}
-        <Route path="sales" element={<Suspense fallback={<LoadingState />}><SalesCrmPage /></Suspense>} />
-        <Route path="yeu-cau-ban" element={<Suspense fallback={<LoadingState />}><SellRequestsPage /></Suspense>} />
-        <Route path="yeu-cau-ban/:requestCode" element={<Suspense fallback={<LoadingState />}><SellRequestsPage /></Suspense>} />
+        <Route path="sales" element={<StaffRoute><Suspense fallback={<LoadingState />}><SalesCrmPage /></Suspense></StaffRoute>} />
+        <Route path="yeu-cau-ban" element={<StaffRoute><Suspense fallback={<LoadingState />}><SellRequestsPage /></Suspense></StaffRoute>} />
+        <Route path="yeu-cau-ban/:requestCode" element={<StaffRoute><Suspense fallback={<LoadingState />}><SellRequestsPage /></Suspense></StaffRoute>} />
         {/* Hộp thư chat tư vấn trực tuyến (real-time Socket.IO): ADMIN, SALES_STAFF */}
-        <Route path="tu-van" element={<Suspense fallback={<LoadingState />}><AdminLiveChatPage /></Suspense>} />
+        <Route path="tu-van" element={<StaffRoute><Suspense fallback={<LoadingState />}><AdminLiveChatPage /></Suspense></StaffRoute>} />
         {/* KAN-22: quản lý đặt cọc. BE cho ADMIN + SALES_STAFF đọc/xác nhận;
             riêng hoàn cọc là ADMIN — nút đó AdminDepositsPage tự ẩn theo roleName. */}
-        <Route path="deposits" element={<Suspense fallback={<LoadingState />}><AdminDepositsPage /></Suspense>} />
-        <Route path="vehicle-intake" element={<Suspense fallback={<LoadingState />}><AdminVehicleIntakePage /></Suspense>} />
+        <Route path="deposits" element={<StaffRoute><Suspense fallback={<LoadingState />}><AdminDepositsPage /></Suspense></StaffRoute>} />
+        <Route path="vehicle-intake" element={<StaffRoute><Suspense fallback={<LoadingState />}><AdminVehicleIntakePage /></Suspense></StaffRoute>} />
         <Route path="base-settings" element={<Suspense fallback={<LoadingState />}><AdminBaseSettingsPage /></Suspense>} />
         <Route path="inspection-dashboard" element={<Navigate to={ADMIN_PATHS.cpoCertificates} replace />} />
         {/* Kiểm định xe và soạn mẫu: chỉ kiểm định viên (guard theo quyền inspection:read). */}
@@ -246,18 +247,18 @@ export default function AppRouter() {
         {/* Lịch lái thử: AdminRoute chỉ cho ADMIN, SALES_STAFF; BE kiểm quyền appointment:* */}
         <Route
           path="lich-lai-thu"
-          element={<Suspense fallback={<LoadingState />}><StaffVisitsPage /></Suspense>}
+          element={<StaffRoute><Suspense fallback={<LoadingState />}><StaffVisitsPage /></Suspense></StaffRoute>}
         />
         {/* KAN-96: CRUD dịch vụ showroom. Trong AdminRoute (ADMIN + SALES_STAFF đọc được).
             Backend tự kiểm quyền service:write cho POST/PUT/DELETE, SALES_STAFF chỉ đọc. */}
         <Route
           path="dich-vu"
-          element={<Suspense fallback={<LoadingState />}><AdminServicesPage /></Suspense>}
+          element={<StaffRoute><Suspense fallback={<LoadingState />}><AdminServicesPage /></Suspense></StaffRoute>}
         />
         {/* Quản lý Blog / Tin tức & đồng bộ API xe cũ (ADMIN + SALES_STAFF) */}
         <Route
           path="tin-tuc"
-          element={<Suspense fallback={<LoadingState />}><AdminBlogPage /></Suspense>}
+          element={<StaffRoute><Suspense fallback={<LoadingState />}><AdminBlogPage /></Suspense></StaffRoute>}
         />
         {/* Route admin không tồn tại: hiện 404 trong AdminLayout thay vì vùng nội dung trống */}
         <Route
