@@ -75,8 +75,9 @@ describe('facebookShareUrl / zaloShareUrl', () => {
     expect(facebookShareUrl(shareUrl)).toBe(`https://www.facebook.com/sharer/sharer.php?u=${encoded}`)
   })
 
-  it('mã hoá link Backend vào tham số u của Zalo', async () => {
+  it('mã hoá link Frontend vào tham số text của Zalo deep link', async () => {
     const { zaloShareUrl } = await loadShareUrl()
-    expect(zaloShareUrl(shareUrl)).toBe(`https://zalo.me/share?u=${encoded}`)
+    const frontendUrl = 'https://trustcar.vn/xe/TC-2024-0001'
+    expect(zaloShareUrl(frontendUrl)).toBe('zalo://share?text=https%3A%2F%2Ftrustcar.vn%2Fxe%2FTC-2024-0001')
   })
 })

@@ -23,7 +23,7 @@ import EditCarPage from '../pages/Admin/EditCarPage'
 import { LoadingState } from '../components/common/StateBlock'
 import PrivateRoute from './PrivateRoute'
 import LegacyRedirect from './LegacyRedirect'
-import { ADMIN_PATHS } from './paths'
+import { ADMIN_PATHS, SELL_CAR_PATH } from './paths'
 
 const AdminVehicleIntakePage = lazy(() => import('../pages/Admin/AdminVehicleIntakePage.jsx'))
 const AdminBaseSettingsPage = lazy(() => import('../pages/Admin/AdminBaseSettingsPage.jsx'))
@@ -67,6 +67,8 @@ const AdminServicesPage = lazy(() => import('../features/services/pages/AdminSer
 const PublicBlogPage = lazy(() => import('../features/blog/pages/PublicBlogPage.jsx'))
 const BlogDetailPage = lazy(() => import('../features/blog/pages/BlogDetailPage.jsx'))
 const AdminBlogPage = lazy(() => import('../features/blog/pages/AdminBlogPage.jsx'))
+const LiveSellCarPage = lazy(() => import('../features/sell-car/LiveSellCarPage.jsx'))
+const SellRequestsPage = lazy(() => import('../features/sell-car/SellRequestsPage.jsx'))
 // Hộp thư chat tư vấn trực tuyến khách hàng <-> nhân viên showroom
 const AdminLiveChatPage = lazy(() => import('../features/live-chat/pages/AdminLiveChatPage.jsx'))
 
@@ -107,6 +109,7 @@ export default function AppRouter() {
         <Route path="/dat-coc/:id/that-bai" element={<Suspense fallback={<LoadingState />}><DepositCancelPage /></Suspense>} />
         <Route path="/dat-coc/that-bai" element={<Suspense fallback={<LoadingState />}><DepositCancelPage /></Suspense>} />
         <Route path="/lien-he" element={<ContactPage />} />
+        <Route path={SELL_CAR_PATH} element={<PrivateRoute><Suspense fallback={<LoadingState />}><LiveSellCarPage /></Suspense></PrivateRoute>} />
         {/* Blog / Tin tức công khai: ưu đãi showroom + tin xe cũ tổng hợp API */}
         <Route path="/tin-tuc" element={<Suspense fallback={<LoadingState />}><PublicBlogPage /></Suspense>} />
         <Route path="/tin-tuc/:slug" element={<Suspense fallback={<LoadingState />}><BlogDetailPage /></Suspense>} />
@@ -175,6 +178,8 @@ export default function AppRouter() {
         <Route path="cars/:id/edit" element={<EditCarPage />} />
         {/* Quản lý bán hàng & chốt đơn (KAN-18): ADMIN, SALES_STAFF */}
         <Route path="sales" element={<Suspense fallback={<LoadingState />}><SalesCrmPage /></Suspense>} />
+        <Route path="yeu-cau-ban" element={<Suspense fallback={<LoadingState />}><SellRequestsPage /></Suspense>} />
+        <Route path="yeu-cau-ban/:requestCode" element={<Suspense fallback={<LoadingState />}><SellRequestsPage /></Suspense>} />
         {/* Hộp thư chat tư vấn trực tuyến (real-time Socket.IO): ADMIN, SALES_STAFF */}
         <Route path="tu-van" element={<Suspense fallback={<LoadingState />}><AdminLiveChatPage /></Suspense>} />
         {/* KAN-22: quản lý đặt cọc. BE cho ADMIN + SALES_STAFF đọc/xác nhận;

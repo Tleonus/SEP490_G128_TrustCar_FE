@@ -1,0 +1,479 @@
+.page {
+  --valuation-navy: #102744;
+  --valuation-on-navy: #f7faff;
+  --valuation-muted-on-navy: #c8d8ed;
+  --valuation-line: color-mix(in srgb, var(--sell-accent) 20%, var(--sell-border));
+}
+
+.masthead {
+  grid-template-columns: minmax(0, 1fr) minmax(0, .72fr);
+  min-height: 185px;
+  margin-bottom: 16px;
+}
+
+.masthead > div:first-child {
+  padding-block: clamp(22px, 3vw, 38px);
+}
+
+.masthead h1 {
+  max-width: 22ch;
+  font-family: var(--font-display);
+  font-size: clamp(29px, 4vw, 47px);
+  letter-spacing: -.045em;
+}
+
+.masthead p {
+  max-width: 48ch;
+}
+
+.steps {
+  margin-bottom: 22px;
+}
+
+.stage {
+  scroll-margin-top: calc(var(--header-height, 72px) + 16px);
+}
+
+
+.workspace {
+  gap: clamp(16px, 2vw, 26px);
+}
+
+.templateField {
+  margin-bottom: 16px;
+}
+
+.vehicleGrid,
+.evidenceGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.vehicleGrid [data-field='variant'] {
+  grid-column: 1 / -1;
+}
+
+.fieldCell {
+  min-width: 0;
+}
+
+.fieldCell :global(.ant-input-number),
+.fieldCell :global(.ant-input-number-group-wrapper),
+.fieldCell :global(.ant-space-compact) {
+  width: 100%;
+}
+
+.checklist {
+  border-top: 1px solid var(--sell-border);
+}
+
+.checklist > .fieldCell {
+  padding-block: 13px;
+  border-bottom: 1px solid var(--sell-border);
+}
+
+.checklist > [data-type='SINGLE_CHOICE'] > div {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 16px;
+}
+
+.checklist :global(.ant-radio-group) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.checklist :global(.ant-radio-wrapper) {
+  margin: 0;
+}
+
+.checklist small {
+  grid-column: 1 / -1;
+}
+
+.evidenceSection h3 {
+  margin: 21px 0 12px;
+  font-size: 15px;
+  font-weight: 680;
+}
+
+.uploadBox {
+  aspect-ratio: auto;
+  min-height: 106px;
+  margin-bottom: 4px;
+}
+
+.uploadBox[data-disabled='true'] label {
+  cursor: default;
+}
+
+.uploadPrompt {
+  grid-auto-flow: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.previewGrid {
+  margin-top: 8px;
+}
+
+.previewGrid :global(.ant-image),
+.previewState {
+  aspect-ratio: 4 / 3;
+  border-radius: 7px;
+  overflow: hidden;
+}
+
+.previewGrid :global(.ant-image-img) {
+  height: 100%;
+  object-fit: cover;
+}
+
+.previewState {
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  background: var(--sell-subtle);
+  color: var(--sell-muted);
+  text-align: center;
+  font-size: 11px;
+}
+
+.estimate,
+.vehicleSummary {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--valuation-line);
+  border-radius: var(--sell-radius);
+  background: var(--sell-surface);
+  box-shadow: var(--sell-shadow);
+}
+
+.estimateHeading,
+.estimateBody {
+  padding: clamp(18px, 3vw, 34px);
+}
+
+.estimateHeading {
+  background: var(--valuation-navy);
+}
+
+.estimateHeading h2 {
+  margin: 0;
+  color: var(--valuation-on-navy);
+  font-size: clamp(15px, 2vw, 20px);
+  line-height: 1.4;
+}
+
+.estimateHeading p {
+  margin: 10px 0 0;
+  color: var(--valuation-muted-on-navy);
+}
+
+.estimateHeading .amount {
+  color: var(--valuation-on-navy);
+  font-family: var(--font-display);
+  font-size: clamp(23px, 4.25vw, 46px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  letter-spacing: -.05em;
+  overflow-wrap: anywhere;
+}
+
+.amount span {
+  color: var(--valuation-muted-on-navy);
+  font-size: .68em;
+}
+
+.estimateBody {
+  display: grid;
+  gap: 20px;
+}
+
+.estimateMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 20px;
+  color: var(--sell-muted);
+  font-size: 12px;
+}
+
+.estimateMeta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.estimateMeta :global(.anticon) {
+  color: var(--sell-accent);
+}
+
+.explanation h3,
+.sourceSection h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 680;
+}
+
+.explanation ul {
+  margin: 0;
+  padding-inline-start: 18px;
+  color: var(--sell-muted);
+  line-height: 1.6;
+}
+
+.explanation li + li {
+  margin-top: 6px;
+}
+
+.sourceList {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sourceList li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 14px;
+  padding: 11px 0;
+}
+
+.sourceList li + li {
+  border-top: 1px solid var(--sell-border);
+}
+
+.sourceList span {
+  color: var(--sell-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.estimateActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--sell-border);
+}
+
+.vehicleLead {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 17px 16px;
+}
+
+.vehicleLead h2 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.4;
+  font-weight: 680;
+  overflow-wrap: anywhere;
+}
+
+.vehicleLead p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.statusLine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--valuation-line);
+  background: var(--sell-soft-accent);
+  color: var(--sell-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.statusLine :global(.anticon),
+.privateNote :global(.anticon) {
+  color: var(--sell-accent);
+}
+
+.privateNote {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding-inline: 4px;
+}
+
+.privateNote p {
+  margin: 0;
+  font-size: 12px;
+}
+
+.calculation {
+  --scan-light: #79dcff;
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 2.5vw, 22px);
+  padding: clamp(14px, 2.5vw, 24px);
+  border: 1px solid #345b83;
+  border-radius: 16px;
+  background: radial-gradient(ellipse at 0 50%, #1e4d73 0%, transparent 65%), var(--valuation-navy);
+  color: var(--valuation-on-navy);
+}
+
+.calculationLogo {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #0b203a;
+}
+
+.calculationLogo img {
+  display: block;
+  object-fit: contain;
+}
+
+.calculationLogo::before,
+.calculationLogo::after {
+  position: absolute;
+  content: '';
+}
+
+.calculationLogo::before {
+  inset: 1px;
+  border: 1px solid #426c92;
+  border-top-color: var(--scan-light);
+  border-radius: inherit;
+  animation: valuationOrbit 2.6s linear infinite;
+}
+
+.calculationLogo::after {
+  inset: 9px 9px auto;
+  height: 18px;
+  background: linear-gradient(transparent, #79dcff55, transparent);
+  animation: valuationScan 2.8s ease-in-out infinite;
+}
+
+.calculationText {
+  min-width: 0;
+}
+
+.calculationText strong {
+  display: block;
+  font-size: 16px;
+}
+
+.calculationText p {
+  margin: 4px 0 0;
+  color: var(--valuation-muted-on-navy);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+@keyframes valuationOrbit {
+  to { transform: rotate(1turn); }
+}
+
+@keyframes valuationScan {
+  0%, 14% { opacity: 0; transform: translateY(-7px); }
+  30%, 70% { opacity: 1; }
+  86%, 100% { opacity: 0; transform: translateY(37px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .calculationLogo::before {
+    animation: none;
+  }
+
+  .calculationLogo::after {
+    content: none;
+    animation: none;
+  }
+}
+
+.contactPanel > p {
+  margin: 0 0 14px;
+}
+
+.historyToolbar,
+.historyActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.historyToolbar {
+  margin-bottom: 12px;
+}
+
+.historyList {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  margin: 12px 0;
+  list-style: none;
+}
+
+.historyRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  border-radius: 8px;
+}
+
+.historyRow > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.historyRow > div > span {
+  font-size: 13px;
+}
+
+@media (max-width: 640px) {
+  .vehicleGrid,
+  .evidenceGrid,
+  .checklist > [data-type='SINGLE_CHOICE'] > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .uploadBox {
+    min-height: 88px;
+  }
+
+  .masthead {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+
+  .estimateBody {
+    gap: 16px;
+  }
+
+  .estimateActions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .vehicleLead {
+    padding-block: 14px;
+  }
+}

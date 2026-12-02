@@ -35,7 +35,7 @@ export default function LiveConsultPanel({
 
   const [conversation, setConversation] = useState(null)
   const [messages, setMessages] = useState([])
-  const [loadingInit, setLoadingInit] = useState(false)
+  const [loadingInit, setLoadingInit] = useState(() => Boolean(getSavedLiveConversationCode()))
   const [connected, setConnected] = useState(false)
   const [staffTyping, setStaffTyping] = useState(null)
 
@@ -58,16 +58,21 @@ export default function LiveConsultPanel({
   const typingTimerRef = useRef(null)
   const conversationCode = conversation?.conversationCode || ''
 
-  useEffect(() => {
+  const userId = user?.id ?? null
+  const [prefillUserId, setPrefillUserId] = useState(userId)
+  if (prefillUserId !== userId) {
+    setPrefillUserId(userId)
     if (user?.fullName && !customerName) setCustomerName(user.fullName)
     if (user?.phone && !customerPhone) setCustomerPhone(user.phone)
-  }, [user, customerName, customerPhone])
+  }
 
-  useEffect(() => {
+  const [prefillVehicleCode, setPrefillVehicleCode] = useState(initialVehicleCode)
+  if (initialVehicleCode !== prefillVehicleCode) {
+    setPrefillVehicleCode(initialVehicleCode)
     if (initialVehicleCode && !conversation && !firstMessage) {
       setFirstMessage(`Tôi cần tư vấn thêm về xe mã ${initialVehicleCode}.`)
     }
-  }, [initialVehicleCode, conversation, firstMessage])
+  }
 
   const scrollToBottom = useCallback(() => {
     const el = listRef.current
@@ -85,7 +90,6 @@ export default function LiveConsultPanel({
     if (!savedCode) return undefined
 
     let cancelled = false
-    setLoadingInit(true)
     getPublicLiveConversation(savedCode)
       .then((res) => {
         if (cancelled) return

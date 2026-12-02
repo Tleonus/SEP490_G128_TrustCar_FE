@@ -203,7 +203,7 @@ export default function EditCarPage() {
     formData.append('images', file)
 
     try {
-      const { data } = await api.post(`/manage/cars/${id}/images`, formData, {
+      await api.post(`/manage/cars/${id}/images`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       })
 

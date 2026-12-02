@@ -130,9 +130,11 @@ export default function AdminLiveChatPage() {
   }, [])
 
   useEffect(() => {
-    if (selectedCode) {
+    if (!selectedCode) return undefined
+    const timer = window.setTimeout(() => {
       loadConversationDetail(selectedCode)
-    }
+    }, 0)
+    return () => window.clearTimeout(timer)
   }, [selectedCode, loadConversationDetail])
 
   // Real-time Socket.IO connection for Staff Inbox
