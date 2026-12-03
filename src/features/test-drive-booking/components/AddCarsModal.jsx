@@ -49,7 +49,7 @@ function AddCarsDialog({ visit, onClose, onDone, onStale }) {
       okButtonProps={{ disabled: added.length === 0, loading: busy }}
       onOk={submit}
       onCancel={onClose}
-      maskClosable={!busy}
+      mask={{ closable: !busy }}
       width="min(640px, calc(100vw - 24px))"
     >
       <p>
@@ -65,7 +65,7 @@ function AddCarsDialog({ visit, onClose, onDone, onStale }) {
         heldIds={heldIds}
         disabled={busy}
       />
-      {problem && <Alert type="error" showIcon style={{ marginTop: 12 }} message={problem.message} />}
+      {problem && <Alert type="error" showIcon style={{ marginTop: 12 }} title={problem.message} />}
     </Modal>
   )
 }

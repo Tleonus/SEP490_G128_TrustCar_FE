@@ -10,10 +10,12 @@ import { useSavedCarsStore } from '../../features/saved-cars/store/useSavedCarsS
 import { hasUnseenAlert } from '../../features/saved-cars/utils/savedCars'
 import styles from './Header.module.css'
 import { useContactInfo } from '../../config/contactInfo'
+import { SELL_CAR_PATH } from '../../router/paths'
 
 const NAV_ITEMS = [
   { to: '/', label: 'Trang chủ' },
   { to: '/xe', label: 'Danh sách xe' },
+  { to: SELL_CAR_PATH, label: 'Bán xe' },
   { to: '/dich-vu', label: 'Dịch vụ' },
   { to: '/installment', label: 'Tính trả góp' },
   { to: '/tin-tuc', label: 'Tin tức' },

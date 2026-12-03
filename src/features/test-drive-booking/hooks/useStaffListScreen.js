@@ -47,8 +47,13 @@ export function useStaffListScreen({ active, bookingOpen }) {
     else setAction({ visit, status })
   }
 
+  // Cập nhật dòng ngay bằng lượt BE trả về (gộp vào dòng cũ phòng khi BE trả thiếu trường),
+  // rồi vẫn tải lại ngầm để đồng bộ cờ "cần xử lý" — tránh vài giây bảng còn hiện trạng thái cũ.
+  const patchRow = (previous, visit) => list.replaceVisit({ ...previous, ...visit }, previous.visitId)
+
   const actionDone = (visit) => {
     message.success(`${DONE_TEXT[action.status]} ${visit.visitCode}`)
+    patchRow(action.visit, visit)
     setAction(null)
     list.reloadSilently()
   }
@@ -61,6 +66,7 @@ export function useStaffListScreen({ active, bookingOpen }) {
 
   const assigned = (visit) => {
     message.success(`Đã đổi người phụ trách lượt ${visit.visitCode}: ${visit.assignedTo?.fullName ?? ''}`)
+    patchRow(assigning, visit)
     setAssigning(null)
     list.reloadSilently()
   }

@@ -72,7 +72,7 @@ export default function StaffCalendarTab({ active = true, bookingOpen = false })
             <Alert
               type="warning"
               showIcon
-              message={`Chỉ hiển thị ${MAX_VISITS} lượt đầu của kỳ này`}
+              title={`Chỉ hiển thị ${MAX_VISITS} lượt đầu của kỳ này`}
               description='Hãy dùng tab "Danh sách lượt" để lọc theo ngày hoặc trạng thái.'
             />
           )}

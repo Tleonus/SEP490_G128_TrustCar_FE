@@ -18,7 +18,7 @@ export default function LoadError({ error, onRetry, title = 'Không thể tải 
     <Alert
       type="warning"
       showIcon
-      message={title}
+      title={title}
       description={failure.message}
       action={failure.action
         ? <Button size="small" onClick={() => navigate(failure.action.to)}>{failure.action.label}</Button>

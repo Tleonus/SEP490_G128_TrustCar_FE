@@ -122,7 +122,7 @@ export default function ServiceBookingPage() {
           <Alert
             type="info"
             showIcon
-            message="Giá hiện thị là giá tham khảo. Chi phí cuối cùng do kỹ thuật viên xác nhận tại showroom sau khi kiểm tra xe."
+            title="Giá hiện thị là giá tham khảo. Chi phí cuối cùng do kỹ thuật viên xác nhận tại showroom sau khi kiểm tra xe."
             className={styles.notice}
           />
           <Space className={styles.actions}>
@@ -252,7 +252,7 @@ export default function ServiceBookingPage() {
               className={styles.notice}
               type="error"
               showIcon
-              message={submission.error?.response?.data?.message || 'Không đặt được lịch. Vui lòng thử lại.'}
+              title={submission.error?.response?.data?.message || 'Không đặt được lịch. Vui lòng thử lại.'}
             />
           )}
 
@@ -278,7 +278,7 @@ function SlotGrid({ data, value, onChange }) {
   }, [data])
 
   if (days.length === 0) {
-    return <Alert type="warning" showIcon message="Hiện không còn khung giờ trống trong 2 tuần tới." />
+    return <Alert type="warning" showIcon title="Hiện không còn khung giờ trống trong 2 tuần tới." />
   }
 
   return (

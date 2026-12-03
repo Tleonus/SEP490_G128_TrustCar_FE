@@ -131,6 +131,7 @@ export default function AdminLiveChatPage() {
 
   useEffect(() => {
     if (selectedCode) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- tải chi tiết hội thoại từ API khi đổi lựa chọn
       loadConversationDetail(selectedCode)
     }
   }, [selectedCode, loadConversationDetail])

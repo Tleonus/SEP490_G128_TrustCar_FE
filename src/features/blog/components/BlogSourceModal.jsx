@@ -83,7 +83,7 @@ export default function BlogSourceModal({ open, source, onClose, onSaved }) {
       onCancel={onClose}
       width={620}
       title={isEdit ? 'Cấu hình nguồn API / RSS xe cũ' : 'Thêm nguồn API / RSS trang xe cũ'}
-      destroyOnClose
+      destroyOnHidden
       footer={[
         <Button key="cancel" onClick={onClose} disabled={saving}>
           Hủy

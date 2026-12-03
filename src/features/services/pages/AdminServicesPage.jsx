@@ -179,7 +179,7 @@ export default function AdminServicesPage() {
       {error && (
         <Alert
           type="error" showIcon
-          message={error?.response?.data?.message || 'Không tải được danh sách dịch vụ.'}
+          title={error?.response?.data?.message || 'Không tải được danh sách dịch vụ.'}
         />
       )}
 
@@ -201,7 +201,7 @@ export default function AdminServicesPage() {
         okText="Lưu"
         cancelText="Huỷ"
         onOk={() => form.submit()}
-        destroyOnClose
+        destroyOnHidden
       >
         <Form form={form} layout="vertical" onFinish={onSubmit}>
           <Form.Item

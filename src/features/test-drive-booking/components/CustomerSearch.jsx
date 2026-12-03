@@ -45,7 +45,7 @@ export default function CustomerSearch({ search, onSearch, onChoose }) {
         <Alert
           type="error"
           showIcon
-          message={classifyAppointmentError(search.error, {}, { audience: 'staff', newEndpoint: true }).message}
+          title={classifyAppointmentError(search.error, {}, { audience: 'staff', newEndpoint: true }).message}
           action={<Button size="small" onClick={submit}>Thử lại</Button>}
         />
       )}

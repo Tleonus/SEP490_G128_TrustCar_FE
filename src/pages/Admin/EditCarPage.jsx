@@ -7,14 +7,17 @@
 
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { App, Button, Input, InputNumber, Select, Spin } from 'antd'
+import { App, Button, Input, InputNumber, Select, Spin, Upload, Modal } from 'antd'
 import {
   ArrowLeftOutlined,
   CalendarOutlined,
   CarOutlined,
   CheckCircleOutlined,
   DashboardOutlined,
+  DeleteOutlined,
   FireOutlined,
+  PictureOutlined,
+  PlusOutlined,
   SaveOutlined,
   SettingOutlined,
   StarOutlined,
@@ -68,6 +71,8 @@ export default function EditCarPage() {
 
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [uploading, setUploading] = useState(false)
+  const [deletingImageId, setDeletingImageId] = useState(null)
   const [car, setCar] = useState(null)
   const [form, setForm] = useState({
     price: '',
@@ -176,6 +181,69 @@ export default function EditCarPage() {
     } finally {
       setSaving(false)
     }
+  }
+
+  async function handleUploadImage(file) {
+    if (uploading) return false
+
+    const isImage = file.type.startsWith('image/')
+    if (!isImage) {
+      message.error('Chỉ cho phép upload file ảnh!')
+      return false
+    }
+
+    const isLt10M = file.size / 1024 / 1024 < 10
+    if (!isLt10M) {
+      message.error('Ảnh phải nhỏ hơn 10MB!')
+      return false
+    }
+
+    setUploading(true)
+    const formData = new FormData()
+    formData.append('images', file)
+
+    try {
+      await api.post(`/manage/cars/${id}/images`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      })
+
+      message.success('Đã thêm ảnh mới')
+
+      // Reload car data to get updated images
+      const { data: carData } = await api.get(`/manage/cars/${id}`)
+      setCar(carData.data)
+    } catch (err) {
+      message.error(err?.response?.data?.message || 'Không thể upload ảnh')
+    } finally {
+      setUploading(false)
+    }
+
+    return false // Prevent default upload behavior
+  }
+
+  async function handleDeleteImage(imageId) {
+    Modal.confirm({
+      title: 'Xóa ảnh này?',
+      content: 'Ảnh sẽ bị xóa vĩnh viễn và không thể khôi phục.',
+      okText: 'Xóa',
+      okType: 'danger',
+      cancelText: 'Hủy',
+      async onOk() {
+        setDeletingImageId(imageId)
+        try {
+          await api.delete(`/manage/cars/${id}/images/${imageId}`)
+          message.success('Đã xóa ảnh')
+
+          // Reload car data
+          const { data: carData } = await api.get(`/manage/cars/${id}`)
+          setCar(carData.data)
+        } catch (err) {
+          message.error(err?.response?.data?.message || 'Không thể xóa ảnh')
+        } finally {
+          setDeletingImageId(null)
+        }
+      },
+    })
   }
 
   if (loading) {
@@ -287,7 +355,7 @@ export default function EditCarPage() {
                     formatter={(value) => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
                     parser={(value) => value.replace(/,/g, '')}
                     placeholder="38,000 km"
-                    addonAfter="km"
+                    suffix="km"
                     min={0}
                     className={styles.infoInput}
                   />
@@ -408,7 +476,7 @@ export default function EditCarPage() {
                   formatter={(value) => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
                   parser={(value) => value.replace(/,/g, '')}
                   placeholder="850,000,000"
-                  addonAfter="VNĐ"
+                  suffix="VNĐ"
                   min={0}
                   className={styles.priceInput}
                   size="large"
@@ -426,13 +494,57 @@ export default function EditCarPage() {
                   formatter={(value) => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
                   parser={(value) => value.replace(/,/g, '')}
                   placeholder="810,000,000"
-                  addonAfter="VNĐ"
+                  suffix="VNĐ"
                   min={0}
                   className={styles.priceInput}
                   size="large"
                 />
                 <span className={styles.hint}>Giá tối thiểu được phép bán</span>
               </div>
+            </div>
+          </section>
+
+          {/* Quản lý ảnh xe */}
+          <section className={styles.section}>
+            <h2 className={styles.sectionTitle}>
+              <PictureOutlined /> Quản lý ảnh xe
+            </h2>
+            <p className={styles.sectionDesc}>
+              Thêm hoặc xóa ảnh xe. Ảnh đầu tiên sẽ là ảnh đại diện.
+            </p>
+
+            <div className={styles.imageGrid}>
+              {car.images?.map((image, index) => (
+                <div key={image._id || index} className={styles.imageItem}>
+                  <img src={image.url} alt={`Xe ${index + 1}`} className={styles.carImage} />
+                  {index === 0 && <div className={styles.primaryBadge}>Ảnh chính</div>}
+                  <Button
+                    type="primary"
+                    danger
+                    icon={<DeleteOutlined />}
+                    size="small"
+                    className={styles.deleteImageBtn}
+                    loading={deletingImageId === image._id}
+                    onClick={() => handleDeleteImage(image._id)}
+                  >
+                    Xóa
+                  </Button>
+                </div>
+              ))}
+
+              <Upload
+                beforeUpload={handleUploadImage}
+                showUploadList={false}
+                accept="image/*"
+                disabled={uploading}
+              >
+                <div className={styles.uploadBox}>
+                  {uploading ? <Spin /> : <PlusOutlined />}
+                  <div className={styles.uploadText}>
+                    {uploading ? 'Đang tải...' : 'Thêm ảnh'}
+                  </div>
+                </div>
+              </Upload>
             </div>
           </section>
 

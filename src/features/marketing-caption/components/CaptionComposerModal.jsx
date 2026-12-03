@@ -61,7 +61,15 @@ export default function CaptionComposerModal({ open, car, onClose, imageUrl: pre
   const [editing, setEditing] = useState(false)
   const [editedCaption, setEditedCaption] = useState('')
   // Chọn nhiều ảnh để đăng
-  const [selectedImages, setSelectedImages] = useState([]) // Array of image URLs theo thứ tự chọn
+  const [selectedImages, setSelectedImages] = useState([])
+  const [selectionReady, setSelectionReady] = useState(false)
+  const canSelectImages = Boolean(open && car?._id)
+  if (selectionReady !== canSelectImages) {
+    setSelectionReady(canSelectImages)
+    const images = canSelectImages ? car?.images ?? [] : []
+    const primaryImage = images.find(image => image.isPrimary) ?? images[0]
+    setSelectedImages(primaryImage ? [primaryImage.url] : [])
+  }
   // KAN-91: trạng thái đăng thật lên Facebook Page.
   const [publishing, setPublishing] = useState(false)
   const [published, setPublished] = useState(null) // { postId, permalinkUrl, key }
@@ -109,19 +117,12 @@ export default function CaptionComposerModal({ open, car, onClose, imageUrl: pre
   useEffect(() => {
     if (!open) {
       autoRunRef.current = false
-      setSelectedImages([]) // Reset selected images khi đóng modal
       return
     }
     if (autoRunRef.current || !car?._id) return
     autoRunRef.current = true
-    // Mặc định chọn ảnh đầu tiên (primary hoặc ảnh đầu trong gallery)
-    const carImages = car?.images || []
-    if (carImages.length > 0) {
-      const primaryImage = carImages.find(img => img.isPrimary) || carImages[0]
-      setSelectedImages([primaryImage.url])
-    }
     generate()
-  }, [open, car?._id, car?.images, generate])
+  }, [open, car?._id, generate])
 
   async function handleGenerate() {
     setChosenIndex(0)

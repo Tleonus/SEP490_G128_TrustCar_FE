@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
-import { Breadcrumb, Button, Modal, Form, Input, message } from 'antd'
+import { Breadcrumb, Button, Modal, Form, Input, Result, message } from 'antd'
 import {
   CalendarOutlined,
   DashboardOutlined,
@@ -50,7 +50,7 @@ export default function CarDetailPage() {
   const { stockCode } = useParams()
   const navigate = useNavigate()
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
-  const { car, similarCars, loading, error } = useCarDetail(stockCode)
+  const { car, similarCars, loading, error, notFound } = useCarDetail(stockCode)
   const [activeImage, setActiveImage] = useState(0)
   const thumbsRef = useRef(null)
   // KAN-89: lightbox xem ảnh lớn (zoom + chuyển ảnh), chỉ xử lý ở Frontend.
@@ -66,6 +66,18 @@ export default function CarDetailPage() {
   }, [car?._id, stockCode])
 
   if (loading) return <div className="container"><LoadingState text="Đang tải thông tin xe..." /></div>
+  if (notFound) {
+    return (
+      <div className="container">
+        <Result
+          status="info"
+          title="Xe này hiện không còn mở bán"
+          subTitle="Xe có thể đã được bán hoặc đang được giữ chỗ cho khách đã đặt cọc. Mời anh/chị xem các xe khác đang bán."
+          extra={<Button type="primary" onClick={() => navigate('/xe')}>Xem xe đang bán</Button>}
+        />
+      </div>
+    )
+  }
   if (error) return <div className="container"><ErrorState message={error} onRetry={() => navigate(0)} /></div>
   if (!car) return null
 

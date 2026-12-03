@@ -1,3 +1,5 @@
+export const SELL_CAR_PATH = '/ban-xe'
+
 export const ADMIN_PATHS = {
   // KAN-35: trang tổng quan hợp nhất. /admin/dashboard cũ chuyển hướng về đây.
   overview: '/admin/overview',
@@ -8,6 +10,8 @@ export const ADMIN_PATHS = {
   inspectionTemplates: '/admin/inspection/templates',
   inspectionDashboard: '/admin/inspection-dashboard',
   sales: '/admin/sales',
+  sellRequests: '/admin/yeu-cau-ban',
+  sellRequest: (code) => `/admin/yeu-cau-ban/${encodeURIComponent(code)}`,
   // Hộp thư chat tư vấn trực tuyến khách hàng <-> showroom (ADMIN + SALES_STAFF)
   liveChat: '/admin/tu-van',
   // KAN-22: quản lý lượt đặt cọc giữ xe (ADMIN + SALES_STAFF; hoàn cọc chỉ ADMIN)
