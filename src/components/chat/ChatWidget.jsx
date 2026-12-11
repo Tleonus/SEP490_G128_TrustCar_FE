@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { notification } from 'antd'
 import {
   CloseOutlined,
   SendOutlined,
@@ -31,6 +32,13 @@ import {
 } from '../../services/chatService'
 import { useContactInfo } from '../../config/contactInfo'
 import { useAuthStore } from '../../store/useAuthStore'
+import { useLiveChatStore } from '../../store/useLiveChatStore'
+import {
+  createChatSocket,
+  getSavedLiveConversationCode,
+  listMyLiveConversations,
+  saveLiveConversationCode,
+} from '../../services/liveChatService'
 import styles from './ChatWidget.module.css'
 
 const QUESTION_CATEGORIES = [
@@ -218,11 +226,14 @@ export default function ChatWidget() {
   const navigate = useNavigate()
   const contactInfo = useContactInfo()
   const user = useAuthStore((state) => state.user)
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
+  const liveUnread = useLiveChatStore((state) => state.unreadCount)
+  const setLiveUnread = useLiveChatStore((state) => state.setUnreadCount)
 
   const [open, setOpen] = useState(false)
   const [chatMode, setChatMode] = useState('ai') // 'ai' | 'live'
   const [liveVehicleCode, setLiveVehicleCode] = useState(null)
-  const [liveUnread, setLiveUnread] = useState(0)
+  const [liveConversationCode, setLiveConversationCode] = useState(null)
   const [expanded, setExpanded] = useState(false)
   const [showHint, setShowHint] = useState(false)
   const [activeCategory, setActiveCategory] = useState('popular')
@@ -288,15 +299,87 @@ export default function ChatWidget() {
 
   useEffect(() => {
     function handleOpenLiveChat(event) {
+      if (!isAuthenticated) {
+        navigate('/dang-nhap')
+        return
+      }
       const code = event?.detail?.vehicleCode || null
+      const convCode = event?.detail?.conversationCode || null
       if (code) setLiveVehicleCode(code)
+      if (convCode) setLiveConversationCode(convCode)
       setChatMode('live')
       setOpen(true)
       setShowHint(false)
     }
     window.addEventListener('trustcar:open-live-chat', handleOpenLiveChat)
     return () => window.removeEventListener('trustcar:open-live-chat', handleOpenLiveChat)
-  }, [])
+  }, [isAuthenticated, navigate])
+
+  // Xóa sạch trạng thái chat tư vấn khi đăng xuất hoặc đổi tài khoản
+  useEffect(() => {
+    if (!isAuthenticated || !user?._id) {
+      saveLiveConversationCode('')
+      setLiveConversationCode(null)
+      setLiveVehicleCode(null)
+      setChatMode('ai')
+      setLiveUnread(0)
+      return undefined
+    }
+
+    let cancelled = false
+    setLiveConversationCode(null)
+    listMyLiveConversations()
+      .then((res) => {
+        if (cancelled) return
+        const items = Array.isArray(res?.items) ? res.items : []
+        setLiveUnread(Number(res?.totalUnread || 0))
+        if (items[0]?.conversationCode) {
+          saveLiveConversationCode(items[0].conversationCode)
+          setLiveConversationCode(items[0].conversationCode)
+        }
+      })
+      .catch(() => {})
+
+    return () => {
+      cancelled = true
+    }
+  }, [isAuthenticated, user?._id, setLiveUnread])
+
+  // Lắng nghe tin nhắn trả lời từ nhân viên theo thời gian thực ngay cả khi khách đóng khung chat
+  useEffect(() => {
+    if (!isAuthenticated || !liveConversationCode) return undefined
+    const isViewingLive = open && chatMode === 'live'
+    if (isViewingLive) return undefined
+
+    const socket = createChatSocket()
+    const join = () => socket.emit('chat:join', { conversationCode: liveConversationCode })
+    socket.on('connect', join)
+    if (socket.connected) join()
+
+    socket.on('chat:message', (payload) => {
+      if (!payload || payload.conversationCode !== liveConversationCode) return
+      if (payload.message?.senderType !== 'STAFF') return
+      const unread = Number(payload.conversation?.unreadByCustomer || 1)
+      setLiveUnread(unread)
+      notification.info({
+        message: `${payload.message.senderName || 'Tư vấn viên TrustCar'} vừa nhắn cho bạn`,
+        description: String(payload.message.content || '').slice(0, 120),
+        placement: 'bottomRight',
+        duration: 6,
+        style: { cursor: 'pointer' },
+        onClick: () => {
+          setChatMode('live')
+          setOpen(true)
+          setShowHint(false)
+        },
+      })
+    })
+
+    return () => {
+      socket.emit('chat:leave', { conversationCode: liveConversationCode })
+      socket.disconnect()
+    }
+  }, [isAuthenticated, liveConversationCode, open, chatMode, setLiveUnread])
 
   useEffect(() => () => abortRef.current?.abort(), [])
 
@@ -499,35 +582,39 @@ export default function ChatWidget() {
             </div>
           </header>
 
-          {/* THANH CHUYỂN CHẾ ĐỘ: TRỢ LÝ AI <-> CHAT TRỰC TIẾP VỚI TƯ VẤN VIÊN */}
-          <div className={styles.modeSwitchBar} role="tablist" aria-label="Chọn kênh tư vấn">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={chatMode === 'ai'}
-              className={`${styles.modeTab} ${chatMode === 'ai' ? styles.modeTabActive : ''}`}
-              onClick={() => setChatMode('ai')}
-            >
-              <RobotOutlined />
-              <span>Trợ lý AI</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={chatMode === 'live'}
-              className={`${styles.modeTab} ${chatMode === 'live' ? styles.modeTabActive : ''}`}
-              onClick={() => setChatMode('live')}
-            >
-              <CustomerServiceOutlined />
-              <span>Chat tư vấn viên</span>
-              {liveUnread > 0 && <span className={styles.modeUnreadBadge}>{liveUnread}</span>}
-            </button>
-          </div>
+          {/* THANH CHUYỂN CHẾ ĐỘ: CHỈ HIỆN TAB CHAT TƯ VẤN VIÊN KHI ĐÃ ĐĂNG NHẬP */}
+          {isAuthenticated && user && (
+            <div className={styles.modeSwitchBar} role="tablist" aria-label="Chọn kênh tư vấn">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={chatMode === 'ai'}
+                className={`${styles.modeTab} ${chatMode === 'ai' ? styles.modeTabActive : ''}`}
+                onClick={() => setChatMode('ai')}
+              >
+                <RobotOutlined />
+                <span>Trợ lý AI</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={chatMode === 'live'}
+                className={`${styles.modeTab} ${chatMode === 'live' ? styles.modeTabActive : ''}`}
+                onClick={() => setChatMode('live')}
+              >
+                <CustomerServiceOutlined />
+                <span>Chat tư vấn viên</span>
+                {liveUnread > 0 && <span className={styles.modeUnreadBadge}>{liveUnread}</span>}
+              </button>
+            </div>
+          )}
 
-          {chatMode === 'live' ? (
+          {isAuthenticated && user && chatMode === 'live' ? (
             <LiveConsultPanel
+              key={user._id || 'user'}
               active={open && chatMode === 'live'}
               initialVehicleCode={liveVehicleCode}
+              requestedConversationCode={liveConversationCode}
               onUnreadChange={setLiveUnread}
             />
           ) : (
@@ -790,9 +877,13 @@ export default function ChatWidget() {
             <span className={styles.launcherPulse} aria-hidden="true" />
             <div className={styles.launcherAvatarFrame}>
               <RobotMascot size={66} className={styles.mascot} />
-              {liveUnread > 0 && <span className={styles.launcherUnreadBadge}>{liveUnread}</span>}
+              {isAuthenticated && liveUnread > 0 && (
+                <span className={styles.launcherUnreadBadge}>{liveUnread}</span>
+              )}
             </div>
-            <span className={styles.launcherBadge}>AI &amp; Tư Vấn</span>
+            <span className={styles.launcherBadge}>
+              {isAuthenticated ? 'AI & Tư Vấn' : 'AI Tư Vấn'}
+            </span>
           </button>
         </div>
       )}

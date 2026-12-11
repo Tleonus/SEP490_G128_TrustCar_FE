@@ -296,6 +296,21 @@
   padding: 24px 0 64px;
 }
 
+.adminPage {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 28px 32px 48px;
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+@media (max-width: 768px) {
+  .adminPage {
+    padding: 18px 16px 36px;
+  }
+}
+
 .pageHead {
   display: flex;
   align-items: center;

@@ -72,6 +72,7 @@ const LiveSellCarPage = lazy(() => import('../features/sell-car/LiveSellCarPage.
 const SellRequestsPage = lazy(() => import('../features/sell-car/SellRequestsPage.jsx'))
 // Hộp thư chat tư vấn trực tuyến khách hàng <-> nhân viên showroom
 const AdminLiveChatPage = lazy(() => import('../features/live-chat/pages/AdminLiveChatPage.jsx'))
+const MyLiveChatPage = lazy(() => import('../features/live-chat/pages/MyLiveChatPage.jsx'))
 
 export default function AppRouter() {
   return (
@@ -110,6 +111,15 @@ export default function AppRouter() {
         <Route path="/dat-coc/:id/that-bai" element={<Suspense fallback={<LoadingState />}><DepositCancelPage /></Suspense>} />
         <Route path="/dat-coc/that-bai" element={<Suspense fallback={<LoadingState />}><DepositCancelPage /></Suspense>} />
         <Route path="/lien-he" element={<ContactPage />} />
+        {/* Trang hộp thư chat tư vấn trực tuyến phía khách hàng (chỉ khi đã đăng nhập) */}
+        <Route
+          path="/tu-van-cua-toi"
+          element={
+            <PrivateRoute>
+              <Suspense fallback={<LoadingState />}><MyLiveChatPage /></Suspense>
+            </PrivateRoute>
+          }
+        />
         <Route path={SELL_CAR_PATH} element={<PrivateRoute><Suspense fallback={<LoadingState />}><LiveSellCarPage /></Suspense></PrivateRoute>} />
         {/* Blog / Tin tức công khai: ưu đãi showroom + tin xe cũ tổng hợp API */}
         <Route path="/tin-tuc" element={<Suspense fallback={<LoadingState />}><PublicBlogPage /></Suspense>} />

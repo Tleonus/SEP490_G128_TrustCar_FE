@@ -25,6 +25,7 @@ import { formatPrice, formatMileage } from '../../utils/format'
 import { getCarTitle, sortCarImages, getCarPriceComparison } from '../../utils/car'
 import { BODY_TYPE_LABEL, FUEL_TYPE_LABEL, TRANSMISSION_LABEL, labelOf } from '../../utils/constants'
 import { sendContactRequest } from '../../services/carService'
+import { openLiveChatWidget, saveLiveConversationCode } from '../../services/liveChatService'
 import CarCard from '../../components/car/CarCard'
 import { LoadingState, ErrorState } from '../../components/common/StateBlock'
 import CompareToggle from '../../features/vehicle-compare/components/CompareToggle'
@@ -38,6 +39,7 @@ import { CarDepositPanel } from '../../features/deposits'
 import { trackEvent } from '../../utils/trackEvent'
 import styles from './CarDetailPage.module.css'
 import { CONTACT_INFO } from '../../config/contactInfo'
+import { useAuthStore } from '../../store/useAuthStore'
 
 const OWNER_TYPE_LABEL = {
   INDIVIDUAL: 'Cá nhân đứng tên',
@@ -47,6 +49,7 @@ const OWNER_TYPE_LABEL = {
 export default function CarDetailPage() {
   const { stockCode } = useParams()
   const navigate = useNavigate()
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
   const { car, similarCars, loading, error, notFound } = useCarDetail(stockCode)
   const [activeImage, setActiveImage] = useState(0)
   const thumbsRef = useRef(null)
@@ -169,9 +172,14 @@ export default function CarDetailPage() {
     setSending(true)
     try {
       const res = await sendContactRequest({ vehicleCode: car.vehicleCode, ...values })
+      const convCode = res?.data?.conversationCode || null
       message.success(res?.message || 'Đã gửi yêu cầu tư vấn. TrustCar sẽ liên hệ với bạn sớm nhất.')
       setContactOpen(false)
       form.resetFields()
+      if (isAuthenticated && convCode) {
+        saveLiveConversationCode(convCode)
+        openLiveChatWidget({ conversationCode: convCode, vehicleCode: car.vehicleCode })
+      }
     } catch (err) {
       const detailMsg =
         err?.response?.data?.errors?.[0]?.message ||

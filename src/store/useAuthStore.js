@@ -13,6 +13,17 @@ import {
   googleSignIn as googleSignInApi,
   logout as logoutApi,
 } from '../services/authService'
+import { LIVE_CHAT_CODE_STORAGE_KEY } from '../services/liveChatService'
+import { useLiveChatStore } from './useLiveChatStore'
+
+function clearLocalLiveChatState() {
+  try {
+    globalThis.localStorage?.removeItem(LIVE_CHAT_CODE_STORAGE_KEY)
+  } catch {
+    // Ignore storage errors
+  }
+  useLiveChatStore.getState().setUnreadCount(0)
+}
 
 function extractSession(responseData) {
   const payload = responseData?.data ?? responseData
@@ -50,6 +61,7 @@ export const useAuthStore = create((set) => ({
       }
 
       // Lưu vào localStorage
+      clearLocalLiveChatState()
       saveToken(token)
       saveRefreshToken(refreshToken)
       saveUser(user)
@@ -76,6 +88,7 @@ export const useAuthStore = create((set) => ({
       const { token, refreshToken, user } = extractSession(responseData)
       if (!token || !user) throw new Error('Google sign-in không trả về đủ thông tin phiên')
 
+      clearLocalLiveChatState()
       saveToken(token)
       saveRefreshToken(refreshToken)
       saveUser(user)
@@ -96,6 +109,7 @@ export const useAuthStore = create((set) => ({
   logout: async () => {
     // Xoá phiên local ngay để giao diện đăng xuất tức thì, không phải chờ server.
     const token = getToken()
+    clearLocalLiveChatState()
     clearToken()
     clearRefreshToken()
     clearUser()
@@ -112,6 +126,7 @@ export const useAuthStore = create((set) => ({
 // Đồng bộ Zustand khi axios phát hiện phiên đăng nhập hết hạn / thiếu token
 if (typeof window !== 'undefined') {
   window.addEventListener('trustcar:auth-expired', () => {
+    clearLocalLiveChatState()
     useAuthStore.setState({
       token: null,
       refreshToken: null,
