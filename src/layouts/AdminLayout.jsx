@@ -20,7 +20,6 @@ import {
   WalletOutlined,
 } from '@ant-design/icons'
 import { useInspectionSession } from '../features/inspection/hooks/useInspectionAccess'
-import { canReadSellRequests } from '../features/sell-car/sellCarAccess'
 import Icon from '../features/vehicle-intake/components/VehicleIntakeIcon'
 import { useAuthStore } from '../store/useAuthStore'
 import { ADMIN_PATHS } from '../router/paths'
@@ -62,7 +61,7 @@ function readStoredGroups() {
  *
  *  - desk       : nhân viên bán hàng + quản trị — kho xe, CRM, cọc, lịch hẹn, nội dung
  *  - inspection : kiểm định viên + quản trị — hàng chờ, biên bản, chứng nhận CPO
- *  - shared     : cả 3 đều xem được (chứng nhận CPO ở mức đọc)
+ *  - shared     : cả 3 đều xem được (chứng nhận CPO ở mức đọc, hồ sơ bán xe)
  *  - admin      : chỉ quản lý
  */
 const NAV_ROLES = {
@@ -137,6 +136,7 @@ const NAV_GROUPS = [
         shortLabel: 'Yêu cầu bán',
         iconNode: <InboxOutlined />,
         groupLabel: 'KINH DOANH',
+        roles: NAV_ROLES.shared,
       },
       {
         to: ADMIN_PATHS.liveChat,
@@ -388,7 +388,6 @@ export default function AdminLayout() {
                 // 2) Quyền chi tiết (từ /auth/me) quyết định có được mở hay không.
                 if (item.to === ADMIN_PATHS.inspection) return inspectionAccess.read
                 if (item.to === ADMIN_PATHS.cpoCertificates) return inspectionAccess.certificates
-                if (item.to === ADMIN_PATHS.sellRequests) return canReadSellRequests(user)
                 return true
               })
               if (visibleItems.length === 0) return null

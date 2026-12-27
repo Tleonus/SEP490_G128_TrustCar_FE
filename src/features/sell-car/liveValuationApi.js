@@ -19,9 +19,6 @@ export const liveValuationApi = {
   async listAssessments(cursor) {
     return data(await api.get(root, { params: cursor ? { cursor } : {} }))
   },
-  async getLatestValuation(id) {
-    return data(await api.get(`${root}/${encodeURIComponent(id)}/valuations/latest`))
-  },
   async updateAssessment(id, command) {
     return data(await api.patch(`${root}/${encodeURIComponent(id)}`, command))
   },
@@ -36,6 +33,9 @@ export const liveValuationApi = {
       responseType: 'blob', signal,
     })
     return response.data
+  },
+  async removeEvidence(id, evidenceId) {
+    return data(await api.delete(`${root}/${encodeURIComponent(id)}/evidence/${encodeURIComponent(evidenceId)}`))
   },
   async submitAssessment(id, revision) {
     return data(await api.post(`${root}/${encodeURIComponent(id)}/submit`, { revision }))

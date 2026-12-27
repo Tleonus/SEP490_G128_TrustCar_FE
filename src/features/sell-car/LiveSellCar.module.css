@@ -43,8 +43,7 @@
   margin-bottom: 16px;
 }
 
-.vehicleGrid,
-.evidenceGrid {
+.vehicleGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
@@ -93,54 +92,6 @@
   grid-column: 1 / -1;
 }
 
-.evidenceSection h3 {
-  margin: 21px 0 12px;
-  font-size: 15px;
-  font-weight: 680;
-}
-
-.uploadBox {
-  aspect-ratio: auto;
-  min-height: 106px;
-  margin-bottom: 4px;
-}
-
-.uploadBox[data-disabled='true'] label {
-  cursor: default;
-}
-
-.uploadPrompt {
-  grid-auto-flow: column;
-  align-items: center;
-  gap: 8px;
-}
-
-.previewGrid {
-  margin-top: 8px;
-}
-
-.previewGrid :global(.ant-image),
-.previewState {
-  aspect-ratio: 4 / 3;
-  border-radius: 7px;
-  overflow: hidden;
-}
-
-.previewGrid :global(.ant-image-img) {
-  height: 100%;
-  object-fit: cover;
-}
-
-.previewState {
-  display: grid;
-  place-items: center;
-  padding: 4px;
-  background: var(--sell-subtle);
-  color: var(--sell-muted);
-  text-align: center;
-  font-size: 11px;
-}
-
 .estimate,
 .vehicleSummary {
   min-width: 0;
@@ -183,77 +134,9 @@
   overflow-wrap: anywhere;
 }
 
-.amount span {
-  color: var(--valuation-muted-on-navy);
-  font-size: .68em;
-}
-
 .estimateBody {
   display: grid;
   gap: 20px;
-}
-
-.estimateMeta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px 20px;
-  color: var(--sell-muted);
-  font-size: 12px;
-}
-
-.estimateMeta > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-}
-
-.estimateMeta :global(.anticon) {
-  color: var(--sell-accent);
-}
-
-.explanation h3,
-.sourceSection h3 {
-  margin: 0 0 8px;
-  font-size: 15px;
-  font-weight: 680;
-}
-
-.explanation ul {
-  margin: 0;
-  padding-inline-start: 18px;
-  color: var(--sell-muted);
-  line-height: 1.6;
-}
-
-.explanation li + li {
-  margin-top: 6px;
-}
-
-.sourceList {
-  display: grid;
-  gap: 0;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.sourceList li {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 4px 14px;
-  padding: 11px 0;
-}
-
-.sourceList li + li {
-  border-top: 1px solid var(--sell-border);
-}
-
-.sourceList span {
-  color: var(--sell-muted);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
 }
 
 .estimateActions {
@@ -263,6 +146,28 @@
   gap: 10px;
   padding-top: 14px;
   border-top: 1px solid var(--sell-border);
+}
+
+.estimateBody p {
+  margin: 0;
+}
+
+.decision {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--sell-soft-accent);
+}
+
+.earlier > summary {
+  padding: 6px 4px;
+  color: var(--sell-text);
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.earlier[open] > summary {
+  margin-bottom: 8px;
 }
 
 .vehicleLead {
@@ -315,95 +220,67 @@
   font-size: 12px;
 }
 
-.calculation {
-  --scan-light: #79dcff;
+.panelTitle {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 680;
+}
+
+.resultList,
+.milestones {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.resultList li,
+.milestones li {
   display: flex;
-  align-items: center;
-  gap: clamp(12px, 2.5vw, 22px);
-  padding: clamp(14px, 2.5vw, 24px);
-  border: 1px solid #345b83;
-  border-radius: 16px;
-  background: radial-gradient(ellipse at 0 50%, #1e4d73 0%, transparent 65%), var(--valuation-navy);
-  color: var(--valuation-on-navy);
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 14px;
+  padding: 10px 0;
+  overflow-wrap: anywhere;
 }
 
-.calculationLogo {
-  position: relative;
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 72px;
-  height: 72px;
-  overflow: hidden;
-  border-radius: 50%;
-  background: #0b203a;
+.resultList li + li,
+.milestones li + li {
+  border-top: 1px solid var(--sell-border);
 }
 
-.calculationLogo img {
-  display: block;
-  object-fit: contain;
-}
-
-.calculationLogo::before,
-.calculationLogo::after {
-  position: absolute;
-  content: '';
-}
-
-.calculationLogo::before {
-  inset: 1px;
-  border: 1px solid #426c92;
-  border-top-color: var(--scan-light);
-  border-radius: inherit;
-  animation: valuationOrbit 2.6s linear infinite;
-}
-
-.calculationLogo::after {
-  inset: 9px 9px auto;
-  height: 18px;
-  background: linear-gradient(transparent, #79dcff55, transparent);
-  animation: valuationScan 2.8s ease-in-out infinite;
-}
-
-.calculationText {
-  min-width: 0;
-}
-
-.calculationText strong {
-  display: block;
-  font-size: 16px;
-}
-
-.calculationText p {
-  margin: 4px 0 0;
-  color: var(--valuation-muted-on-navy);
+.milestones time {
+  color: var(--sell-muted);
   font-size: 13px;
-  line-height: 1.5;
 }
 
-@keyframes valuationOrbit {
-  to { transform: rotate(1turn); }
+.note {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
-@keyframes valuationScan {
-  0%, 14% { opacity: 0; transform: translateY(-7px); }
-  30%, 70% { opacity: 1; }
-  86%, 100% { opacity: 0; transform: translateY(37px); }
+.requestHeading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .calculationLogo::before {
-    animation: none;
-  }
-
-  .calculationLogo::after {
-    content: none;
-    animation: none;
-  }
+.visitTime {
+  margin: 0 0 14px;
+  color: var(--sell-text);
+  font-size: 18px;
+  font-weight: 680;
 }
 
 .contactPanel > p {
-  margin: 0 0 14px;
+  margin-block: 0 14px;
+}
+
+.contactPanel > :last-child {
+  margin-block: 14px 0;
 }
 
 .historyToolbar,
@@ -450,13 +327,8 @@
 
 @media (max-width: 640px) {
   .vehicleGrid,
-  .evidenceGrid,
   .checklist > [data-type='SINGLE_CHOICE'] > div {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .uploadBox {
-    min-height: 88px;
   }
 
   .masthead {

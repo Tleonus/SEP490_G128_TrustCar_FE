@@ -179,8 +179,9 @@ export default function AppRouter() {
         <Route path="cars/:id/edit" element={<StaffRoute><EditCarPage /></StaffRoute>} />
         {/* Quản lý bán hàng & chốt đơn (KAN-18): MANAGER, SALES_STAFF */}
         <Route path="sales" element={<StaffRoute><Suspense fallback={<LoadingState />}><SalesCrmPage /></Suspense></StaffRoute>} />
-        <Route path="yeu-cau-ban" element={<StaffRoute><Suspense fallback={<LoadingState />}><SellRequestsPage /></Suspense></StaffRoute>} />
-        <Route path="yeu-cau-ban/:requestCode" element={<StaffRoute><Suspense fallback={<LoadingState />}><SellRequestsPage /></Suspense></StaffRoute>} />
+        {/* Hồ sơ bán xe: cả 3 vai trò khu quản trị đọc được (AdminRoute đã chặn phần còn lại), trang tự ẩn nút theo vai trò. */}
+        <Route path="yeu-cau-ban" element={<Suspense fallback={<LoadingState />}><SellRequestsPage /></Suspense>} />
+        <Route path="yeu-cau-ban/:requestId" element={<Suspense fallback={<LoadingState />}><SellRequestsPage /></Suspense>} />
         {/* Hộp thư chat tư vấn trực tuyến (real-time Socket.IO): MANAGER, SALES_STAFF */}
         <Route path="tu-van" element={<StaffRoute><Suspense fallback={<LoadingState />}><AdminLiveChatPage /></Suspense></StaffRoute>} />
         {/* KAN-22: quản lý đặt cọc. BE cho MANAGER + SALES_STAFF đọc/xác nhận;

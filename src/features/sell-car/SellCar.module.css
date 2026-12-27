@@ -85,18 +85,6 @@
   font-size: 15px;
 }
 
-.introCopy .demoNotice {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 8px;
-  margin-top: 17px;
-  font-size: 12px;
-}
-
-.demoNotice > span {
-  color: var(--sell-accent);
-}
-
 .showroomPhoto {
   position: relative;
   overflow: hidden;
@@ -252,10 +240,7 @@
   min-width: 0;
 }
 
-.panel,
-.vehicleCard,
-.demoTools,
-.answerDetails {
+.panel {
   border: 1px solid var(--sell-border);
   border-radius: var(--sell-radius);
   background: var(--sell-surface);
@@ -274,8 +259,7 @@
   margin-bottom: 23px;
 }
 
-.sectionHeading h2,
-.vehicleDetails h2 {
+.sectionHeading h2 {
   font-size: clamp(17px, 1.65vw, 21px);
   font-weight: 680;
   line-height: 1.35;
@@ -302,8 +286,7 @@
   min-width: 0;
 }
 
-.field label,
-.photoLabel {
+.field label {
   color: var(--sell-text);
   font-size: 13px;
   font-weight: 630;
@@ -318,20 +301,8 @@
   font-size: 12px;
 }
 
-.field input::placeholder,
-.toolbar input::placeholder {
+.field input::placeholder {
   color: var(--sell-muted);
-}
-
-.criteriaGroup + .criteriaGroup {
-  margin-top: 22px;
-}
-
-.criteriaGroup h3 {
-  padding-bottom: 9px;
-  border-bottom: 1px solid var(--sell-border);
-  font-size: 13px;
-  font-weight: 700;
 }
 
 .criterion {
@@ -350,8 +321,6 @@
 }
 
 .criterion small,
-.photoName,
-.sources small,
 .channels small,
 .requestRow small {
   display: block;
@@ -369,92 +338,10 @@
   font-size: 12px;
 }
 
-.onsite {
-  display: inline-flex;
-  flex: 0 0 auto;
-  gap: 6px;
-  align-items: center;
-  border-radius: 7px;
-  padding: 5px 8px;
-  background: var(--sell-subtle);
-  color: var(--sell-muted);
-}
-
-.photoGrid,
-.galleryGrid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 13px;
-}
-
-.photoField,
-.galleryItem {
-  min-width: 0;
-  margin: 0;
-}
-
-.galleryItem figcaption {
-  color: var(--sell-muted);
-  font-size: 12px;
-  margin-top: 6px;
-}
-
-.upload {
-  position: relative;
-  overflow: hidden;
-  background: var(--sell-background);
-  border: 1px dashed var(--sell-muted);
-  border-radius: 10px;
-  aspect-ratio: 1.65;
-  margin-bottom: 7px;
-}
-
-.upload[data-filled='true'] {
-  border-style: solid;
-  border-color: var(--sell-border);
-}
-
-.upload[data-invalid='true'] {
-  border-color: var(--sell-error);
-}
-
-.upload:hover,
-.upload:focus-within {
-  border-color: var(--sell-accent);
-  box-shadow: 0 0 0 2px var(--sell-soft-accent);
-}
-
-.upload input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-}
-
-.uploadTarget {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-}
-
-.uploadPrompt {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  color: var(--sell-accent);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.uploadPrompt > span:first-child,
 .photoPlaceholder {
   font-size: 19px;
 }
 
-.upload img,
-.vehiclePreview img,
 .zoomPhoto img {
   display: block;
   width: 100%;
@@ -466,38 +353,6 @@
   overflow: hidden;
   border-radius: 8px;
   aspect-ratio: 1.55;
-}
-
-.galleryItem[data-featured='true'] {
-  grid-column: 1 / -1;
-}
-
-.galleryItem[data-featured='true'] .zoomPhoto {
-  aspect-ratio: 2.35;
-}
-
-.removePhoto {
-  position: absolute;
-  right: 6px;
-  top: 6px;
-  border: 0;
-  border-radius: 7px;
-  width: 28px;
-  height: 28px;
-  background: var(--sell-surface);
-  color: var(--sell-text);
-  cursor: pointer;
-}
-
-.photoName {
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
-}
-
-.hint {
-  margin-top: 9px;
-  font-size: 12px;
 }
 
 .actions,
@@ -520,46 +375,10 @@
   margin-left: auto;
 }
 
-.savedDraft {
-  color: var(--sell-success);
-  font-size: 13px;
-}
-
 .backButton {
   justify-self: start;
 }
 
-.vehicleCard {
-  overflow: hidden;
-  box-shadow: var(--sell-shadow);
-}
-
-.vehiclePreview {
-  aspect-ratio: 1.68;
-  overflow: hidden;
-  background: var(--sell-subtle);
-}
-
-.vehicleDetails {
-  padding: 20px;
-}
-
-.vehicleHeading {
-  display: flex;
-  align-items: flex-start;
-  gap: 11px;
-}
-
-.vehicleDetails h2 {
-  overflow-wrap: anywhere;
-}
-
-.vehicleDetails p {
-  font-size: 13px;
-  margin-top: 5px;
-}
-
-.vehicleMeta,
 .resultMeta,
 .detailSubtitle {
   display: flex;
@@ -568,17 +387,6 @@
   gap: 9px;
   color: var(--sell-muted);
   font-size: 12px;
-}
-
-.vehicleMeta {
-  margin-top: 16px;
-}
-
-.draftStatus {
-  padding: 3px 8px;
-  border-radius: 6px;
-  background: var(--sell-subtle);
-  font-weight: 650;
 }
 
 .status {
@@ -600,77 +408,8 @@
   --status-ink: var(--sell-error);
 }
 
-.sideNote {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 15px 20px;
-  border-top: 1px solid var(--sell-border);
-  color: var(--sell-accent);
-  background: var(--sell-soft-accent);
-}
-
-.sideNote p {
-  font-size: 12px;
-}
-
-.demoTools,
-.answerDetails {
-  padding: 14px 16px;
-  color: var(--sell-text);
-  font-size: 13px;
-}
-
-.demoTools summary,
-.answerDetails summary {
-  cursor: pointer;
-  font-weight: 650;
-}
-
-.demoTools summary {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  list-style: none;
-}
-
-.demoTools summary::-webkit-details-marker {
-  display: none;
-}
-
-.demoChevron {
-  margin-left: auto;
-  color: var(--sell-muted);
-}
-
-.demoTools[open] .demoChevron {
-  transform: rotate(180deg);
-}
-
-.demoTools > div {
-  display: grid;
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.resultPanel,
-.pricePanel,
-.receiptPanel,
-.proposalPanel {
+.resultPanel {
   border-top: 2px solid color-mix(in srgb, var(--sell-accent) 66%, var(--sell-border));
-}
-
-.receiptPanel {
-  border-top-color: color-mix(in srgb, var(--sell-success) 66%, var(--sell-border));
-  background: linear-gradient(180deg, color-mix(in srgb, var(--sell-success) 5%, var(--sell-surface)), var(--sell-surface) 170px);
-}
-
-.pricePanel {
-  background: linear-gradient(180deg, var(--sell-soft-accent), var(--sell-surface) 245px);
-}
-
-.pricePanel .definitionGrid > div {
-  border-bottom: 0;
 }
 
 .metrics {
@@ -708,8 +447,7 @@
 
 .metrics dd,
 .definitionGrid dd,
-.costs dd,
-.sources dd {
+.costs dd {
   margin: 4px 0 0;
   font-weight: 680;
   font-variant-numeric: tabular-nums;
@@ -747,12 +485,6 @@
   font-size: 14px;
 }
 
-.count {
-  margin-left: 4px;
-  color: var(--sell-muted);
-  font-size: 12px;
-}
-
 .missingList {
   margin: 8px 0 0;
   padding-left: 18px;
@@ -765,35 +497,11 @@
   margin-top: 13px;
 }
 
-.pricePanel .priceAmount {
-  color: var(--sell-text);
-  font-size: clamp(25px, 3.5vw, 46px);
-  font-weight: 680;
-  line-height: 1.2;
-  letter-spacing: -0.047em;
-  font-variant-numeric: tabular-nums;
-}
-
-.adminShell .pricePanel .priceAmount {
-  font-size: clamp(24px, 3.1cqi, 40px);
-}
-
-.priceDisclaimer {
-  margin: 7px 0 16px;
-  font-size: 13px;
-}
-
-.priceActions {
-  margin-bottom: 16px;
-}
-
-.sources,
 .costs {
   margin: 8px 0 0;
   font-size: 13px;
 }
 
-.sources > div,
 .costs > div {
   display: flex;
   align-items: baseline;
@@ -803,30 +511,12 @@
   padding-block: 9px;
 }
 
-.sources > div + div,
 .costs > div + div {
   border-top: 1px solid var(--sell-border);
 }
 
-.sources dt {
-  font-weight: 650;
-}
-
-.sources dd,
 .costs dd {
   margin: 0;
-}
-
-.valuationPhoto {
-  margin: 15px 0;
-}
-
-.valuationPhoto .photoField {
-  width: min(100%, 205px);
-}
-
-.skeleton {
-  max-width: 420px;
 }
 
 .channels {
@@ -854,16 +544,41 @@
   color: var(--sell-accent);
 }
 
-.receiptCode {
-  font-family: var(--font-mono);
-  color: var(--sell-success);
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  margin-bottom: 12px;
 }
 
-.toolbar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 215px;
-  gap: 10px;
-  max-width: 690px;
+.toolbar :global(.ant-select) {
+  width: min(100%, 260px);
+}
+
+.dayFilter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.dayFilter label {
+  color: var(--sell-text);
+  font-size: 13px;
+  font-weight: 630;
+}
+
+.dayFilter input {
+  width: 160px;
+}
+
+.fullWidth {
+  width: 100%;
+}
+
+.pagination {
+  margin-top: 16px;
 }
 
 .listCount {
@@ -937,7 +652,6 @@
   object-fit: cover;
 }
 
-.requestPrice,
 .requestTime {
   font-variant-numeric: tabular-nums;
 }
@@ -948,6 +662,79 @@
   justify-content: space-between;
   gap: 5px;
   color: var(--sell-muted);
+}
+
+.requestBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.messages {
+  display: grid;
+  gap: 10px;
+}
+
+.messages:empty {
+  display: none;
+}
+
+.checklist,
+.history {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checklist li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 168px auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--sell-border);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.addItem {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.quote + .quote {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--sell-border);
+}
+
+.quote summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+
+.history li {
+  display: grid;
+  gap: 3px;
+  padding: 10px 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.history li + li {
+  border-top: 1px solid var(--sell-border);
+}
+
+.history span {
+  color: var(--sell-muted);
+}
+
+.longText {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .adminDetail {
@@ -967,25 +754,15 @@
   font-weight: 650;
 }
 
-.detailSubtitle span {
-  border-radius: 6px;
-  padding: 3px 7px;
-  color: var(--sell-success);
-  background: color-mix(in srgb, var(--sell-success) 9%, var(--sell-surface));
-}
-
 .detailSubtitle strong {
   font-family: var(--font-mono);
   font-size: 12px;
 }
 
 .steps button:focus-visible,
-.removePhoto:focus-visible,
 .channels a:focus-visible,
 .requestRow:focus-visible,
-.backLink:focus-visible,
-.demoTools summary:focus-visible,
-.answerDetails summary:focus-visible {
+.backLink:focus-visible {
   outline: 2px solid var(--sell-accent);
   outline-offset: 2px;
 }
@@ -1011,14 +788,11 @@
     animation: showroomReveal 520ms cubic-bezier(.2, .75, .25, 1) both;
   }
 
-  .resultPanel,
-  .pricePanel,
-  .receiptPanel {
+  .resultPanel {
     animation: sellReveal 240ms cubic-bezier(.2, .75, .25, 1) both;
   }
 
   .steps button::after,
-  .demoChevron,
   .requestTime > span {
     transition: transform 180ms cubic-bezier(.2, .75, .25, 1);
   }
@@ -1059,8 +833,12 @@
 }
 
 @container (max-width: 460px) {
-  .toolbar {
-    grid-template-columns: 1fr;
+  .checklist li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .checklist li > span {
+    grid-column: 1 / -1;
   }
 
   .requestThumb {
@@ -1102,10 +880,6 @@
     font-size: 13px;
   }
 
-  .introCopy .demoNotice {
-    margin-top: 11px;
-  }
-
   .showroomPhoto {
     aspect-ratio: 3 / 1;
   }
@@ -1144,10 +918,6 @@
     grid-template-columns: 1fr;
   }
 
-  .photoGrid {
-    gap: 7px;
-  }
-
   .actions,
   .endActions {
     align-items: stretch;
@@ -1155,9 +925,5 @@
 
   .endActions {
     margin-left: 0;
-  }
-
-  .vehiclePreview {
-    aspect-ratio: 2.5;
   }
 }
