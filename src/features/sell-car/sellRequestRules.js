@@ -118,6 +118,7 @@ const ERROR_TEXT = {
   SELL_REQUEST_NOT_FOUND: 'Không tìm thấy hồ sơ bán xe.',
   ASSESSMENT_NOT_FOUND: 'Không tìm thấy phiếu tự đánh giá.',
   ASSESSMENT_NOT_SUBMITTED: 'Vui lòng nộp phiếu kiểm định trước khi gửi hồ sơ.',
+  ASSESSMENT_PHOTOS_REQUIRED: 'Phiếu này còn thiếu ảnh bắt buộc nên chưa gửi bán được. Làm phiếu mới và chụp đủ ảnh theo hướng dẫn.',
   SELL_REQUEST_ALREADY_OPEN: 'Xe này đang có một hồ sơ chưa kết thúc. Mở mục Theo dõi hồ sơ để xem.',
   SELL_REQUEST_REFERENCE_CONFLICT: 'Lượt gửi này đã được dùng. Vui lòng gửi lại.',
   SELL_REQUEST_STATE_CONFLICT: 'Hồ sơ đã được thay đổi ở nơi khác. Tải lại để xem bản mới nhất.',

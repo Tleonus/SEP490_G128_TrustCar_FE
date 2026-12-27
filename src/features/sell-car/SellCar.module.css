@@ -321,7 +321,6 @@
 }
 
 .criterion small,
-.photoName,
 .channels small,
 .requestRow small {
   display: block;
@@ -339,79 +338,10 @@
   font-size: 12px;
 }
 
-.galleryGrid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 13px;
-}
-
-.photoField,
-.galleryItem {
-  min-width: 0;
-  margin: 0;
-}
-
-.galleryItem figcaption {
-  color: var(--sell-muted);
-  font-size: 12px;
-  margin-top: 6px;
-}
-
-.upload {
-  position: relative;
-  overflow: hidden;
-  background: var(--sell-background);
-  border: 1px dashed var(--sell-muted);
-  border-radius: 10px;
-  aspect-ratio: 1.65;
-  margin-bottom: 7px;
-}
-
-.upload[data-filled='true'] {
-  border-style: solid;
-  border-color: var(--sell-border);
-}
-
-.upload[data-invalid='true'] {
-  border-color: var(--sell-error);
-}
-
-.upload:hover,
-.upload:focus-within {
-  border-color: var(--sell-accent);
-  box-shadow: 0 0 0 2px var(--sell-soft-accent);
-}
-
-.upload input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-}
-
-.uploadTarget {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-}
-
-.uploadPrompt {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  color: var(--sell-accent);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.uploadPrompt > span:first-child,
 .photoPlaceholder {
   font-size: 19px;
 }
 
-.upload img,
 .zoomPhoto img {
   display: block;
   width: 100%;
@@ -423,20 +353,6 @@
   overflow: hidden;
   border-radius: 8px;
   aspect-ratio: 1.55;
-}
-
-.galleryItem[data-featured='true'] {
-  grid-column: 1 / -1;
-}
-
-.galleryItem[data-featured='true'] .zoomPhoto {
-  aspect-ratio: 2.35;
-}
-
-.photoName {
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
 }
 
 .actions,

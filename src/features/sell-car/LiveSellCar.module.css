@@ -43,8 +43,7 @@
   margin-bottom: 16px;
 }
 
-.vehicleGrid,
-.evidenceGrid {
+.vehicleGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
@@ -91,54 +90,6 @@
 
 .checklist small {
   grid-column: 1 / -1;
-}
-
-.evidenceSection h3 {
-  margin: 21px 0 12px;
-  font-size: 15px;
-  font-weight: 680;
-}
-
-.uploadBox {
-  aspect-ratio: auto;
-  min-height: 106px;
-  margin-bottom: 4px;
-}
-
-.uploadBox[data-disabled='true'] label {
-  cursor: default;
-}
-
-.uploadPrompt {
-  grid-auto-flow: column;
-  align-items: center;
-  gap: 8px;
-}
-
-.previewGrid {
-  margin-top: 8px;
-}
-
-.previewGrid :global(.ant-image),
-.previewState {
-  aspect-ratio: 4 / 3;
-  border-radius: 7px;
-  overflow: hidden;
-}
-
-.previewGrid :global(.ant-image-img) {
-  height: 100%;
-  object-fit: cover;
-}
-
-.previewState {
-  display: grid;
-  place-items: center;
-  padding: 4px;
-  background: var(--sell-subtle);
-  color: var(--sell-muted);
-  text-align: center;
-  font-size: 11px;
 }
 
 .estimate,
@@ -354,13 +305,8 @@
 
 @media (max-width: 640px) {
   .vehicleGrid,
-  .evidenceGrid,
   .checklist > [data-type='SINGLE_CHOICE'] > div {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .uploadBox {
-    min-height: 88px;
   }
 
   .masthead {

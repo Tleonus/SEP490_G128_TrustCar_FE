@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { Alert, Button, Image, Input, Modal, Select, Skeleton, Tag } from 'antd'
+import { Alert, Button, Input, Modal, Select, Skeleton, Tag } from 'antd'
 import {
   CalendarOutlined, CameraOutlined, CarOutlined, DollarOutlined, FileDoneOutlined, HistoryOutlined, PhoneOutlined, UserSwitchOutlined,
 } from '@ant-design/icons'
@@ -7,8 +7,9 @@ import { ROLE_LABELS } from '../../constants/roles'
 import { formatPrice } from '../../utils/format'
 import { fetchStaffUsers } from '../user-management/api/userManagementApi'
 import ReviewEditor from './ReviewEditor'
-import { Field, Photo, Section, StatusTag, Timestamp } from './SellCarCommon'
+import { Field, Section, StatusTag, Timestamp } from './SellCarCommon'
 import { staffSellRequestApi } from './sellRequestApi'
+import StaffPhotos from './StaffPhotos'
 import {
   actionLabel, checklistResultLabel, formatRange, HANDLER_ROLES, MAX_TEXT_LENGTH, needsFreshCopy, sellRequestErrorText,
   staffActions, vehicleFacts, vehicleTitle,
@@ -18,17 +19,6 @@ import { formatVisit } from './visitTime'
 import styles from './SellCar.module.css'
 
 const loadHandlers = ({ signal }) => fetchStaffUsers({ roles: HANDLER_ROLES.join(','), isActive: true, limit: 100 }, signal)
-
-function EvidencePhoto({ requestId, item }) {
-  const load = useCallback((options) => staffSellRequestApi.readEvidence(requestId, item.id, options), [requestId, item.id])
-  const { data, error, reload } = useLoad(load)
-  return (
-    <figure className={styles.galleryItem}>
-      {error ? <Button size="small" onClick={reload}>Tải lại ảnh</Button> : <Photo photo={data && { file: data }} label={item.label} />}
-      <figcaption>{item.label}</figcaption>
-    </figure>
-  )
-}
 
 /** @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F11 */
 function CustomerSubmission({ request }) {
@@ -43,9 +33,7 @@ function CustomerSubmission({ request }) {
         </dl>
       </Section>
       <Section title="Ảnh xe" icon={<CameraOutlined />}>
-        {assessment.evidence.length ? <Image.PreviewGroup><div className={styles.galleryGrid}>
-          {assessment.evidence.map((item) => <EvidencePhoto key={item.id} requestId={id} item={item} />)}
-        </div></Image.PreviewGroup> : <p>Khách hàng chưa tải ảnh.</p>}
+        <StaffPhotos requestId={id} evidence={assessment.evidence} notSent={assessment.photosNotSent} />
       </Section>
       <Section title="Thông tin liên hệ" icon={<PhoneOutlined />}>
         <dl className={styles.definitionGrid}>

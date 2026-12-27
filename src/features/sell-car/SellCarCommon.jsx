@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { CameraOutlined } from '@ant-design/icons'
-import { Image, InputNumber, Tag } from 'antd'
+import { Alert, Button, Image, InputNumber, Tag } from 'antd'
 import { SELL_REQUEST_STATUS } from './sellRequestRules'
 import styles from './SellCar.module.css'
 
@@ -72,4 +72,16 @@ export function Photo({ photo, label }) {
   const url = usePhotoUrl(photo)
   if (!url) return <span className={styles.photoPlaceholder}><CameraOutlined aria-hidden="true" /></span>
   return <Image src={url} alt={label} width="100%" rootClassName={styles.zoomPhoto} />
+}
+
+/**
+ * Phiếu nộp trước khi có quy định ảnh thì không sửa được, nên khách phải làm phiếu mới.
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F29
+ */
+export function PhotosRequiredAlert({ waiting, onRestart }) {
+  return (
+    <Alert showIcon type="warning" title="Phiếu này chưa đủ ảnh bắt buộc nên chưa gửi bán được"
+      description="Showroom nay cần 10 ảnh bắt buộc để thẩm định. Phiếu đã nộp không sửa được, hãy làm phiếu mới và chụp ảnh theo hướng dẫn."
+      action={<Button type="primary" disabled={waiting} onClick={onRestart}>Làm phiếu mới</Button>} />
+  )
 }

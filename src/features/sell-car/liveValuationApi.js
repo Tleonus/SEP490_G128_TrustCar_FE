@@ -34,6 +34,9 @@ export const liveValuationApi = {
     })
     return response.data
   },
+  async removeEvidence(id, evidenceId) {
+    return data(await api.delete(`${root}/${encodeURIComponent(id)}/evidence/${encodeURIComponent(evidenceId)}`))
+  },
   async submitAssessment(id, revision) {
     return data(await api.post(`${root}/${encodeURIComponent(id)}/submit`, { revision }))
   },
