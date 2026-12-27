@@ -2,7 +2,7 @@ import api from '../../../services/api'
 
 /**
  * API quản lý nhân sự (KAN-93/KAN-94). Envelope backend: { success, message, data, meta? }.
- * Toàn bộ endpoint dưới đây chỉ ADMIN gọi được (requireAdmin ở userRoutes).
+ * Toàn bộ endpoint dưới đây chỉ MANAGER gọi được (requireAdmin ở userRoutes).
  */
 
 /** GET /users – danh sách tài khoản nhân sự (phân trang + lọc). */
@@ -11,7 +11,7 @@ export async function fetchStaffUsers(params = {}, signal) {
   return { items: data?.data ?? [], meta: data?.meta ?? null }
 }
 
-/** GET /users/roles – các role ADMIN được phép gán cho nhân sự (đã loại CUSTOMER). */
+/** GET /users/roles – các role MANAGER được phép gán cho nhân sự (đã loại CUSTOMER). */
 export async function fetchAssignableRoles(signal) {
   const { data } = await api.get('/users/roles', { signal })
   return data?.data ?? []
@@ -26,7 +26,7 @@ export async function fetchStaffUser(id, signal) {
 /**
  * PUT /users/:id/roles – thay toàn bộ tập role của một nhân sự.
  * Phần tử đầu tiên trong roleIds trở thành role chính (hiển thị + JWT legacy).
- * `reason` bắt buộc ở backend khi thao tác thu hồi role ADMIN.
+ * `reason` bắt buộc ở backend khi thao tác thu hồi role MANAGER.
  */
 export async function updateUserRoles(id, roleIds, { reason } = {}) {
   const body = reason ? { roleIds, reason } : { roleIds }
@@ -54,7 +54,7 @@ export async function activateStaffUser(id) {
 
 // ── KAN-101 — reset / lock / unlock ────────────────────────────────────────
 
-/** POST /users/:id/reset-password — ADMIN đặt lại mật khẩu, BE gửi email. */
+/** POST /users/:id/reset-password — MANAGER đặt lại mật khẩu, BE gửi email. */
 export async function resetStaffPassword(id, { reason } = {}) {
   const { data } = await api.post(`/users/${encodeURIComponent(id)}/reset-password`, { reason })
   return data?.data

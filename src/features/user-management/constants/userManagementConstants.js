@@ -1,17 +1,6 @@
-/**
- * Nhãn tiếng Việt + màu badge cho từng role. Dùng chung cho danh sách nhân sự
- * và các dropdown gán role (KAN-93/KAN-94).
- */
-export const ROLE_LABELS = {
-  ADMIN: 'Quản trị viên',
-  SALES_STAFF: 'Nhân viên bán hàng',
-  INSPECTOR: 'Kiểm định viên',
-  CUSTOMER: 'Khách hàng',
-}
+import { ROLES, ROLE_LABELS } from '../../../constants/roles'
 
-/** Role hiển thị trên màn quản lý nhân sự (CUSTOMER tự đăng ký, không quản lý ở đây). */
-export const STAFF_ROLE_ORDER = ['ADMIN', 'SALES_STAFF', 'INSPECTOR']
-
+/** Nhãn tiếng Việt của vai trò; tên lạ được hiện nguyên văn. */
 export function roleLabel(roleName) {
   return ROLE_LABELS[roleName] || roleName
 }
@@ -19,9 +8,10 @@ export function roleLabel(roleName) {
 /** Màu badge theo role — tông giống các màn quản trị hiện có. */
 export function roleBadgeClass(roleName) {
   switch (roleName) {
-    case 'ADMIN': return 'badgeAdmin'
-    case 'INSPECTOR': return 'badgeInspector'
-    case 'SALES_STAFF': return 'badgeSales'
+    case ROLES.MANAGER: return 'badgeAdmin'
+    case ROLES.INSPECTOR_STAFF: return 'badgeInspector'
+    case ROLES.SALES_STAFF: return 'badgeSales'
+    case ROLES.DELIVERY_STAFF: return 'badgeDelivery'
     default: return 'badgeDefault'
   }
 }

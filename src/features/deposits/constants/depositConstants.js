@@ -1,3 +1,5 @@
+import { DESK_ROLES } from '../../../constants/roles'
+
 /** Khớp TrustCar-BE-Develop/src/constants/depositConstants.js */
 export const CAR_STATE = Object.freeze({
   AVAILABLE: 'AVAILABLE',
@@ -98,7 +100,7 @@ export const CAR_STATE_META = {
 }
 
 export const CUSTOMER_ROLE = 'CUSTOMER'
-export const STAFF_ROLES = ['ADMIN', 'SALES_STAFF']
+export const STAFF_ROLES = DESK_ROLES
 
 export const DEPOSIT_PATHS = {
   carDeposit: (carKey) => `/xe/${encodeURIComponent(carKey)}/dat-coc`,

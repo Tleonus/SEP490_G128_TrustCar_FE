@@ -30,7 +30,7 @@ function useAttendanceDay(date) {
  * Tab "Điểm danh": mỗi ngày, ai đi làm (mặc định là có). Bỏ xanh một người → các lượt sắp tới của người đó hôm ấy được
  * BE chuyển cho người khác còn rảnh; không còn ai thì lượt bị gắn "Thiếu nhân viên" để gọi khách đổi giờ (không tự hủy).
  * Số lượt mỗi khung nhận được = số người đi làm (không quá giới hạn Admin đặt). Ngày đã qua chỉ xem.
- * ADMIN thấy thêm cột "Được điểm danh" để giao quyền này cho nhân viên.
+ * MANAGER thấy thêm cột "Được điểm danh" để giao quyền này cho nhân viên.
  */
 export default function StaffAttendanceTab() {
   const { message, modal } = App.useApp()

@@ -129,6 +129,12 @@
   border-color: #bfdbfe;
 }
 
+.badgeDelivery {
+  background: #fff7ed;
+  color: #9a3412;
+  border-color: #fed7aa;
+}
+
 .badgeDefault {
   background: #f1f5f9;
   color: #475569;

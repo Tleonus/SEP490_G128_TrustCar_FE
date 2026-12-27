@@ -25,7 +25,7 @@ function defaultRange() {
  * Trả về `{ data, loading, error, range, setRange, reload }`. `setRange` nhận
  * `{from, to}` dạng Date hoặc null (để reset về default). Nếu cả hai null thì
  * range quay về mặc định 180 ngày tới hôm nay.
- * `enabled = false` (người không phải ADMIN): không gọi API, tránh 403 vô ích.
+ * `enabled = false` (người không phải MANAGER): không gọi API, tránh 403 vô ích.
  */
 export function useAnalyticsOverview({ enabled = true } = {}) {
   const [range, setRangeState] = useState(defaultRange)

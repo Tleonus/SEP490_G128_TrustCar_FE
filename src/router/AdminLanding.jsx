@@ -1,6 +1,7 @@
 import { Navigate } from 'react-router-dom'
 import { useAuthStore } from '../store/useAuthStore'
-import { rolesOf } from '../utils/roles'
+import { DESK_ROLES, ROLES } from '../constants/roles'
+import { hasAnyRole } from '../utils/roles'
 import { ADMIN_PATHS } from './paths'
 
 /**
@@ -12,8 +13,7 @@ import { ADMIN_PATHS } from './paths'
  */
 export default function AdminLanding() {
   const user = useAuthStore((state) => state.user)
-  const roles = rolesOf(user)
-  const isInspectionCrew = roles.includes('INSPECTOR') && !roles.includes('SALES_STAFF') && !roles.includes('ADMIN')
+  const isInspectionCrew = hasAnyRole(user, [ROLES.INSPECTOR_STAFF]) && !hasAnyRole(user, DESK_ROLES)
 
   return <Navigate to={isInspectionCrew ? ADMIN_PATHS.inspection : ADMIN_PATHS.overview} replace />
 }

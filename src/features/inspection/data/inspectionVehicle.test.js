@@ -5,19 +5,19 @@ import { getInspectionCarTitle, getQueueStatus } from './inspectionVehicle'
 describe('Quyền kiểm định showroom', () => {
   it('chỉ Inspector được chấm và nộp dù Admin hoặc Sales có quyền cũ', () => {
     const permissions = ['inspection:read', 'inspection:write', 'inspection:submit', 'inspection:admin']
-    expect(inspectionPermissions({ roleNames: ['ADMIN'], permissions })).toEqual({
+    expect(inspectionPermissions({ roleNames: ['MANAGER'], permissions })).toEqual({
       read: false, write: false, submit: false, certificates: true,
     })
     expect(inspectionPermissions({ roleNames: ['SALES_STAFF'], permissions })).toEqual({
       read: false, write: false, submit: false, certificates: true,
     })
-    expect(inspectionPermissions({ roleNames: ['SALES_STAFF', 'ADMIN', 'INSPECTOR'], permissions })).toEqual({
+    expect(inspectionPermissions({ roleNames: ['SALES_STAFF', 'MANAGER', 'INSPECTOR_STAFF'], permissions })).toEqual({
       read: true, write: true, submit: true, certificates: true,
     })
   })
 
   it('tôn trọng quyền thực của profile khi các role đã được nạp', () => {
-    expect(inspectionPermissions({ roleNames: ['INSPECTOR'], roles: [{ permissions: ['inspection:read'] }] })).toEqual({
+    expect(inspectionPermissions({ roleNames: ['INSPECTOR_STAFF'], roles: [{ permissions: ['inspection:read'] }] })).toEqual({
       read: true, write: false, submit: false, certificates: true,
     })
   })

@@ -35,19 +35,19 @@ afterEach(async () => {
   vi.unstubAllGlobals()
 })
 
-it('tắt (tài khoản không phải ADMIN): không gọi API, không lỗi, không treo trạng thái tải', async () => {
+it('tắt (tài khoản không phải MANAGER): không gọi API, không lỗi, không treo trạng thái tải', async () => {
   await render({ enabled: false })
   expect(fetchAnalyticsOverview).not.toHaveBeenCalled()
   expect(screen).toMatchObject({ data: null, loading: false, error: null })
 })
 
-it('ADMIN: tải số liệu phân tích', async () => {
+it('MANAGER: tải số liệu phân tích', async () => {
   fetchAnalyticsOverview.mockResolvedValue({ salesByMonth: [] })
   await render()
   expect(screen).toMatchObject({ data: { salesByMonth: [] }, loading: false, error: null })
 })
 
-it('ADMIN: lỗi 403 hiện thông báo tiếng Việt', async () => {
+it('MANAGER: lỗi 403 hiện thông báo tiếng Việt', async () => {
   fetchAnalyticsOverview.mockRejectedValue({ response: { status: 403 } })
   await render()
   expect(screen.error).toBe('Bạn không có quyền xem phân tích.')

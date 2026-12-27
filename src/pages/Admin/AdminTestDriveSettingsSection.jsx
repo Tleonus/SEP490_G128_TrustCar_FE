@@ -11,6 +11,8 @@ import {
   validateMaxGuests, validateSlotTimes,
 } from '../../features/test-drive-settings/utils/testDriveCapacity'
 import { useAuthStore } from '../../store/useAuthStore'
+import { ROLES } from '../../constants/roles'
+import { hasAnyRole } from '../../utils/roles'
 import { Field, SectionHeading } from './AdminSettingsFields'
 import styles from './AdminBaseSettingsPage.module.css'
 
@@ -28,7 +30,7 @@ const nextSlot = (list) => {
  * và nhận trạng thái qua `onStateChange({ dirty, valid })`.
  */
 const AdminTestDriveSettingsSection = forwardRef(function AdminTestDriveSettingsSection({ onStateChange }, ref) {
-  const isAdmin = useAuthStore((state) => state.user?.roleName) === 'ADMIN'
+  const isAdmin = useAuthStore((state) => hasAnyRole(state.user, [ROLES.MANAGER]))
   const [reloadKey, setReloadKey] = useState(0)
   const remote = useAsyncResource(isAdmin ? getAdminTestDriveSettings : getPublicTestDriveSettings, `settings|${reloadKey}`)
   const [form, setForm] = useState(null)
@@ -146,7 +148,7 @@ const AdminTestDriveSettingsSection = forwardRef(function AdminTestDriveSettings
           {validationError && isAdmin && <div className={`${styles.alert} ${styles.errorAlert}`} role="alert"><span>{validationError}</span></div>}
           {error && <div className={`${styles.alert} ${styles.errorAlert}`} role="alert"><span>{error}</span></div>}
         </div>
-        {!isAdmin && <p className={styles.fieldHint} style={{ marginTop: 16 }}>Chỉ quản trị viên được sửa cấu hình này.</p>}
+        {!isAdmin && <p className={styles.fieldHint} style={{ marginTop: 16 }}>Chỉ Quản lý được sửa cấu hình này.</p>}
       </>
     )
   }
