@@ -10,7 +10,21 @@ export const SELL_REQUEST_STATUS = Object.freeze({
   VISIT_SCHEDULED: { label: 'Đã hẹn mang xe đến', tone: 'pass' },
   REJECTED: { label: 'Showroom từ chối', tone: 'fail' },
   WITHDRAWN: { label: 'Khách đã dừng', tone: 'fail' },
+  VISIT_MISSED: { label: 'Đã lỡ hẹn', staffLabel: 'Khách không đến', tone: 'fail' },
+  INSPECTING: { label: 'Đang kiểm tra xe', staffLabel: 'Đang thẩm định lần 2', tone: 'waiting' },
+  OFFERED: { label: 'Đã có giá mua', staffLabel: 'Chờ khách trả lời giá mua', tone: 'waiting' },
+  SALE_AGREED: { label: 'Bạn đã đồng ý bán', staffLabel: 'Khách đồng ý bán, cần gửi Manager', tone: 'pass' },
+  PURCHASE_REVIEW: { label: 'Bạn đã đồng ý bán', staffLabel: 'Chờ Manager duyệt mua', tone: 'waiting' },
+  PURCHASE_APPROVED: { label: 'Showroom đồng ý mua xe', staffLabel: 'Đã duyệt mua', tone: 'pass' },
+  CONSIGNMENT_REQUESTED: { label: 'Chờ hợp đồng ký gửi', tone: 'waiting' },
+  RETURNED: { label: 'Đã trả xe', tone: 'fail' },
 })
+
+/** Trạng thái chưa biết đến từ backend mới hơn, nên không đoán ý nghĩa. */
+export function statusView(status, { staff = false } = {}) {
+  const { label = 'Đang xử lý', staffLabel, tone } = SELL_REQUEST_STATUS[status] ?? {}
+  return { label: staff ? staffLabel ?? label : label, tone }
+}
 
 export const QUOTE_NOTICE = 'Giá tham khảo, chưa phải cam kết mua'
 export const MAX_CHECKLIST_ITEMS = 50
@@ -36,6 +50,17 @@ const ACTION_LABELS = {
   ACCEPT: 'Khách đồng ý, chốt ngày mang xe đến',
   RESCHEDULE: 'Đổi ngày mang xe đến',
   WITHDRAW: 'Khách dừng hồ sơ',
+  ARRIVE: 'Khách mang xe đến',
+  MISS_VISIT: 'Khách không đến theo hẹn',
+  SAVE_INSPECTION: 'Lưu nháp thẩm định lần 2',
+  OFFER: 'Gửi giá mua',
+  RETURN_CAR: 'Showroom trả xe',
+  SELL: 'Khách đồng ý bán',
+  CONSIGN: 'Khách chọn ký gửi',
+  DECLINE_OFFER: 'Khách không bán, nhận lại xe',
+  SEND_PURCHASE: 'Gửi Manager duyệt mua',
+  APPROVE_PURCHASE: 'Showroom duyệt mua xe',
+  REJECT_PURCHASE: 'Manager từ chối kết quả',
 }
 export const actionLabel = (action) => ACTION_LABELS[action] ?? 'Cập nhật hồ sơ'
 
@@ -46,28 +71,55 @@ const NEXT_STEPS = {
   VISIT_SCHEDULED: 'Mang xe đến showroom đúng giờ hẹn để kiểm tra trực tiếp.',
   REJECTED: 'Hồ sơ đã kết thúc. Bạn có thể gửi hồ sơ khác khi thông tin xe thay đổi.',
   WITHDRAWN: 'Bạn đã dừng hồ sơ này.',
+  VISIT_MISSED: 'Bạn đã lỡ hẹn. Hãy chọn lại ngày mang xe đến.',
+  INSPECTING: 'Nhân viên đang kiểm tra xe tại showroom. Kết quả sẽ hiện tại đây.',
+  OFFERED: 'Xem giá mua và kết quả kiểm tra, sau đó chọn bán, ký gửi hoặc nhận lại xe.',
+  SALE_AGREED: 'Bạn đã đồng ý bán. Showroom đang xử lý, bạn chưa cần làm gì thêm.',
+  PURCHASE_REVIEW: 'Bạn đã đồng ý bán. Showroom đang xử lý, bạn chưa cần làm gì thêm.',
+  PURCHASE_APPROVED: 'Showroom đồng ý mua xe. Nhân viên sẽ liên hệ để làm hợp đồng mua bán.',
+  CONSIGNMENT_REQUESTED: 'Nhân viên bán hàng sẽ liên hệ với bạn để làm hợp đồng ký gửi.',
+  RETURNED: 'Hồ sơ đã kết thúc, xe được trả lại bạn.',
 }
-/** @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F04 */
-export const customerNextStep = (status) => NEXT_STEPS[status] ?? ''
+/**
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F04
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F43
+ */
+export const customerNextStep = (status) => NEXT_STEPS[status] ?? 'Showroom đang xử lý hồ sơ của bạn.'
 
-const OPEN_STATUSES = ['SUBMITTED', 'IN_REVIEW', 'QUOTED', 'VISIT_SCHEDULED']
+const OPEN_STATUSES = [
+  'SUBMITTED', 'IN_REVIEW', 'QUOTED', 'VISIT_SCHEDULED', 'VISIT_MISSED', 'INSPECTING', 'OFFERED', 'SALE_AGREED',
+  'PURCHASE_REVIEW', 'CONSIGNMENT_REQUESTED',
+]
 
 /**
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F08
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F09
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F39
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F41
  */
 export function customerActions({ status, visit }, now) {
   return {
     accept: status === 'QUOTED',
-    reschedule: status === 'VISIT_SCHEDULED' && Boolean(visit) && now < Date.parse(visit.scheduledAt),
+    reschedule: status === 'VISIT_MISSED'
+      || (status === 'VISIT_SCHEDULED' && Boolean(visit) && now < Date.parse(visit.scheduledAt)),
+    decide: status === 'OFFERED',
     withdraw: OPEN_STATUSES.includes(status),
   }
 }
 
 export const canHandleSellRequests = (user) => hasAnyRole(user, HANDLER_ROLES)
 
-/** @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F12 */
-export function staffActions({ status, assignee }, user) {
+const CLOSED_STATUSES = ['REJECTED', 'WITHDRAWN', 'RETURNED', 'PURCHASE_APPROVED']
+const isKnown = (status) => Object.hasOwn(SELL_REQUEST_STATUS, status)
+
+/**
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F12
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F32
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F36
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F37
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F38
+ */
+export function staffActions({ status, assignee, purchase, offers = [] }, user) {
   const manager = rolesOf(user).includes(ROLES.MANAGER)
   const userId = String(user?._id ?? user?.id ?? '')
   const handler = manager || (canHandleSellRequests(user) && Boolean(userId) && assignee?.id === userId)
@@ -76,7 +128,14 @@ export function staffActions({ status, assignee }, user) {
     review: handler && status === 'IN_REVIEW',
     quote: handler && ['IN_REVIEW', 'QUOTED'].includes(status),
     reject: handler && status === 'IN_REVIEW',
-    reassign: manager && ['IN_REVIEW', 'QUOTED', 'VISIT_SCHEDULED'].includes(status),
+    reassign: manager && isKnown(status) && status !== 'SUBMITTED' && !CLOSED_STATUSES.includes(status),
+    recordVisit: handler && status === 'VISIT_SCHEDULED',
+    inspect: handler && status === 'INSPECTING',
+    revise: handler && ['OFFERED', 'SALE_AGREED'].includes(status),
+    returnCar: handler && (status === 'INSPECTING' || (status === 'SALE_AGREED' && purchase?.status === 'REJECTED')),
+    sendPurchase: handler && status === 'SALE_AGREED',
+    decidePurchase: manager && status === 'PURCHASE_REVIEW',
+    approvePurchase: manager && status === 'PURCHASE_REVIEW' && offers.at(-1)?.offeredBy?.id !== userId,
   }
 }
 
@@ -114,7 +173,7 @@ export function findQuoteErrors({ checklist, minVnd, maxVnd }) {
 
 const ERROR_TEXT = {
   VALIDATION_ERROR: 'Thông tin chưa hợp lệ. Vui lòng kiểm tra lại.',
-  REASON_REQUIRED: 'Vui lòng nhập lý do từ chối.',
+  REASON_REQUIRED: 'Vui lòng nhập lý do.',
   SELL_REQUEST_NOT_FOUND: 'Không tìm thấy hồ sơ bán xe.',
   ASSESSMENT_NOT_FOUND: 'Không tìm thấy phiếu tự đánh giá.',
   ASSESSMENT_NOT_SUBMITTED: 'Vui lòng nộp phiếu kiểm định trước khi gửi hồ sơ.',
@@ -123,6 +182,9 @@ const ERROR_TEXT = {
   SELL_REQUEST_REFERENCE_CONFLICT: 'Lượt gửi này đã được dùng. Vui lòng gửi lại.',
   SELL_REQUEST_STATE_CONFLICT: 'Hồ sơ đã được thay đổi ở nơi khác. Tải lại để xem bản mới nhất.',
   QUOTE_VERSION_CHANGED: 'Showroom vừa cập nhật giá tham khảo. Vui lòng xem lại trước khi đồng ý.',
+  OFFER_VERSION_CHANGED: 'Showroom vừa cập nhật giá mua. Vui lòng xem lại rồi chọn lại.',
+  VISIT_TIME_MISMATCH: 'Chưa tới thời điểm xác nhận. Vui lòng kiểm tra lại lịch hẹn.',
+  SELF_APPROVAL_NOT_ALLOWED: 'Bạn đã lập đề nghị mua này. Cần Manager khác duyệt.',
   SELL_REQUEST_LIMIT: 'Bạn đã gửi 10 hồ sơ trong 24 giờ. Vui lòng thử lại sau.',
   SELL_REQUEST_UNAVAILABLE: 'Hệ thống chưa thể xử lý hồ sơ bán xe. Vui lòng thử lại.',
 }
@@ -130,13 +192,17 @@ export const errorCode = (error) => error?.response?.data?.code ?? null
 
 /** @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F19 */
 export function sellRequestErrorText(error) {
-  if (error?.response?.status === 403) return 'Tài khoản của bạn không có quyền thực hiện thao tác này.'
+  if (error?.response?.status === 403 && errorCode(error) !== 'SELF_APPROVAL_NOT_ALLOWED') return 'Tài khoản của bạn không có quyền thực hiện thao tác này.'
   if (!error?.response) return 'Không thể kết nối hệ thống. Kiểm tra mạng rồi thử lại.'
   return ERROR_TEXT[errorCode(error)] ?? 'Hệ thống chưa thể xử lý yêu cầu. Vui lòng thử lại.'
 }
 
-/** @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F07 */
-export const needsFreshCopy = (error) => ['SELL_REQUEST_STATE_CONFLICT', 'QUOTE_VERSION_CHANGED'].includes(errorCode(error))
+/**
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F07
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F42
+ */
+export const priceChanged = (error) => ['QUOTE_VERSION_CHANGED', 'OFFER_VERSION_CHANGED'].includes(errorCode(error))
+export const needsFreshCopy = (error) => priceChanged(error) || errorCode(error) === 'SELL_REQUEST_STATE_CONFLICT'
 
 const PHONE_PATTERN = /^(?:0|\+84)[3-9]\d{8}$/
 export const isContactPhone = (value) => PHONE_PATTERN.test(String(value ?? '').replace(/[\s\-().]/g, ''))

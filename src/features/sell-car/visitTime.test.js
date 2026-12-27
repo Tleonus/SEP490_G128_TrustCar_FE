@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { formatVisit, toVisitAt, visitDays } from './visitTime'
+import { formatVisit, toVisitAt, vietnamDate, visitDays, visitWindow } from './visitTime'
 
 const weeklySchedule = [0, 1, 2, 3, 4, 5, 6].map((dayOfWeek) => ({
   dayOfWeek, isOpen: dayOfWeek !== 0, openTime: dayOfWeek ? '08:00' : null, closeTime: dayOfWeek ? '20:00' : null,
@@ -36,3 +36,12 @@ test('thời điểm gửi đi và hiển thị đều theo giờ Việt Nam', (
   expect(formatVisit(value)).toMatch(/08:30/)
   expect(formatVisit(value)).toMatch(/31\/12\/2026/)
 })
+
+test.each([
+  ['2026-12-30T23:59:00+07:00', false, false], ['2026-12-31T00:00:00+07:00', true, false],
+  ['2026-12-31T08:30:00+07:00', true, false], ['2026-12-31T08:30:01+07:00', true, true],
+])('lúc %s: ghi khách đến %s, ghi không đến %s', (time, arrive, miss) => {
+  expect(visitWindow({ scheduledAt: toVisitAt('2026-12-31', '08:30') }, Date.parse(time))).toEqual({ arrive, miss })
+})
+
+test('hôm nay tính theo giờ Việt Nam', () => expect(vietnamDate(Date.parse('2026-12-30T17:30:00.000Z'))).toBe('2026-12-31'))

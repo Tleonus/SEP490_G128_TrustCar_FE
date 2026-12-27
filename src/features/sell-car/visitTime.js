@@ -9,6 +9,17 @@ const STEP_MINUTES = 30
 
 const dateKey = (ms) => new Date(ms + VIETNAM_OFFSET_MS).toISOString().slice(0, 10)
 const holidayKey = (value) => (value.length === 10 ? value : dateKey(Date.parse(value)))
+/** Ngày theo giờ Việt Nam, dạng YYYY-MM-DD. */
+export const vietnamDate = dateKey
+
+/**
+ * Khách được ghi là đến từ đầu ngày hẹn, và chỉ bị ghi là không đến khi đã qua giờ hẹn.
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F32
+ */
+export const visitWindow = ({ scheduledAt }, now) => ({
+  arrive: dateKey(now) >= dateKey(Date.parse(scheduledAt)), miss: now > Date.parse(scheduledAt),
+})
+
 const minutesOf = (time) => {
   const [hours, minutes] = time.split(':').map(Number)
   return hours * 60 + minutes

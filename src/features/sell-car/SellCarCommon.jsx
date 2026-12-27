@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { CameraOutlined } from '@ant-design/icons'
 import { Alert, Button, Image, InputNumber, Tag } from 'antd'
-import { SELL_REQUEST_STATUS } from './sellRequestRules'
+import { statusView } from './sellRequestRules'
 import styles from './SellCar.module.css'
 
 const dateTime = new Intl.DateTimeFormat('vi-VN', {
@@ -12,8 +12,9 @@ export function Timestamp({ value }) {
   return <time dateTime={value}>{dateTime.format(new Date(value))}</time>
 }
 
-export function StatusTag({ status }) {
-  const { label, tone } = SELL_REQUEST_STATUS[status] ?? { label: 'Chưa rõ' }
+/** `staff` đổi sang câu chữ dành cho nhân viên. */
+export function StatusTag({ status, staff = false }) {
+  const { label, tone } = statusView(status, { staff })
   return <Tag className={styles.status} data-status={tone}>{label}</Tag>
 }
 

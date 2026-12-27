@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import {
   actionLabel, canHandleSellRequests, checklistResultLabel, customerActions, customerNextStep, findQuoteErrors, formatRange,
-  initialReview, isContactPhone, needsFreshCopy, reviewCommand, SELL_REQUEST_STATUS, sellRequestErrorText, staffActions,
+  initialReview, isContactPhone, needsFreshCopy, priceChanged, reviewCommand, SELL_REQUEST_STATUS, sellRequestErrorText, staffActions, statusView,
   stalePriceKeys, submissionFor, vehicleFacts, vehicleTitle,
 } from './sellRequestRules'
 
@@ -16,6 +16,8 @@ describe('khách', () => {
   test.each([
     ['SUBMITTED', ['withdraw']], ['IN_REVIEW', ['withdraw']], ['QUOTED', ['accept', 'withdraw']],
     ['VISIT_SCHEDULED', ['reschedule', 'withdraw']], ['REJECTED', []], ['WITHDRAWN', []],
+    ['VISIT_MISSED', ['reschedule', 'withdraw']], ['INSPECTING', ['withdraw']], ['OFFERED', ['decide', 'withdraw']], ['SALE_AGREED', ['withdraw']],
+    ['PURCHASE_REVIEW', ['withdraw']], ['CONSIGNMENT_REQUESTED', ['withdraw']], ['PURCHASE_APPROVED', []], ['RETURNED', []], ['LATER', []],
   ])('%s có nút %j', (status, expected) => {
     expect(only(customerActions({ status, visit }, beforeVisit))).toEqual(expected)
     expect(customerNextStep(status)).not.toBe('')
@@ -51,7 +53,9 @@ describe('nhân viên', () => {
 
   test('người nhận xử lý được hồ sơ của mình', () => {
     expect(byStatus(inspector, mine)).toEqual({
-      SUBMITTED: ['claim'], IN_REVIEW: ['review', 'quote', 'reject'], QUOTED: ['quote'], VISIT_SCHEDULED: [], REJECTED: [], WITHDRAWN: [],
+      SUBMITTED: ['claim'], IN_REVIEW: ['review', 'quote', 'reject'], QUOTED: ['quote'], VISIT_SCHEDULED: ['recordVisit'], REJECTED: [], WITHDRAWN: [],
+      VISIT_MISSED: [], INSPECTING: ['inspect', 'returnCar'], OFFERED: ['revise'], SALE_AGREED: ['revise', 'sendPurchase'], PURCHASE_REVIEW: [],
+      PURCHASE_APPROVED: [], CONSIGNMENT_REQUESTED: [], RETURNED: [],
     })
   })
 
@@ -62,8 +66,27 @@ describe('nhân viên', () => {
   test('quản lý xử lý mọi hồ sơ và giao lại', () => {
     expect(byStatus(user('m1', 'MANAGER'), { id: 'i2' })).toEqual({
       SUBMITTED: ['claim'], IN_REVIEW: ['review', 'quote', 'reject', 'reassign'], QUOTED: ['quote', 'reassign'],
-      VISIT_SCHEDULED: ['reassign'], REJECTED: [], WITHDRAWN: [],
+      VISIT_SCHEDULED: ['reassign', 'recordVisit'], REJECTED: [], WITHDRAWN: [], VISIT_MISSED: ['reassign'],
+      INSPECTING: ['reassign', 'inspect', 'returnCar'], OFFERED: ['reassign', 'revise'], SALE_AGREED: ['reassign', 'revise', 'sendPurchase'],
+      PURCHASE_REVIEW: ['reassign', 'decidePurchase', 'approvePurchase'], PURCHASE_APPROVED: [], CONSIGNMENT_REQUESTED: ['reassign'], RETURNED: [],
     })
+  })
+
+  test('chỉ trả xe sau khi khách đồng ý bán nếu Manager đã từ chối', () => {
+    const request = { status: 'SALE_AGREED', assignee: mine, purchase: { status: 'REJECTED' } }
+    expect(only(staffActions(request, inspector))).toEqual(['revise', 'returnCar', 'sendPurchase'])
+  })
+
+  test('Manager lập giá thì từ chối được nhưng không tự duyệt được', () => {
+    const request = { status: 'PURCHASE_REVIEW', assignee: mine, offers: [{ offeredBy: { id: 'm2' } }, { offeredBy: { id: 'm1' } }] }
+    expect(only(staffActions(request, user('m1', 'MANAGER')))).toEqual(['reassign', 'decidePurchase'])
+    expect(staffActions(request, user('m2', 'MANAGER')).approvePurchase).toBe(true)
+  })
+
+  test('trạng thái chưa biết thì không có nút nào', () => {
+    expect(only(staffActions({ status: 'LATER', assignee: mine }, user('m1', 'MANAGER')))).toEqual([])
+    expect(statusView('LATER')).toEqual({ label: 'Đang xử lý', tone: undefined })
+    expect([statusView('OFFERED').label, statusView('OFFERED', { staff: true }).label]).toEqual(['Đã có giá mua', 'Chờ khách trả lời giá mua'])
   })
 
   test.each(['SALES_STAFF', 'DELIVERY_STAFF', 'CUSTOMER'])('%s không có nút nào', (role) => {
@@ -99,8 +122,13 @@ describe('câu chữ', () => {
     expect(sellRequestErrorText({ response: { status: 500, data: '<html>' } })).toContain('Vui lòng thử lại')
   })
 
-  test('chỉ hai lỗi yêu cầu tải lại hồ sơ', () => {
-    expect(['SELL_REQUEST_STATE_CONFLICT', 'QUOTE_VERSION_CHANGED'].every((code) => needsFreshCopy(failure(code)))).toBe(true)
+  test('lỗi tự duyệt nói rõ cần Manager khác', () => {
+    expect(sellRequestErrorText(failure('SELF_APPROVAL_NOT_ALLOWED', 403))).toContain('Manager khác')
+  })
+
+  test('chỉ ba lỗi yêu cầu tải lại hồ sơ', () => {
+    expect(['SELL_REQUEST_STATE_CONFLICT', 'QUOTE_VERSION_CHANGED', 'OFFER_VERSION_CHANGED'].every((code) => needsFreshCopy(failure(code)))).toBe(true)
+    expect(priceChanged(failure('SELL_REQUEST_STATE_CONFLICT'))).toBe(false)
     expect(needsFreshCopy(failure('VALIDATION_ERROR', 422))).toBe(false)
     expect(needsFreshCopy(new Error('offline'))).toBe(false)
   })

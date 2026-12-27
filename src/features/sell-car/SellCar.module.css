@@ -556,6 +556,23 @@
   width: min(100%, 260px);
 }
 
+.dayFilter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.dayFilter label {
+  color: var(--sell-text);
+  font-size: 13px;
+  font-weight: 630;
+}
+
+.dayFilter input {
+  width: 160px;
+}
+
 .fullWidth {
   width: 100%;
 }

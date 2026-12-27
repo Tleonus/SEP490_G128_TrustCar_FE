@@ -1,5 +1,5 @@
-import { useCallback, useEffect } from 'react'
-import { Alert, Button, Checkbox, Empty, Pagination, Select, Skeleton } from 'antd'
+import { useCallback, useEffect, useState } from 'react'
+import { Alert, Button, Checkbox, Empty, Input, Pagination, Select, Skeleton } from 'antd'
 import { ArrowLeftOutlined, ArrowRightOutlined, CarOutlined } from '@ant-design/icons'
 import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { ADMIN_PATHS } from '../../router/paths'
@@ -9,14 +9,17 @@ import { forgetDemoRequests } from './demoCleanup'
 import StaffSellRequest from './StaffSellRequest'
 import { canReadSellRequests } from './sellCarAccess'
 import { staffSellRequestApi } from './sellRequestApi'
-import { canHandleSellRequests, SELL_REQUEST_STATUS, sellRequestErrorText, vehicleFacts, vehicleTitle } from './sellRequestRules'
+import { canHandleSellRequests, SELL_REQUEST_STATUS, sellRequestErrorText, statusView, vehicleFacts, vehicleTitle } from './sellRequestRules'
 import { useLoad } from './useLoad'
+import { formatVisit, vietnamDate } from './visitTime'
 import styles from './SellCar.module.css'
 
 const statusOptions = [
   { value: '', label: 'Tất cả trạng thái' },
-  ...Object.entries(SELL_REQUEST_STATUS).map(([value, { label }]) => ({ value, label })),
+  ...Object.keys(SELL_REQUEST_STATUS).map((value) => ({ value, label: statusView(value, { staff: true }).label })),
 ]
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
+const VISIT_STATUSES = ['VISIT_SCHEDULED', 'VISIT_MISSED']
 
 function RequestRow({ request, search }) {
   return (
@@ -26,7 +29,10 @@ function RequestRow({ request, search }) {
         <span><strong>{vehicleTitle(request.vehicle)}</strong><small>{vehicleFacts(request.vehicle)}</small></span>
       </span>
       <span><strong>{request.customerName || 'Chưa có tên'}</strong><small>{request.code}</small></span>
-      <span><StatusTag status={request.status} /></span>
+      <span>
+        <StatusTag status={request.status} staff />
+        {request.visit && VISIT_STATUSES.includes(request.status) && <small>Hẹn {formatVisit(request.visit.scheduledAt)}</small>}
+      </span>
       <span>{request.assignee ? request.assignee.name || 'Chưa có tên' : 'Chưa có người nhận'}</span>
       <span className={styles.requestTime}><Timestamp value={request.receivedAt} /><ArrowRightOutlined aria-hidden="true" /></span>
     </Link>
@@ -38,20 +44,24 @@ function RequestRow({ request, search }) {
  *
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F10
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F19
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F31
  */
 function RequestsList({ canHandle }) {
   const [params, setParams] = useSearchParams()
   const page = Math.max(1, Number.parseInt(params.get('trang'), 10) || 1)
   const status = Object.hasOwn(SELL_REQUEST_STATUS, params.get('trang-thai') ?? '') ? params.get('trang-thai') : ''
   const mine = canHandle && params.get('cua-toi') === '1'
-  const load = useCallback((options) => staffSellRequestApi.list({ page, status, mine, ...options }), [page, status, mine])
+  const visitDate = DATE_PATTERN.test(params.get('ngay-hen') ?? '') ? params.get('ngay-hen') : ''
+  const today = vietnamDate(useState(() => Date.now())[0])
+  const load = useCallback((options) => staffSellRequestApi.list({ page, status, mine, visitDate, ...options }), [page, status, mine, visitDate])
   const { loading, data, error, reload } = useLoad(load)
 
   function show(next) {
-    const view = { page: 1, status, mine, ...next }
+    const view = { page: 1, status, mine, visitDate, ...next }
     setParams({
       ...(view.status ? { 'trang-thai': view.status } : {}),
       ...(view.mine ? { 'cua-toi': '1' } : {}),
+      ...(view.visitDate ? { 'ngay-hen': view.visitDate } : {}),
       ...(view.page > 1 ? { trang: String(view.page) } : {}),
     })
   }
@@ -61,13 +71,19 @@ function RequestsList({ canHandle }) {
       <div className={styles.toolbar}>
         <Select aria-label="Lọc theo trạng thái" options={statusOptions} size="large" value={status} onChange={(value) => show({ status: value })} />
         {canHandle && <Checkbox checked={mine} onChange={(event) => show({ mine: event.target.checked })}>Hồ sơ của tôi</Checkbox>}
+        <div className={styles.dayFilter}>
+          <label htmlFor="visit-day">Ngày hẹn</label>
+          <Input id="visit-day" type="date" size="large" value={visitDate} onChange={(event) => show({ visitDate: event.target.value })} />
+          <Button size="large" type={visitDate === today ? 'primary' : 'default'} aria-pressed={visitDate === today}
+            onClick={() => show({ visitDate: visitDate === today ? '' : today })}>Hôm nay</Button>
+        </div>
       </div>
       {error && <Alert showIcon type="error" title={sellRequestErrorText(error)} action={<Button size="small" onClick={reload}>Thử lại</Button>} />}
       {loading && !data && <Skeleton active />}
       {data && <p className={styles.listCount} role="status">{data.meta?.total ?? data.items.length} hồ sơ</p>}
       {data?.items.length === 0 && (
-        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={status || mine ? 'Không có hồ sơ phù hợp' : 'Chưa có khách gửi hồ sơ bán xe'}>
-          {(status || mine || page > 1) && <Button onClick={() => setParams({})}>Xóa bộ lọc</Button>}
+        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={status || mine || visitDate ? 'Không có hồ sơ phù hợp' : 'Chưa có khách gửi hồ sơ bán xe'}>
+          {(status || mine || visitDate || page > 1) && <Button onClick={() => setParams({})}>Xóa bộ lọc</Button>}
         </Empty>
       )}
       {data?.items.length > 0 && (
@@ -99,7 +115,7 @@ export default function SellRequestsPage() {
           <ArrowLeftOutlined /> Danh sách yêu cầu bán
         </Link>}
         <h1>{requestId ? 'Chi tiết hồ sơ bán xe' : 'Danh sách yêu cầu bán'}</h1>
-        {!requestId && <p>Nhận hồ sơ, thẩm định và gửi giá tham khảo cho khách.</p>}
+        {!requestId && <p>Nhận hồ sơ, thẩm định và gửi giá cho khách.</p>}
       </header>
       {requestId
         ? <StaffSellRequest key={requestId} requestId={requestId} user={user} />

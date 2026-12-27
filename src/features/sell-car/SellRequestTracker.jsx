@@ -1,12 +1,14 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Alert, Button, Empty, Input, Modal, Pagination, Skeleton, Tag } from 'antd'
 import { ArrowLeftOutlined, CalendarOutlined, CarOutlined, FileDoneOutlined, HistoryOutlined } from '@ant-design/icons'
 import { formatPrice } from '../../utils/format'
+import OfferPanel, { DecisionModal } from './OfferPanel'
+import { OFFER_CHOICES } from './inspectionRules'
 import { Field, Section, StatusTag, Timestamp } from './SellCarCommon'
 import { customerSellRequestApi } from './sellRequestApi'
 import {
-  actionLabel, checklistResultLabel, customerActions, customerNextStep, errorCode, formatRange, MAX_TEXT_LENGTH,
-  needsFreshCopy, QUOTE_NOTICE, sellRequestErrorText, vehicleFacts, vehicleTitle,
+  actionLabel, checklistResultLabel, customerActions, customerNextStep, formatRange, MAX_TEXT_LENGTH,
+  needsFreshCopy, priceChanged, QUOTE_NOTICE, sellRequestErrorText, vehicleFacts, vehicleTitle,
 } from './sellRequestRules'
 import { useLoad } from './useLoad'
 import VisitPicker from './VisitPicker'
@@ -108,6 +110,9 @@ function RequestFacts({ request }) {
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F07
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F08
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F09
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F39
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F42
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F43
  */
 function RequestDetail({ id, onBack }) {
   const load = useCallback((options) => customerSellRequestApi.get(id, options), [id])
@@ -117,6 +122,9 @@ function RequestDetail({ id, onBack }) {
   const [busy, setBusy] = useState(false)
   const [dialogError, setDialogError] = useState('')
   const [notice, setNotice] = useState(null)
+  const heading = useRef(null)
+  // Nút bấm nằm cuối trang, nên đưa khách về chỗ có câu báo kết quả.
+  useEffect(() => { if (notice) heading.current?.scrollIntoView({ block: 'center' }) }, [notice])
 
   const open = (name) => { setNotice(null); setDialogError(''); setDialog(name) }
 
@@ -130,7 +138,7 @@ function RequestDetail({ id, onBack }) {
     } catch (failure) {
       if (needsFreshCopy(failure)) {
         setDialog(null)
-        setNotice({ type: 'warning', text: errorCode(failure) === 'QUOTE_VERSION_CHANGED'
+        setNotice({ type: 'warning', text: priceChanged(failure)
           ? sellRequestErrorText(failure) : 'Hồ sơ vừa thay đổi. Dưới đây là bản mới nhất.' })
         reload()
       } else setDialogError(sellRequestErrorText(failure))
@@ -143,20 +151,30 @@ function RequestDetail({ id, onBack }) {
   if (!request) return <div className={styles.stack}><div>{back}</div>{loading
     ? <Section title="Đang mở hồ sơ"><Skeleton active /></Section> : <LoadError error={error} onRetry={reload} />}</div>
 
-  const { version, status, quote, visit } = request
+  const { version, status, quote, visit, offer } = request
   const can = customerActions(request, openedAt)
   const locked = loading || busy
+  const choice = offer && OFFER_CHOICES.find(({ value }) => value === dialog)
   return (
     <div className={styles.stack}>
-      <div className={live.requestHeading}>{back}<StatusTag status={status} /></div>
+      <div ref={heading} className={live.requestHeading}>{back}<StatusTag status={status} /></div>
       {error && <LoadError error={error} onRetry={reload} />}
       {notice && <Alert showIcon type={notice.type} title={notice.text} />}
-      <Alert showIcon type="info" title={customerNextStep(status)} description={status === 'REJECTED' ? `Lý do: ${request.closedReason}` : undefined} />
+      <Alert showIcon type="info" title={customerNextStep(status)} description={['REJECTED', 'RETURNED'].includes(status) && request.closedReason ? `Lý do: ${request.closedReason}` : undefined} />
       {visit && status === 'VISIT_SCHEDULED' && <Section title="Lịch mang xe đến" icon={<CalendarOutlined />}>
         <p className={live.visitTime}>{formatVisit(visit.scheduledAt)}</p>
         {can.reschedule && <Button disabled={locked} onClick={() => open('visit')}>Đổi ngày</Button>}
       </Section>}
-      {quote && <QuotePanel quote={quote}>
+      {status === 'VISIT_MISSED' && <Section title="Chọn lại ngày mang xe đến" icon={<CalendarOutlined />}>
+        {visit && <p>Lịch đã lỡ: {formatVisit(visit.scheduledAt)}</p>}
+        <Button type="primary" disabled={locked} onClick={() => open('visit')}>Chọn ngày mới</Button>
+      </Section>}
+      {offer && <OfferPanel request={request} canDecide={can.decide} disabled={locked} onChoose={(value) => open(value)} />}
+      {quote && offer && <details className={live.earlier}>
+        <summary>Giá tham khảo lần 1: {formatRange(quote.range)}</summary>
+        <QuotePanel quote={quote} />
+      </details>}
+      {quote && !offer && <QuotePanel quote={quote}>
         {can.accept && <div className={live.estimateActions}>
           <Button size="large" disabled={locked} onClick={() => open('withdraw')}>Từ chối giá</Button>
           <Button size="large" type="primary" disabled={locked} onClick={() => open('accept')}>Đồng ý và chọn ngày</Button>
@@ -172,9 +190,11 @@ function RequestDetail({ id, onBack }) {
       {dialog === 'accept' && <VisitPicker title="Chọn ngày mang xe đến" okText="Đồng ý giá và chốt ngày" busy={busy} error={dialogError}
         onCancel={() => setDialog(null)}
         onConfirm={(visitAt) => run(() => customerSellRequestApi.accept(id, { version, quoteVersion: quote.version, visitAt }), 'Đã chốt ngày mang xe đến.')} />}
-      {dialog === 'visit' && <VisitPicker title="Đổi ngày mang xe đến" okText="Lưu ngày mới" busy={busy} error={dialogError}
+      {dialog === 'visit' && <VisitPicker title={status === 'VISIT_MISSED' ? 'Chọn lại ngày mang xe đến' : 'Đổi ngày mang xe đến'} okText="Lưu ngày mới" busy={busy} error={dialogError}
         onCancel={() => setDialog(null)}
         onConfirm={(visitAt) => run(() => customerSellRequestApi.reschedule(id, { version, visitAt }), 'Đã đổi ngày mang xe đến.')} />}
+      {choice && <DecisionModal choice={choice.value} priceVnd={offer.priceVnd} busy={busy} error={dialogError} onCancel={() => setDialog(null)}
+        onConfirm={(reason) => run(() => customerSellRequestApi.decide(id, { version, offerVersion: offer.version, choice: choice.value, reason }), choice.done)} />}
       {dialog === 'withdraw' && <WithdrawModal status={status} busy={busy} error={dialogError} onCancel={() => setDialog(null)}
         onConfirm={(reason) => run(() => customerSellRequestApi.withdraw(id, { version, reason }), 'Đã dừng hồ sơ.')} />}
     </div>
