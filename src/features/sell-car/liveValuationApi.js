@@ -19,9 +19,6 @@ export const liveValuationApi = {
   async listAssessments(cursor) {
     return data(await api.get(root, { params: cursor ? { cursor } : {} }))
   },
-  async getLatestValuation(id) {
-    return data(await api.get(`${root}/${encodeURIComponent(id)}/valuations/latest`))
-  },
   async updateAssessment(id, command) {
     return data(await api.patch(`${root}/${encodeURIComponent(id)}`, command))
   },

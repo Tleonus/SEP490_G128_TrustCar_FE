@@ -1,46 +1,32 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Button, ConfigProvider, Image, Input, InputNumber, Modal, Radio, Select, Skeleton, Tag } from 'antd'
 import {
-  ArrowLeftOutlined, ArrowRightOutlined, CalculatorOutlined, CameraOutlined, CarOutlined,
-  CheckOutlined, ClockCircleOutlined, EditOutlined, FileDoneOutlined, HistoryOutlined, PhoneOutlined, PlusOutlined,
-  ReloadOutlined, SafetyCertificateOutlined,
+  ArrowRightOutlined, CameraOutlined, CarOutlined, CheckOutlined, FileDoneOutlined, HistoryOutlined, PhoneOutlined,
+  PlusOutlined, ReloadOutlined, SafetyCertificateOutlined,
 } from '@ant-design/icons'
+import { useSearchParams } from 'react-router-dom'
 import showroomPhoto from './showroom.webp'
-import trustCarLogo from '../../assets/logo-transparent.png'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useThemeStore } from '../../store/useThemeStore'
 import { useContactInfo } from '../../config/contactInfo'
 import { Field, Section, Timestamp } from './SellCarCommon'
+import { forgetDemoRequests } from './demoCleanup'
 import { liveValuationApi } from './liveValuationApi'
+import SellRequestForm from './SellRequestForm'
+import SellRequestTracker from './SellRequestTracker'
+import { stalePriceKeys } from './sellRequestRules'
 import styles from './SellCar.module.css'
 import live from './LiveSellCar.module.css'
 
-const steps = ['Kiểm định xe', 'Xem giá tham khảo', 'Liên hệ showroom']
+const REQUEST_PARAM = 'ho-so'
+const steps = ['Kiểm định xe', 'Gửi hồ sơ', 'Theo dõi hồ sơ']
 const noEvidence = []
 const number = new Intl.NumberFormat('vi-VN')
-const dateTime = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' })
 const statusText = {
   PRELIMINARY_ELIGIBLE: 'Đạt sơ bộ',
   PRELIMINARY_INELIGIBLE: 'Chưa đạt sơ bộ',
   NEEDS_INFORMATION: 'Cần bổ sung thông tin',
 }
-const resultText = {
-  ASSESSMENT_STATUS_NOT_ALLOWED: 'Kết quả kiểm định hiện chưa đủ điều kiện để xem giá. Showroom có thể hỗ trợ kiểm tra trực tiếp.',
-  VALUATION_CONDITION_RESTART_REQUIRED: 'Lượt định giá này dùng chính sách cũ. Hãy tạo lượt mới với thông tin xe hiện có.',
-  VALUATION_ATTEMPT_RESTART_REQUIRED: 'Loại giá hoặc chính sách đã thay đổi. Hãy tạo lượt mới với thông tin xe hiện có.',
-  PURCHASE_QUOTE_UNAVAILABLE: 'TrustCar chưa thể đưa ra giá thu mua cho xe này. Bạn có thể liên hệ showroom để được hỗ trợ.',
-  VALUATION_INPUT_REQUIRED: 'Vui lòng bổ sung các mục được yêu cầu.',
-  INSUFFICIENT_PRICING_DATA: 'Chưa đủ mẫu khớp với thông tin đã nhập. Kiểm tra dòng xe, năm và số km. Bạn có thể để trống phiên bản nếu chưa rõ.',
-  VALUATION_PRICING_UNAVAILABLE: 'Hiện chưa thể đối chiếu nguồn giá. Thông tin của bạn vẫn được giữ lại.',
-  VALUATION_ANALYSIS_UNAVAILABLE: 'Dịch vụ phân tích giá hiện chưa sẵn sàng. Bạn có thể thử lại sau.',
-  VALUATION_POLICY_UNAVAILABLE: 'Showroom chưa cấu hình chính sách định giá cho phiên bản này.',
-  VALUATION_UNAVAILABLE: 'Hiện chưa thể tính giá. Bạn có thể thử lại hoặc liên hệ showroom.',
-}
-
-const SALE_REFERENCE = 'SALE_REFERENCE'
-const PURCHASE_REFERENCE = 'PURCHASE_REFERENCE'
-const priceTypeOf = value => value?.priceType === PURCHASE_REFERENCE ? PURCHASE_REFERENCE : SALE_REFERENCE
-const needsNewAttempt = reason => reason === 'VALUATION_CONDITION_RESTART_REQUIRED' || reason === 'VALUATION_ATTEMPT_RESTART_REQUIRED'
 function errorText(error) {
   return error?.response?.data?.message || 'Không thể kết nối dịch vụ. Thông tin đang nhập vẫn được giữ lại.'
 }
@@ -54,12 +40,21 @@ function safeStorage(method, key, value) {
   return null
 }
 
-function idForAttempt() {
-  return globalThis.crypto?.randomUUID?.() || `attempt-${Date.now()}-${Math.random().toString(16).slice(2)}`
+/**
+ * Bản cũ lưu giá hệ thống và hồ sơ mẫu trong trình duyệt; nay khách chỉ thấy giá do showroom gửi.
+ *
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F02
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F18
+ */
+function forgetOldBrowserData() {
+  forgetDemoRequests()
+  try {
+    stalePriceKeys(Object.keys(window.sessionStorage)).forEach(key => window.sessionStorage.removeItem(key))
+  } catch { /* Không có bộ nhớ phiên thì cũng không có giá cũ. */ }
 }
 
-function Steps({ step, eligible, hasAssessment, waiting, onSelect }) {
-  const available = [true, eligible, hasAssessment]
+function Steps({ step, hasAssessment, waiting, onSelect }) {
+  const available = [true, hasAssessment, true]
   return (
     <nav className={`${styles.steps} ${live.steps}`} aria-label="Các bước bán xe">
       <ol>
@@ -219,7 +214,7 @@ function DynamicField({ field, value, disabled, uploading, error, onChange, onUp
   return <Field id={inputId} label={field.label} required={field.required} error={error}>{control}</Field>
 }
 
-function AssessmentSummary({ assessment, template, waiting, loadingPrice, onPrice, onContact }) {
+function AssessmentSummary({ assessment, template, waiting, onContinue }) {
   const result = assessment?.assessment
   const eligible = result?.status === 'PRELIMINARY_ELIGIBLE'
   const byId = new Map((template?.criteria || []).map(item => [item.id, item.label]))
@@ -240,82 +235,13 @@ function AssessmentSummary({ assessment, template, waiting, loadingPrice, onPric
         {onsite.length > 0 && <div className={styles.summaryBlock}><h3>Kiểm tra trực tiếp tại showroom</h3><ul className={styles.missingList}>{onsite.map(item => <li key={item}>{item}</li>)}</ul></div>}
         {result?.reasons?.includes('REQUIRED_CRITERIA_UNVERIFIED') && <p>Còn tiêu chí cần được xác minh trước khi định giá.</p>}
       </Section>
-      {!eligible && <Alert showIcon type="info" title="Chưa thể mở định giá" description="Showroom cần kiểm tra hoặc bổ sung hồ sơ trước. Bạn vẫn có thể liên hệ trực tiếp." />}
+      {!eligible && <Alert showIcon type="info" title="Bạn vẫn có thể gửi hồ sơ"
+        description="Nhân viên kiểm định sẽ xem các mục chưa đạt hoặc còn thiếu trước khi trả lời." />}
       <div className={styles.actions}>
         <span />
-        <div className={styles.endActions}>
-          {onContact && <Button size="large" type={eligible ? 'default' : 'primary'} disabled={waiting}
-            icon={<PhoneOutlined />} onClick={onContact}>Liên hệ showroom</Button>}
-          {eligible && <Button size="large" type="primary" loading={loadingPrice} disabled={waiting && !loadingPrice}
-            icon={<ArrowRightOutlined />} onClick={onPrice}>Xem giá tham khảo</Button>}
-        </div>
+        <Button size="large" type="primary" disabled={waiting} icon={<ArrowRightOutlined />} onClick={onContinue}>Tiếp tục gửi hồ sơ</Button>
       </div>
     </div>
-  )
-}
-
-const pricingSources = {
-  SHOWROOM_LISTING: { label: 'Kho xe TrustCar', unit: 'xe niêm yết' },
-  COMPLETED_SALE: { label: 'Giao dịch TrustCar', unit: 'giao dịch đã chốt' },
-  MARKET_ASKING: { label: 'Giá rao thị trường', unit: 'tin rao tham khảo' },
-  NEW_CAR_REFERENCE: { label: 'Giá xe mới', unit: 'mẫu tham chiếu' },
-}
-
-function groupPriceSources(sources = []) {
-  const counts = new Map()
-  for (const { kind } of sources) {
-    if (Object.hasOwn(pricingSources, kind)) counts.set(kind, (counts.get(kind) ?? 0) + 1)
-  }
-  return counts
-}
-
-function PriceResult({ result, onEdit, onContact, onLater, waiting }) {
-  const { minVnd, maxVnd } = result.range
-  const range = minVnd === maxVnd ? number.format(minVnd) : `${number.format(minVnd)} – ${number.format(maxVnd)}`
-  const when = new Date(result.asOf)
-  const sources = groupPriceSources(result.sources)
-  const method = result.method === 'COMPARABLE_VEHICLES'
-    ? 'So sánh xe tương đương'
-    : 'Khấu hao theo giá xe mới'
-
-  return (
-    <section className={live.estimate} aria-labelledby="sell-car-estimate-title">
-      <div className={live.estimateHeading} aria-live="polite">
-        <h2 id="sell-car-estimate-title">
-          {priceTypeOf(result) === PURCHASE_REFERENCE ? 'Giá thu mua tham khảo từ TrustCar' : 'Giá bán tham khảo từ TrustCar'}
-        </h2>
-        <p className={live.amount}>{range}<span> ₫</span></p>
-        <p>{result.notice || 'Showroom sẽ xác nhận giá chào mua sau khi xem xe.'}</p>
-      </div>
-      <div className={live.estimateBody}>
-        <div className={live.estimateMeta}>
-          <span><CalculatorOutlined aria-hidden="true" /> {method}</span>
-          {Number.isFinite(when.getTime()) && <span><ClockCircleOutlined aria-hidden="true" /> <time dateTime={when.toISOString()}>{dateTime.format(when)}</time></span>}
-        </div>
-        {result.analysisMode === 'SOURCE_BASED' && (
-          <Alert type="info" showIcon
-            title="Giá tham khảo dựa trên dữ liệu đã đối chiếu. Phần giải thích AI tạm thời chưa có." />
-        )}
-        {result.explanation?.length > 0 && <div className={live.explanation}>
-          <h3>Căn cứ định giá</h3>
-          <ul>{result.explanation.map((item, index) => <li key={index}>{item}</li>)}</ul>
-        </div>}
-        {sources.size > 0 && <div className={live.sourceSection}>
-          <h3>Dữ liệu đối chiếu</h3>
-          <ul className={live.sourceList}>
-            {[...sources].map(([kind, count]) => <li key={kind}>
-              <strong>{pricingSources[kind].label}</strong>
-              <span>{number.format(count)} {pricingSources[kind].unit}</span>
-            </li>)}
-          </ul>
-        </div>}
-        <div className={live.estimateActions}>
-          {onEdit && <Button size="large" icon={<EditOutlined />} onClick={onEdit} disabled={waiting}>Sửa thông tin xe</Button>}
-          {onLater && <Button size="large" onClick={onLater} disabled={waiting}>Liên hệ sau</Button>}
-          <Button size="large" type="primary" icon={<PhoneOutlined />} onClick={onContact} disabled={waiting}>Liên hệ showroom</Button>
-        </div>
-      </div>
-    </section>
   )
 }
 
@@ -369,13 +295,13 @@ function VehicleAside({ answers, fields, assessment }) {
         )}
       </section>
       <div className={live.privateNote}><SafetyCertificateOutlined aria-hidden="true" />
-        <p>Ảnh chỉ hiển thị trong hồ sơ của bạn. Showroom sẽ kiểm tra xe trước khi xác nhận giá thu mua.</p>
+        <p>Chỉ bạn và nhân viên showroom xem được ảnh và thông tin trong hồ sơ.</p>
       </div>
     </aside>
   )
 }
 
-function ContactPanel({ vehicleName }) {
+function ContactPanel() {
   const contact = useContactInfo()
   const channels = [
     contact.phoneHref && { label: 'Gọi showroom', href: contact.phoneHref, text: contact.phoneDisplay },
@@ -385,9 +311,7 @@ function ContactPanel({ vehicleName }) {
   ].filter(Boolean)
   return (
     <Section title="Liên hệ showroom" icon={<PhoneOutlined />} description={contact.showroomName} className={live.contactPanel}>
-      <p>{vehicleName
-        ? <>Cho showroom biết bạn muốn bán <strong>{vehicleName}</strong> để được hướng dẫn kiểm tra và nhận giá chào mua.</>
-        : 'Cho showroom biết xe bạn muốn bán để được hướng dẫn kiểm tra và nhận giá chào mua.'}</p>
+      <p>Gọi hoặc nhắn tin nếu bạn cần showroom hướng dẫn thêm về hồ sơ bán xe.</p>
       {channels.length ? <div className={styles.channels}>{channels.map(channel => (
         <a key={channel.label} href={channel.href} target={channel.href.startsWith('tel:') ? undefined : '_blank'} rel="noreferrer">
           <span><strong>{channel.label}</strong><small>{channel.text}</small></span><ArrowRightOutlined aria-hidden="true" />
@@ -398,25 +322,13 @@ function ContactPanel({ vehicleName }) {
   )
 }
 
-async function readSavedPrice(id) {
-  try {
-    const result = await liveValuationApi.getLatestValuation(id)
-    return { result: result.status === 'ESTIMATED' ? result : null, error: false }
-  } catch {
-    return { result: null, error: true }
-  }
-}
-
 async function loadWorkspace(record) {
   const templateKey = record?.templateKey || 'GASOLINE'
   if (record?.status !== 'SUBMITTED') {
-    return { record, templateKey, template: await liveValuationApi.getTemplate(templateKey), savedPrice: null }
+    return { record, templateKey, template: await liveValuationApi.getTemplate(templateKey) }
   }
-  const [template, savedPrice] = await Promise.all([
-    liveValuationApi.getTemplate(templateKey).catch(() => null),
-    readSavedPrice(record.id),
-  ])
-  return { record, templateKey, template: template?.revision === record.revision ? template : null, savedPrice }
+  const template = await liveValuationApi.getTemplate(templateKey).catch(() => null)
+  return { record, templateKey, template: template?.revision === record.revision ? template : null }
 }
 
 function AssessmentHistory({ open, page, onClose, onLoad, onPick, onNew, waiting }) {
@@ -448,52 +360,40 @@ function AssessmentHistory({ open, page, onClose, onLoad, onPick, onNew, waiting
   )
 }
 
-function LiveSellCarFlow({ owner }) {
+function LiveSellCarFlow({ owner, phone }) {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const requestId = searchParams.get(REQUEST_PARAM)
   const [load, setLoad] = useState('loading')
   const [templateKey, setTemplateKey] = useState('GASOLINE')
   const [template, setTemplate] = useState(null)
   const [assessmentId, setAssessmentId] = useState('')
   const [answers, setAnswers] = useState({})
   const [assessment, setAssessment] = useState(null)
-  const [pricingForm, setPricingForm] = useState(null)
-  const [pricingAnswers, setPricingAnswers] = useState({})
-  const [priceResult, setPriceResult] = useState(null)
-  const [editPriceInputs, setEditPriceInputs] = useState(false)
-  const [step, setStep] = useState(0)
+  const [step, setStep] = useState(requestId ? 2 : 0)
   const [busy, setBusy] = useState('')
   const [uploading, setUploading] = useState('')
   const [uploadError, setUploadError] = useState(null)
   const [error, setError] = useState('')
+  const [loadError, setLoadError] = useState('')
   const [notice, setNotice] = useState('')
   const [missing, setMissing] = useState([])
-  const [attemptId, setAttemptId] = useState('')
-  const [savedPrice, setSavedPrice] = useState(null)
   const [historyOpen, setHistoryOpen] = useState(false)
   const [historyPage, setHistoryPage] = useState({ items: [], nextCursor: null, loading: false, error: false })
   const [pendingNavigation, setPendingNavigation] = useState(null)
   const [workspaceVersion, setWorkspaceVersion] = useState(0)
   const content = useRef(null)
-  const priceInputs = useRef(null)
   const historyRequest = useRef(0)
   const keyForAssessment = useMemo(() => `trustcar:cpo-assessment:${owner}`, [owner])
-  const valuationStorageKey = `${keyForAssessment}:${assessmentId}:valuation`
 
-  const applyWorkspace = useCallback(({ record, templateKey: selectedKey, template: loadedTemplate, savedPrice: latest }) => {
+  const applyWorkspace = useCallback(({ record, templateKey: selectedKey, template: loadedTemplate }) => {
     setTemplateKey(selectedKey)
     setTemplate(loadedTemplate)
     setAssessmentId(record?.id ?? '')
     setAnswers(record?.status === 'DRAFT' ? restoreDraftAnswers(record) : record?.submission?.answers || record?.answers || {})
     setAssessment(record?.status === 'SUBMITTED'
       ? { assessment: record.submission?.assessment, submittedAt: record.submittedAt, revision: record.revision } : null)
-    setSavedPrice(latest)
-    setPricingForm(null)
-    setPricingAnswers({})
-    setAttemptId('')
-    setPriceResult(null)
-    setEditPriceInputs(false)
     setMissing([])
     setUploadError(null)
-    setStep(0)
     setWorkspaceVersion(current => current + 1)
     if (record) safeStorage('set', keyForAssessment, record.id)
     else safeStorage('remove', keyForAssessment)
@@ -502,6 +402,7 @@ function LiveSellCarFlow({ owner }) {
 
   useEffect(() => {
     let active = true
+    forgetOldBrowserData()
     async function initialize() {
       try {
         const savedId = safeStorage('get', keyForAssessment)
@@ -513,27 +414,29 @@ function LiveSellCarFlow({ owner }) {
         const workspace = await loadWorkspace(record)
         if (active) applyWorkspace(workspace)
       } catch (failure) {
-        if (active) { setError(errorText(failure)); setLoad('error') }
+        if (active) { setLoadError(errorText(failure)); setLoad('error') }
       }
     }
     initialize()
     return () => { active = false }
   }, [applyWorkspace, keyForAssessment])
 
-  const eligible = assessment?.assessment?.status === 'PRELIMINARY_ELIGIBLE'
   const hasAssessment = Boolean(assessment)
   const fields = template?.fields || []
   const vehicleFields = fields.filter(field => ['make', 'model', 'year', 'mileage', 'variant'].includes(field.id))
   const inspectionFields = fields.filter(field => !vehicleFields.includes(field) && field.type !== 'IMAGE')
   const evidenceFields = fields.filter(field => field.type === 'IMAGE')
-  const errorsForMissing = new Set(missing)
   const waiting = Boolean(busy || uploading)
-  const isCalculating = busy === 'price'
-  const pricingBlocked = pricingForm?.status === 'BLOCKED' && pricingForm.reason !== 'VALUATION_INPUT_REQUIRED'
-  const hasPrice = priceResult?.status === 'ESTIMATED'
 
-  function focusStep(next) {
+  function selectRequest(id) {
+    setSearchParams(id ? { [REQUEST_PARAM]: id } : {})
+  }
+
+  function focusStep(next, id = null) {
     setStep(next)
+    setError('')
+    setNotice('')
+    if (id !== requestId) selectRequest(id)
     requestAnimationFrame(() => {
       content.current?.scrollIntoView({ block: 'start' })
       content.current?.focus({ preventScroll: true })
@@ -620,13 +523,12 @@ function LiveSellCarFlow({ owner }) {
     return saved
   }
 
-  async function uploadFiles(field, files, phase = 'assessment') {
-    if (!assessmentId && phase === 'valuation') return []
+  async function uploadFiles(field, files) {
     setError('')
     setNotice('')
     setUploadError(null)
     setUploading(field.id)
-    const current = phase === 'assessment' ? answers[field.id] : pricingAnswers[field.id]
+    const current = answers[field.id]
     const refs = Array.isArray(current) ? [...current] : []
     const initialCount = refs.length
     let syncing = false
@@ -636,10 +538,8 @@ function LiveSellCarFlow({ owner }) {
         const saved = await liveValuationApi.uploadEvidence(id, field.id, file)
         refs.push(saved.id)
       }
-      if (phase === 'assessment') {
-        syncing = true
-        await liveValuationApi.updateAssessment(id, { revision: template.revision, answers: { [field.id]: refs } })
-      }
+      syncing = true
+      await liveValuationApi.updateAssessment(id, { revision: template.revision, answers: { [field.id]: refs } })
       setNotice('Ảnh đã được tải lên.')
     } catch (failure) {
       const message = syncing
@@ -648,15 +548,8 @@ function LiveSellCarFlow({ owner }) {
       setUploadError({ id: field.id, message })
     } finally {
       if (refs.length > initialCount) {
-        if (phase === 'assessment') {
-          setAnswers(value => ({ ...value, [field.id]: refs }))
-          setMissing(value => value.filter(id => id !== field.id))
-        } else {
-          setAttemptId(idForAttempt())
-          setPriceResult(null)
-          safeStorage('remove', valuationStorageKey)
-          setPricingAnswers(value => ({ ...value, [field.id]: refs }))
-        }
+        setAnswers(value => ({ ...value, [field.id]: refs }))
+        setMissing(value => value.filter(id => id !== field.id))
       }
       setUploading('')
     }
@@ -690,94 +583,20 @@ function LiveSellCarFlow({ owner }) {
     }
   }
 
-  async function openPricing() {
-    if (!assessmentId || !eligible || waiting) return
-    if (pricingForm && !pricingBlocked) { focusStep(1); return }
-    setBusy('form')
-    setError('')
-    setNotice('')
-    try {
-      const form = await liveValuationApi.getValuationForm(assessmentId)
-      setPricingForm(form)
-      setMissing(form.missingFieldIds || [])
-      let restored = null
-      try { restored = JSON.parse(safeStorage('get', valuationStorageKey) || 'null') } catch { restored = null }
-      const nextAnswers = { ...(form.answers || {}), ...(restored?.answers || {}) }
-      const matchingType = priceTypeOf(form) === priceTypeOf(restored)
-      setPricingAnswers(nextAnswers)
-      setAttemptId((matchingType && restored?.attemptId) || idForAttempt())
-      setPriceResult(form.status === 'READY' && matchingType && restored?.result?.status === 'ESTIMATED' &&
-        priceTypeOf(restored.result) === priceTypeOf(form) ? restored.result : null)
-      focusStep(1)
-    } catch (failure) {
-      setError(errorText(failure))
-    } finally {
-      setBusy('')
-    }
-  }
-
-  function changePricingAnswer(fieldId, value) {
-    setPricingAnswers(current => ({ ...current, [fieldId]: value }))
-    setPriceResult(null)
-    setAttemptId(idForAttempt())
-    safeStorage('remove', valuationStorageKey)
-    setNotice('')
-  }
-
-  function editValuationInputs() {
-    setEditPriceInputs(true)
-    requestAnimationFrame(() => {
-      priceInputs.current?.scrollIntoView({ block: 'start' })
-      priceInputs.current?.focus({ preventScroll: true })
-    })
-  }
-
-  async function calculatePrice() {
-    if (!assessmentId || !pricingForm || pricingBlocked || waiting) return
-    const missingIds = missingFields(pricingForm.fields, pricingAnswers)
-    setMissing(missingIds)
-    if (missingIds.length) { setError('Bổ sung thông tin còn thiếu để tính giá.'); return }
-    const activeAttempt = !attemptId || needsNewAttempt(priceResult?.reason)
-      ? idForAttempt() : attemptId
-    const priceType = priceTypeOf(pricingForm)
-    setAttemptId(activeAttempt)
-    setBusy('price')
-    setError('')
-    setNotice('')
-    const attempt = { attemptId: activeAttempt, answers: pricingAnswers, priceType }
-    safeStorage('set', valuationStorageKey, JSON.stringify(attempt))
-    try {
-      const response = await liveValuationApi.estimate(assessmentId, activeAttempt,
-        requestAnswers(pricingAnswers, pricingForm.fields), priceType === PURCHASE_REFERENCE ? priceType : undefined)
-      const result = response.status === 'ESTIMATED' && priceTypeOf(response) !== priceType
-        ? { status: 'UNAVAILABLE', reason: 'PURCHASE_QUOTE_UNAVAILABLE' } : response
-      setPriceResult(result)
-      safeStorage('set', valuationStorageKey, JSON.stringify({ ...attempt, result }))
-      if (result.status === 'BLOCKED' && result.missingFieldIds?.length) setMissing(result.missingFieldIds)
-      if (result.status === 'ESTIMATED') {
-        setSavedPrice({ result, error: false })
-        setEditPriceInputs(false)
-        focusStep(1)
-      }
-    } catch (failure) {
-      setError(errorText(failure))
-    } finally {
-      setBusy('')
-    }
-  }
-
-  function renderFields(items, values, onChange, phase, layout = styles.fieldGrid) {
+  function renderFields(items, values, options, layout = styles.fieldGrid) {
+    const { onChange, onUpload, uploading: activeUpload, uploadError: failedUpload, missing: missingIds, disabled } = options
     return <div className={layout}>{items.map(field => (
       <div className={live.fieldCell} data-field={field.id} data-type={field.type} key={field.id}>
-        <DynamicField field={field} value={values[field.id]} disabled={waiting}
-          uploading={uploading === field.id} storedCount={Array.isArray(values[field.id]) ? values[field.id].length : 0}
+        <DynamicField field={field} value={values[field.id]} disabled={disabled}
+          uploading={activeUpload === field.id} storedCount={Array.isArray(values[field.id]) ? values[field.id].length : 0}
           assessmentId={assessmentId}
-          error={uploadError?.id === field.id ? uploadError.message
-            : errorsForMissing.has(field.id) ? 'Vui lòng hoàn tất mục này.' : ''}
-          onChange={onChange} onUpload={(item, files) => uploadFiles(item, files, phase)} />
+          error={failedUpload?.id === field.id ? failedUpload.message
+            : missingIds.includes(field.id) ? 'Vui lòng hoàn tất mục này.' : ''}
+          onChange={onChange} onUpload={onUpload} />
       </div>
     ))}</div>
   }
+  const assessmentFields = { onChange: changeAnswer, onUpload: uploadFiles, uploading, uploadError, missing, disabled: waiting }
 
   const historyControls = <>
     <div className={live.historyToolbar}>
@@ -793,10 +612,20 @@ function LiveSellCarFlow({ owner }) {
     </Modal>
   </>
 
-  if (load === 'loading') return <Section title="Đang mở phiếu đánh giá"><Skeleton active /></Section>
+  const stepNav = <Steps step={step} hasAssessment={hasAssessment} waiting={waiting} onSelect={next => focusStep(next)} />
+
+  // Theo dõi hồ sơ không phụ thuộc phiếu kiểm định, nên vẫn mở được khi phiếu đang tải hoặc bị lỗi.
+  if (step === 2) return <>
+    {stepNav}
+    <div className={`${styles.stack} ${live.stage}`} ref={content} tabIndex={-1}>
+      <SellRequestTracker requestId={requestId} onSelect={selectRequest} onStart={() => focusStep(0)} />
+      <ContactPanel />
+    </div>
+  </>
+  if (load === 'loading') return <>{stepNav}<Section title="Đang mở phiếu đánh giá"><Skeleton active /></Section></>
   if (load === 'error') return <div className={styles.stack}>
-    {historyControls}
-    <Alert showIcon type="error" title="Chưa thể mở phiếu kiểm định" description={error}
+    {stepNav}
+    <Alert showIcon type="error" title="Chưa thể mở phiếu kiểm định" description={loadError}
       action={<Button icon={<ReloadOutlined />} onClick={() => window.location.reload()}>Thử lại</Button>} />
     <ContactPanel />
   </div>
@@ -804,26 +633,13 @@ function LiveSellCarFlow({ owner }) {
   return (
     <>
       {historyControls}
-      <Steps step={step} eligible={eligible} hasAssessment={hasAssessment} waiting={waiting}
-        onSelect={next => (next === 1 ? openPricing() : focusStep(next))} />
+      {stepNav}
       <div className={`${styles.workspace} ${live.workspace}`}>
         <div className={`${styles.stack} ${styles.stage} ${live.stage}`} ref={content} tabIndex={-1} aria-busy={waiting}>
           {error && <Alert showIcon type="error" title={error} />}
           {notice && <Alert showIcon type="success" title={notice} />}
           {step === 0 && (hasAssessment ? (
-            <>
-              <AssessmentSummary assessment={assessment} template={template}
-                onPrice={openPricing} onContact={savedPrice?.result ? undefined : () => focusStep(2)}
-                waiting={waiting} loadingPrice={busy === 'form'} />
-              {savedPrice?.result && <PriceResult result={savedPrice.result} onContact={() => focusStep(2)} waiting={waiting} />}
-              {savedPrice?.error && <Alert showIcon type="warning" title="Chưa tải được giá đã lưu"
-                action={<Button size="small" loading={busy === 'savedPrice'} disabled={waiting} onClick={async () => {
-                  setBusy('savedPrice')
-                  setSavedPrice(await readSavedPrice(assessmentId))
-                  setBusy('')
-                }}>Thử lại</Button>} />}
-              {savedPrice && !savedPrice.result && !savedPrice.error && <p>Hồ sơ chưa có giá tham khảo đã lưu.</p>}
-            </>
+            <AssessmentSummary assessment={assessment} template={template} waiting={waiting} onContinue={() => focusStep(1)} />
           ) : (
             <div className={styles.stack} key={workspaceVersion}>
               <Section title="Thông tin xe" icon={<CarOutlined />} description="Nhập thông tin xe theo giấy tờ và đồng hồ ODO.">
@@ -844,17 +660,17 @@ function LiveSellCarFlow({ owner }) {
                       finally { setBusy('') }
                     }} />
                 </Field></div>}
-                {renderFields(vehicleFields, answers, changeAnswer, 'assessment', live.vehicleGrid)}
+                {renderFields(vehicleFields, answers, assessmentFields, live.vehicleGrid)}
               </Section>
               <Section title="Tiêu chí kiểm định của showroom" icon={<FileDoneOutlined />}
                 description="Kết quả tự đánh giá là sơ bộ; showroom sẽ xác minh trực tiếp trước khi thu mua.">
                 {template.criteria?.map(criterion => criterion.onsite && (
                   <div className={styles.criterion} key={criterion.id}><strong>{criterion.label}</strong><Tag>Kiểm tra trực tiếp</Tag></div>
                 ))}
-                {inspectionFields.length > 0 && renderFields(inspectionFields, answers, changeAnswer, 'assessment', live.checklist)}
+                {inspectionFields.length > 0 && renderFields(inspectionFields, answers, assessmentFields, live.checklist)}
                 {evidenceFields.length > 0 && <div className={live.evidenceSection}>
                   <h3>Ảnh kiểm định</h3>
-                  {renderFields(evidenceFields, answers, changeAnswer, 'assessment', live.evidenceGrid)}
+                  {renderFields(evidenceFields, answers, assessmentFields, live.evidenceGrid)}
                 </div>}
               </Section>
               <div className={styles.actions}>
@@ -864,52 +680,9 @@ function LiveSellCarFlow({ owner }) {
             </div>
           ))}
 
-          {step === 1 && (
-            <div className={styles.stack}>
-              {hasPrice && <PriceResult result={priceResult} onContact={() => focusStep(2)}
-                onEdit={pricingBlocked || editPriceInputs ? undefined : editValuationInputs} onLater={openHistory} waiting={waiting} />}
-              {pricingBlocked && !hasPrice && (
-                <Alert showIcon type="info" title="Chưa thể định giá" description={resultText[pricingForm.reason] || 'Showroom chưa thể định giá hồ sơ này.'} />
-              )}
-              {!isCalculating && !hasPrice && priceResult?.status === 'BLOCKED' && <Alert showIcon type="info"
-                title="Chưa thể tính giá" description={resultText[priceResult.reason] || 'Bổ sung thông tin hoặc liên hệ showroom.'} />}
-              {!isCalculating && !hasPrice && priceResult?.status === 'UNAVAILABLE' && <Alert showIcon type="warning"
-                title="Chưa thể tính giá tham khảo" description={resultText[priceResult.reason] || resultText.VALUATION_UNAVAILABLE} />}
-              {isCalculating && (
-                <div className={live.calculation} role="status">
-                  <span className={live.calculationLogo} aria-hidden="true">
-                    <img src={trustCarLogo} alt="" width={52} height={52} />
-                  </span>
-                  <div className={live.calculationText}>
-                    <strong>TrustCar đang tính giá tham khảo</strong>
-                    <p>Đang đối chiếu tình trạng xe với dữ liệu TrustCar và giá thị trường.</p>
-                  </div>
-                </div>
-              )}
-              {!pricingBlocked && pricingForm && (!hasPrice || editPriceInputs) && <div ref={priceInputs} tabIndex={-1} className={live.stage}>
-                <Section title="Thông tin định giá" icon={<CalculatorOutlined />}
-                  description="Kiểm tra đúng tên dòng xe. Nếu biết phiên bản, nhập riêng tên phiên bản, ví dụ 1.8V.">
-                  {renderFields(pricingForm.fields || [], pricingAnswers, changePricingAnswer, 'valuation')}
-                </Section>
-              </div>}
-              <div className={styles.actions}>
-                <Button size="large" icon={<ArrowLeftOutlined />} disabled={waiting} onClick={() => focusStep(0)}>Kết quả kiểm định</Button>
-                {(!hasPrice || editPriceInputs) && <div className={styles.endActions}>
-                  {!pricingBlocked && <Button size="large" type="primary" icon={<CalculatorOutlined />} loading={isCalculating}
-                    disabled={!pricingForm || waiting} onClick={calculatePrice}>
-                    {needsNewAttempt(priceResult?.reason) ? 'Tạo lượt định giá mới'
-                      : priceResult?.status === 'UNAVAILABLE' ? 'Thử lại'
-                        : priceTypeOf(pricingForm) === PURCHASE_REFERENCE ? 'Xem giá thu mua tham khảo' : 'Tính giá tham khảo'}
-                  </Button>}
-                  {!hasPrice && <Button size="large" icon={<PhoneOutlined />} disabled={waiting} onClick={() => focusStep(2)}>Liên hệ showroom</Button>}
-                </div>}
-              </div>
-            </div>
-          )}
-
-          {step === 2 && <div className={styles.stack}><ContactPanel vehicleName={vehicleNameOf(answers)} />
-            <Button size="large" onClick={() => focusStep(0)}>Quay lại hồ sơ</Button>
-          </div>}
+          {step === 1 && hasAssessment && <SellRequestForm key={assessmentId} assessmentId={assessmentId} defaultPhone={phone}
+            renderFields={renderFields} onBack={() => focusStep(0)} onTrack={() => focusStep(2)}
+            onSubmitted={({ id }) => focusStep(2, id)} />}
         </div>
         <VehicleAside answers={answers} fields={fields} assessment={assessment} />
       </div>
@@ -933,11 +706,11 @@ export default function LiveSellCarPage() {
         <header className={`${styles.masthead} ${live.masthead}`}>
           <div className={styles.introCopy}>
             <h1>Bán xe cho showroom</h1>
-            <p>Kiểm định sơ bộ và xem khoảng giá dựa trên tình trạng xe, kho TrustCar và dữ liệu thị trường.</p>
+            <p>Tự kiểm định, gửi hồ sơ và nhận giá tham khảo sau khi nhân viên TrustCar thẩm định.</p>
           </div>
           <div className={styles.showroomPhoto}><img src={showroomPhoto} alt="Xe tại showroom TrustCar" width="1240" height="744" fetchPriority="high" /></div>
         </header>
-        {owner ? <LiveSellCarFlow key={owner} owner={owner} /> : <Alert showIcon type="error" title="Không xác định được tài khoản đang dùng." />}
+        {owner ? <LiveSellCarFlow key={owner} owner={owner} phone={user?.phone} /> : <Alert showIcon type="error" title="Không xác định được tài khoản đang dùng." />}
       </div>
     </ConfigProvider>
   )
