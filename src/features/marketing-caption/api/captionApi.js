@@ -3,7 +3,7 @@
  *
  * Hợp đồng đã đối chiếu trên nhánh origin/feature/KAN-68-marketing-caption:
  *   body   { carId, tone?, platform?, length? }
- *   quyền  ADMIN, SALES_STAFF (verifyToken + requireRole)
+ *   quyền  MANAGER, SALES_STAFF (verifyToken + requireRole)
  *   trả    { captions: string[], hashtags: string[], imageSuggestion: { url, note },
  *            carId, cached?, source?: 'llm'|'template'|'mixed', droppedCount? }
  *   lỗi    CAR_NOT_FOUND (404), CAR_NOT_ADVERTISABLE (422), CAPTION_DAILY_LIMIT (429)

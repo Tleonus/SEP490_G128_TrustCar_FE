@@ -189,7 +189,7 @@ function InspectionEditor({ carId, inspectionId, permissions }) {
       {work.restored && <Alert type="info" showIcon title="Đã khôi phục phần đang soạn trong phiên này." />}
       {record?.status === 'DRAFT' && !form && (
         <Alert type="warning" showIcon title="Biên bản chưa có biểu mẫu đang áp dụng"
-          description="Quản trị viên cần gán mẫu phù hợp trước khi tiếp tục soạn hoặc nộp." />
+          description="Quản lý cần gán mẫu phù hợp trước khi tiếp tục soạn hoặc nộp." />
       )}
 
       <InspectionResult record={record} criteria={work.criteria} />

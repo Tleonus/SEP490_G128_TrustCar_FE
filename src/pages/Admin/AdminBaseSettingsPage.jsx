@@ -23,6 +23,8 @@ import { Field, SectionHeading } from './AdminSettingsFields'
 import AdminTestDriveSettingsSection from './AdminTestDriveSettingsSection'
 import { ADMIN_PATHS } from '../../router/paths'
 import { useAuthStore } from '../../store/useAuthStore'
+import { ROLES } from '../../constants/roles'
+import { hasAnyRole } from '../../utils/roles'
 
 const DAYS = [
   { key: 'monday', label: 'Th\u{1ee9} 2' },
@@ -45,7 +47,7 @@ function isValidTime(value) {
 
 export default function AdminBaseSettingsPage() {
   const user = useAuthStore((state) => state.user)
-  const isAdmin = user?.roleNames?.includes('ADMIN') || user?.roleName === 'ADMIN'
+  const isAdmin = hasAnyRole(user, [ROLES.MANAGER])
   const [settings, setSettings] = useState(getBaseSettings)
   const [savedSettings, setSavedSettings] = useState(getBaseSettings)
   const [saveState, setSaveState] = useState('idle')

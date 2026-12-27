@@ -27,7 +27,7 @@ export function approvalErrorMessage(error, fallback = 'Thao tác không thành 
   if (code && MESSAGE_BY_CODE[code]) return MESSAGE_BY_CODE[code]
 
   if (status === 401) return 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
-  if (status === 403) return 'Chỉ Quản trị viên mới được duyệt mở bán xe.'
+  if (status === 403) return 'Chỉ Quản lý mới được duyệt mở bán xe.'
   if (status === 404) return 'Không tìm thấy dữ liệu. Xe có thể đã bị xoá.'
   if (status === 409) return 'Trạng thái xe vừa thay đổi. Vui lòng tải lại danh sách.'
   if (status === 429) return 'Bạn thao tác quá nhanh. Vui lòng đợi trong giây lát.'

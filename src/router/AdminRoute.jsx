@@ -1,12 +1,10 @@
 import { Navigate, useLocation } from 'react-router-dom'
 import { useAuthStore } from '../store/useAuthStore'
-import { hasAnyRole } from '../utils/roles'
+import { canEnterAdminArea, outsideAdminPath } from '../utils/roles'
 
-// Khớp Roles thật của backend (TrustCar-BE-Develop/src/constants/appConstants.js):
-// ADMIN, SALES_STAFF và INSPECTOR đều có quyền đọc trong khu quản trị
-// (inspection:read / car:read), nên cả 3 role vào được; BE vẫn kiểm quyền cuối cùng.
-const ADMIN_ROLES = ['ADMIN', 'SALES_STAFF', 'INSPECTOR']
-
+// MANAGER, SALES_STAFF và INSPECTOR_STAFF đều có quyền đọc trong khu quản trị
+// (inspection:read / car:read); DELIVERY_STAFF chưa có màn hình nào nên về trang hồ sơ.
+// BE vẫn kiểm quyền cuối cùng.
 export default function AdminRoute({ children }) {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
   const user = useAuthStore((state) => state.user)
@@ -17,8 +15,8 @@ export default function AdminRoute({ children }) {
   }
 
   // KAN-93: kiểm tra toàn bộ roleNames, không chỉ role chính.
-  if (!hasAnyRole(user, ADMIN_ROLES)) {
-    return <Navigate to="/" replace />
+  if (!canEnterAdminArea(user)) {
+    return <Navigate to={outsideAdminPath(user)} replace />
   }
 
   return children

@@ -1,3 +1,5 @@
+import { ROLES } from '../../../constants/roles'
+
 /**
  * Logic thuần cho màn gán role nhân sự (KAN-93). Tách khỏi component để test được
  * không cần render. Backend là nguồn chân lý cuối cùng; ở đây chỉ dựng payload
@@ -10,7 +12,7 @@
  * ở đầu nếu người dùng vẫn chọn nó; nếu không, role được chọn đầu tiên trong danh
  * sách hiển thị lên đầu.
  *
- * @param {string[]} selectedNames  Tên các role đang tick (vd ['SALES_STAFF','INSPECTOR']).
+ * @param {string[]} selectedNames  Tên các role đang tick (vd ['SALES_STAFF','INSPECTOR_STAFF']).
  * @param {string}   primaryName    Role chính hiện tại (có thể null).
  * @param {Array<{_id:string,name:string}>} roles  Danh sách role gán được từ API.
  * @returns {string[]} roleIds theo thứ tự gửi lên.
@@ -42,25 +44,25 @@ export function addedRoles(currentNames, selectedNames) {
 }
 
 /**
- * Bỏ ADMIN khỏi một tài khoản là thao tác nguy hiểm: backend bắt buộc nhập lý do
- * (và vẫn chặn nếu đó là admin cuối cùng). UI dùng hàm này để hiện ô lý do ngay
+ * Bỏ MANAGER khỏi một tài khoản là thao tác nguy hiểm: backend bắt buộc nhập lý do
+ * (và vẫn chặn nếu đó là MANAGER cuối cùng). UI dùng hàm này để hiện ô lý do ngay
  * trong modal gán vai trò, tránh phải gọi API rồi mới biết thiếu.
  *
  * @param {string[]} currentNames  Vai trò hiện tại của tài khoản.
  * @param {string[]} selectedNames Vai trò người dùng đang tick.
  * @returns {boolean}
  */
-export function requiresAdminRemovalReason(currentNames, selectedNames) {
-  return (currentNames || []).includes('ADMIN') && !(selectedNames || []).includes('ADMIN')
+export function requiresManagerRemovalReason(currentNames, selectedNames) {
+  return (currentNames || []).includes(ROLES.MANAGER) && !(selectedNames || []).includes(ROLES.MANAGER)
 }
 
 /**
- * Kiểm tra sớm phía UI cho thao tác thu hồi ADMIN. Trả chuỗi lỗi tiếng Việt hoặc
+ * Kiểm tra sớm phía UI cho thao tác thu hồi MANAGER. Trả chuỗi lỗi tiếng Việt hoặc
  * null nếu hợp lệ — backend vẫn kiểm lại (400 REASON_REQUIRED / LAST_ADMIN).
  */
-export function validateAdminRemoval(currentNames, selectedNames, reason) {
-  if (!requiresAdminRemovalReason(currentNames, selectedNames)) return null
-  return (reason || '').trim() ? null : 'Vui lòng nhập lý do thu hồi vai trò Quản trị viên.'
+export function validateManagerRemoval(currentNames, selectedNames, reason) {
+  if (!requiresManagerRemovalReason(currentNames, selectedNames)) return null
+  return (reason || '').trim() ? null : 'Vui lòng nhập lý do thu hồi vai trò Quản lý.'
 }
 
 /**

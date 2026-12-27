@@ -9,10 +9,7 @@ import styles from './LoginPage.module.css'
 import { signInWithGoogle } from '../../config/firebase'
 import { ADMIN_PATHS } from '../../router/paths'
 import { loginDestination } from '../../features/test-drive-booking/utils/resumeBooking'
-import { hasAnyRole } from '../../utils/roles'
-
-// KAN-93/94: các role nội bộ được vào khu quản trị (khớp AdminRoute).
-const STAFF_ROLES = ['ADMIN', 'SALES_STAFF', 'INSPECTOR']
+import { staffDestination } from '../../utils/roles'
 
 export default function LoginPage() {
   const navigate = useNavigate()
@@ -33,12 +30,9 @@ export default function LoginPage() {
     const ok = await login(values)
     if (!ok) return
     const user = useAuthStore.getState().user
-    // KAN-93: nhân sự có thể giữ nhiều role; INSPECTOR cũng thuộc khu quản trị.
-    if (hasAnyRole(user, STAFF_ROLES)) {
-      const from = location.state?.from
-      const destination = from?.pathname?.startsWith('/admin/')
-        ? `${from.pathname}${from.search || ''}${from.hash || ''}`
-        : ADMIN_PATHS.overview
+    // Nhân sự vào khu quản trị hoặc trang hồ sơ, tùy vai trò.
+    const destination = staffDestination(user, location.state?.from, ADMIN_PATHS.overview)
+    if (destination) {
       navigate(destination, { replace: true })
     } else {
       // quay về đúng trang đang xem (giữ ?query, ví dụ ?datlich= để mở lại hộp đặt lịch lái thử)

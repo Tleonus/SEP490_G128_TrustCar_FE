@@ -3,7 +3,7 @@
  *
  * Nguồn dữ liệu là API có thật trên Backend, KHÔNG dùng mock:
  *   GET /manage/cars  (car:read) – mọi trạng thái, có price / status / soldAt / make
- *   GET /leads        (ADMIN, SALES_STAFF) – lead mới nhất, đã populate customer + car
+ *   GET /leads        (MANAGER, SALES_STAFF) – lead mới nhất, đã populate customer + car
  *
  * Backend chưa có API analytics/revenue. Doanh thu vì vậy được cộng từ `price` của xe
  * đã SOLD trong tháng, KHÔNG phải giá chốt thực tế (SaleRecord.finalPrice chưa có route).

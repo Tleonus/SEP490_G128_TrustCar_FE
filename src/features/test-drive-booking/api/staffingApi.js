@@ -37,7 +37,7 @@ export async function markAttendance(date, staffId, present) {
   return response.data.data
 }
 
-/** ADMIN cho / bỏ quyền điểm danh của một nhân viên. */
+/** MANAGER cho / bỏ quyền điểm danh của một nhân viên. */
 export async function setAttendanceKeeper(staffId, enabled) {
   const response = await api.patch(`/staff-attendance/keepers/${staffId}`, { enabled })
   return response.data.data

@@ -43,7 +43,7 @@ export async function cancelDeposit(id, reason) {
   return data?.data
 }
 
-/** GET /deposits – nhân viên (ADMIN, SALES_STAFF). */
+/** GET /deposits – nhân viên (MANAGER, SALES_STAFF). */
 export async function fetchDepositsForStaff(params = {}) {
   const { data } = await api.get('/deposits', { params })
   return { items: data?.data ?? [], meta: data?.meta ?? null }
@@ -66,7 +66,7 @@ export async function completeDeposit(id, payload) {
   return data?.data
 }
 
-/** PATCH /deposits/:id/refund – ADMIN ghi nhận đã hoàn cọc. */
+/** PATCH /deposits/:id/refund – MANAGER ghi nhận đã hoàn cọc. */
 export async function refundDeposit(id, { refundAmount, refundReference, note }) {
   const { data } = await api.patch(`/deposits/${id}/refund`, {
     refundAmount,
