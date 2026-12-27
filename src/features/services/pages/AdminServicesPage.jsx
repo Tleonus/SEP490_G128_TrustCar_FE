@@ -8,14 +8,15 @@ import {
 } from '../api/servicesApi'
 import { useAuthStore } from '../../../store/useAuthStore'
 import { hasAnyRole } from '../../../utils/roles'
+import { ROLES } from '../../../constants/roles'
 import styles from '../styles/AdminServicesPage.module.css'
 
 const formatPrice = (value) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(value)
 
-/** KAN-96 — CRUD 6 gói dịch vụ showroom. ADMIN có đủ quyền, SALES_STAFF chỉ đọc. */
+/** KAN-96 — CRUD 6 gói dịch vụ showroom. MANAGER có đủ quyền, SALES_STAFF chỉ đọc. */
 export default function AdminServicesPage() {
   const currentUser = useAuthStore((state) => state.user)
-  const canWrite = hasAnyRole(currentUser, ['ADMIN'])
+  const canWrite = hasAnyRole(currentUser, [ROLES.MANAGER])
   const [filter, setFilter] = useState({ status: undefined, search: '' })
   const [response, setResponse] = useState(null)
   const [reloadKey, setReloadKey] = useState(0)

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Modal, Input, Alert } from 'antd'
 import { roleBadgeClass, roleLabel } from '../constants/userManagementConstants'
-import { requiresAdminRemovalReason, validateAdminRemoval } from '../utils/roleSelection'
+import { requiresManagerRemovalReason, validateManagerRemoval } from '../utils/roleSelection'
 import RoleCheckboxGroup from './RoleCheckboxGroup'
 import styles from '../styles/UserManagementPage.module.css'
 
@@ -11,7 +11,7 @@ import styles from '../styles/UserManagementPage.module.css'
  * Lưu ý nghiệp vụ hiển thị cho người dùng: BE tăng tokenVersion khi đổi role, nên
  * phiên đang mở của nhân sự đó bị thu hồi ngay — họ phải đăng nhập lại.
  *
- * Tách quyền ADMIN: bỏ ADMIN bắt buộc nhập lý do (BE lưu vào Nhật ký hoạt động và
+ * Tách quyền MANAGER: bỏ MANAGER bắt buộc nhập lý do (BE lưu vào Nhật ký hoạt động và
  * từ chối nếu đó là admin cuối cùng), nên modal hiện ô lý do ngay khi bỏ tick.
  */
 const { TextArea } = Input
@@ -23,12 +23,12 @@ export default function RoleAssignModal({ user, roles, open, saving, onCancel, o
   const [touched, setTouched] = useState(false)
 
   const willRemove = current.filter((n) => !selected.includes(n))
-  const needsReason = requiresAdminRemovalReason(current, selected)
-  const reasonError = touched ? validateAdminRemoval(current, selected, reason) : null
+  const needsReason = requiresManagerRemovalReason(current, selected)
+  const reasonError = touched ? validateManagerRemoval(current, selected, reason) : null
 
   const handleOk = () => {
     setTouched(true)
-    if (validateAdminRemoval(current, selected, reason)) return
+    if (validateManagerRemoval(current, selected, reason)) return
     onSave(selected, needsReason ? reason.trim() : undefined)
   }
 
@@ -40,7 +40,7 @@ export default function RoleAssignModal({ user, roles, open, saving, onCancel, o
       confirmLoading={saving}
       okText="Lưu vai trò"
       cancelText="Hủy"
-      okButtonProps={{ disabled: Boolean(validateAdminRemoval(current, selected, reason)) }}
+      okButtonProps={{ disabled: Boolean(validateManagerRemoval(current, selected, reason)) }}
       onOk={handleOk}
       destroyOnHidden
     >
@@ -76,8 +76,8 @@ export default function RoleAssignModal({ user, roles, open, saving, onCancel, o
           <Alert
             type="warning"
             showIcon
-            title="Thu hồi quyền Quản trị viên"
-            description="Hệ thống phải còn ít nhất một quản trị viên đang hoạt động. Lý do sẽ được lưu vào Nhật ký hoạt động."
+            title="Thu hồi vai trò Quản lý"
+            description="Hệ thống phải còn ít nhất một Quản lý đang hoạt động. Lý do sẽ được lưu vào Nhật ký hoạt động."
             style={{ marginBottom: 12 }}
           />
           <label style={{ display: 'block', fontWeight: 500, marginBottom: 6 }}>

@@ -11,7 +11,7 @@ import styles from '../styles/UserManagementPage.module.css'
 /**
  * Trang "Quản lý người dùng" (/admin/nguoi-dung, bọc AdminOnlyRoute).
  *
- * KAN-93: hiển thị mọi vai trò của từng nhân sự và cho phép ADMIN gán/bỏ nhiều
+ * KAN-93: hiển thị mọi vai trò của từng nhân sự và cho phép MANAGER gán/bỏ nhiều
  * vai trò cùng lúc.
  * KAN-101: thêm 3 action nguy hiểm (đặt lại mật khẩu, khoá, mở khoá) qua dropdown
  * kebab, cộng với badge trạng thái khoá và lý do khoá (ADMIN_LOCK / AUTO_RATE_LIMIT).
@@ -28,7 +28,7 @@ function StatusCell({ user, styles, now }) {
   if (isLockedAt(user, now)) {
     const label = user.lockedReason === 'AUTO_RATE_LIMIT'
       ? 'Khoá tự động (đăng nhập sai nhiều lần)'
-      : 'Đã khoá (quản trị viên)'
+      : 'Đã khoá (quản lý)'
     return <Tag color="red" style={{ margin: 0 }}>{label}</Tag>
   }
   return (

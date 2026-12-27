@@ -1,7 +1,7 @@
 import api from './api'
 
 // Backend thật (TrustCar-BE-Develop): /api/v1/manage/cars (yêu cầu đăng nhập + quyền car:read,
-// cả role ADMIN và SALES_STAFF đều có quyền này - xem ROLE_PERMISSIONS trong appConstants.js).
+// cả role MANAGER và SALES_STAFF đều có quyền này - xem ROLE_PERMISSIONS trong appConstants.js).
 // Khác với /public/cars: trả về TẤT CẢ trạng thái xe (INCOMING, MAINTENANCE, AVAILABLE, RESERVED,
 // SOLD, DELISTED), không chỉ AVAILABLE - dùng cho màn quản trị kho xe (SCR-M03).
 //

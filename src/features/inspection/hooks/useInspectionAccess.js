@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import api from '../../../services/api'
+import { ROLES } from '../../../constants/roles'
 import { rolesOf } from '../../../utils/roles'
 
 const defaultPermissions = {
-  ADMIN: ['inspection:read'],
-  INSPECTOR: ['inspection:read', 'inspection:write', 'inspection:submit'],
-  SALES_STAFF: ['inspection:read'],
+  [ROLES.MANAGER]: ['inspection:read'],
+  [ROLES.INSPECTOR_STAFF]: ['inspection:read', 'inspection:write', 'inspection:submit'],
+  [ROLES.SALES_STAFF]: ['inspection:read'],
 }
 
 export function inspectionPermissions(user) {
@@ -16,7 +17,7 @@ export function inspectionPermissions(user) {
     ? populated.flatMap((role) => role.permissions)
     : user?.role?.permissions ?? roles.flatMap((role) => defaultPermissions[role] ?? [])
   const permissions = new Set(user?.permissions ?? granted)
-  const inspector = roles.includes('INSPECTOR')
+  const inspector = roles.includes(ROLES.INSPECTOR_STAFF)
   const canRead = permissions.has('inspection:read')
   return {
     read: inspector && canRead,

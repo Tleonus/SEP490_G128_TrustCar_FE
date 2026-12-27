@@ -14,7 +14,7 @@ const COPY = {
   },
   [CERT_ERROR.FORBIDDEN]: {
     title: 'Không có quyền truy cập',
-    message: 'Chỉ tài khoản Quản trị viên hoặc Nhân viên kinh doanh được xem chứng nhận CPO.',
+    message: 'Chỉ tài khoản Quản lý hoặc Nhân viên kinh doanh được xem chứng nhận CPO.',
   },
   [CERT_ERROR.NOT_FOUND]: {
     title: 'Không tìm thấy chứng nhận',

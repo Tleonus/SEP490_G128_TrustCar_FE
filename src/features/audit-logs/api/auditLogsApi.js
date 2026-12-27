@@ -1,6 +1,6 @@
 import api from '../../../services/api'
 
-// Gọi API nhật ký hoạt động (KAN-92: GET /api/v1/manage/audit-logs, chỉ ADMIN, chỉ đọc). Dùng axios `api` nên tự gắn token.
+// Gọi API nhật ký hoạt động (KAN-92: GET /api/v1/manage/audit-logs, chỉ MANAGER, chỉ đọc). Dùng axios `api` nên tự gắn token.
 // Không bắt lỗi: lỗi axios được ném lên hook, phân loại bằng classifyAuditError. Không tự thử lại.
 // Ref: .sdd/features/system-audit-logs/SPEC.md#REQ-F02, #REQ-F07, NFR-F02
 

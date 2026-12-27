@@ -3,7 +3,7 @@
  *
  * Dùng endpoint có thật, không mock:
  *  - GET /manage/cars?page=&limit=100   (car:read)  → mọi trạng thái, có price/status/soldAt/make
- *  - GET /leads?page=&limit=100         (ADMIN, SALES_STAFF)
+ *  - GET /leads?page=&limit=100         (MANAGER, SALES_STAFF)
  *
  * Phân trang: parsePagination của Backend giới hạn 100 xe/trang, nên phải tải lần lượt
  * từng trang. Có trần CAR_MAX_PAGES để một kho quá lớn không treo trình duyệt; khi chạm

@@ -51,6 +51,7 @@ import {
 import { ADMIN_PATHS } from '../../../router/paths'
 import { useAuthStore } from '../../../store/useAuthStore'
 import { hasAnyRole } from '../../../utils/roles'
+import { ROLES } from '../../../constants/roles'
 import { ErrorState } from '../../../components/common/StateBlock'
 import { useAnalyticsOverview } from '../hooks/useAnalyticsOverview'
 import {
@@ -95,9 +96,9 @@ function StockTile({ label, value, icon, tone, to, loading }) {
 export default function AdminDashboardPage() {
   const { cars, leads, leadsAvailable, partial, carTotal, loading, error, reload } = useDashboardData()
   // KAN-93: xét mọi vai trò của tài khoản, không chỉ vai trò chính.
-  const isAdmin = useAuthStore((state) => hasAnyRole(state.user, ['ADMIN']))
+  const isAdmin = useAuthStore((state) => hasAnyRole(state.user, [ROLES.MANAGER]))
 
-  // KAN-100 — chỉ ADMIN mới được xem phân tích chi tiết; vai trò khác không gọi API (tránh 403).
+  // KAN-100 — chỉ MANAGER mới được xem phân tích chi tiết; vai trò khác không gọi API (tránh 403).
   const analytics = useAnalyticsOverview({ enabled: isAdmin })
 
   const kpis = computeKpis(cars)
@@ -294,7 +295,7 @@ export default function AdminDashboardPage() {
               : <RecentNewCarsTable cars={latestNew} />}
           </div>
 
-          {/* KAN-100 — Phân tích chi tiết (chỉ ADMIN) */}
+          {/* KAN-100 — Phân tích chi tiết (chỉ MANAGER) */}
           {isAdmin && (
             <section className={styles.analyticsSection} aria-labelledby="analytics-section-title">
               <header className={styles.blockHead}>

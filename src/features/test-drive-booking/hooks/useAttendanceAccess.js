@@ -4,8 +4,8 @@ import { fetchMyProfile } from '../api/staffingApi'
 import { canTakeAttendance } from '../utils/staffing'
 
 /**
- * Tài khoản đang đăng nhập có được điểm danh không. ADMIN: luôn được. Nhân viên khác: đọc lại hồ sơ (`/auth/me`)
- * một lần để thấy quyền ADMIN vừa bật/tắt mà không cần đăng nhập lại; lỗi mạng thì dùng thông tin đã lưu.
+ * Tài khoản đang đăng nhập có được điểm danh không. MANAGER: luôn được. Nhân viên khác: đọc lại hồ sơ (`/auth/me`)
+ * một lần để thấy quyền MANAGER vừa bật/tắt mà không cần đăng nhập lại; lỗi mạng thì dùng thông tin đã lưu.
  * @returns {boolean}
  */
 export function useAttendanceAccess() {

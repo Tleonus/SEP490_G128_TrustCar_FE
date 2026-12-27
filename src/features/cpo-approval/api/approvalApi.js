@@ -4,7 +4,7 @@
  * Endpoint có thật trên Backend (đã đối chiếu routes/inspectionRoutes.js và carRoutes.js):
  *  - GET /manage/cars?status=...          danh sách xe theo trạng thái (car:read)
  *  - GET /manage/cars/:id                 chi tiết xe (ảnh, ODO, thông số)
- *  - PUT /inspections/cars/:id/approve-sale   duyệt mở bán (ADMIN, APPROVED_CPO → AVAILABLE)
+ *  - PUT /inspections/cars/:id/approve-sale   duyệt mở bán (MANAGER, APPROVED_CPO → AVAILABLE)
  *
  * Endpoint ticket yêu cầu nhưng Backend CHƯA có (không gọi, không giả lập):
  *  - PUT /inspections/:id/approve
@@ -44,7 +44,7 @@ export async function getCarDetail(carId) {
 
 /**
  * Duyệt mở bán: APPROVED_CPO → AVAILABLE.
- * Backend tự ghi listedDate nếu xe chưa có. Chỉ ADMIN gọi được (403 với role khác).
+ * Backend tự ghi listedDate nếu xe chưa có. Chỉ MANAGER gọi được (403 với role khác).
  * @returns {object} xe sau khi cập nhật
  */
 export async function approveSale(carId) {

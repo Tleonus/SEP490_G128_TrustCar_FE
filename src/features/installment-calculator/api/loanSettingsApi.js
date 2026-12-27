@@ -1,6 +1,6 @@
 import api from '../../../services/api'
 
-// Cấu hình tính trả góp (KAN-63): GET /settings/loan công khai, PUT chỉ ADMIN.
+// Cấu hình tính trả góp (KAN-63): GET /settings/loan công khai, PUT chỉ MANAGER.
 // Trang tính và khối ở trang chi tiết xe dùng chung một lần tải (bộ nhớ đệm trong phiên trang);
 // admin lưu xong thì xoá bộ đệm để trang tính mở sau đó thấy số mới.
 
@@ -23,7 +23,7 @@ export async function fetchLoanSettingsFresh() {
 }
 
 /**
- * Lưu cấu hình (ADMIN). Gửi danh sách ngân hàng → BE tự lấy lãi chatbot theo ngân hàng liên kết.
+ * Lưu cấu hình (MANAGER). Gửi danh sách ngân hàng → BE tự lấy lãi chatbot theo ngân hàng liên kết.
  * @param {{ minDownPaymentPct: number, minTermMonths: number, maxTermMonths: number, banks: object[] }} body
  */
 export async function saveLoanSettings(body) {

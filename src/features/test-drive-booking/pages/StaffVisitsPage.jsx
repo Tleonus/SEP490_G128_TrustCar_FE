@@ -9,9 +9,9 @@ import { useAttendanceAccess } from '../hooks/useAttendanceAccess'
 import styles from '../styles/StaffVisits.module.css'
 
 /**
- * Lịch lái thử cho nhân viên (/admin/lich-lai-thu, ADMIN và SALES_STAFF qua AdminRoute).
+ * Lịch lái thử cho nhân viên (/admin/lich-lai-thu, MANAGER và SALES_STAFF qua AdminRoute).
  * Các tab: "Danh sách lượt" (xác nhận, hủy có lý do, đổi lịch, đổi người phụ trách, cờ nhắc việc), "Lịch trống" (xem ai đã
- * đặt khung nào), "Lịch" và "Điểm danh" (chỉ ADMIN hoặc nhân viên được ADMIN giao quyền).
+ * đặt khung nào), "Lịch" và "Điểm danh" (chỉ MANAGER hoặc nhân viên được MANAGER giao quyền).
  * Nút "Đặt hộ khách" ở tiêu đề. Tab "Lịch trống" chỉ được dựng khi mở lần đầu nên đúng một lần gọi API.
  *
  * @ears .sdd/features/test-drive-booking/SPEC.md#REQ-F13

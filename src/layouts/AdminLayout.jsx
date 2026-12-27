@@ -24,6 +24,8 @@ import { canReadSellRequests } from '../features/sell-car/sellCarAccess'
 import Icon from '../features/vehicle-intake/components/VehicleIntakeIcon'
 import { useAuthStore } from '../store/useAuthStore'
 import { ADMIN_PATHS } from '../router/paths'
+import { ADMIN_AREA_ROLES, DESK_ROLES, ROLES, ROLE_LABELS } from '../constants/roles'
+import { rolesOf } from '../utils/roles'
 import logo from '../assets/logo-transparent.png'
 import styles from './AdminLayout.module.css'
 
@@ -61,13 +63,13 @@ function readStoredGroups() {
  *  - desk       : nhân viên bán hàng + quản trị — kho xe, CRM, cọc, lịch hẹn, nội dung
  *  - inspection : kiểm định viên + quản trị — hàng chờ, biên bản, chứng nhận CPO
  *  - shared     : cả 3 đều xem được (chứng nhận CPO ở mức đọc)
- *  - admin      : chỉ quản trị viên
+ *  - admin      : chỉ quản lý
  */
 const NAV_ROLES = {
-  desk: ['ADMIN', 'SALES_STAFF'],
-  inspection: ['ADMIN', 'INSPECTOR'],
-  shared: ['ADMIN', 'SALES_STAFF', 'INSPECTOR'],
-  admin: ['ADMIN'],
+  desk: DESK_ROLES,
+  inspection: [ROLES.MANAGER, ROLES.INSPECTOR_STAFF],
+  shared: ADMIN_AREA_ROLES,
+  admin: [ROLES.MANAGER],
 }
 
 const NAV_GROUPS = [
@@ -213,17 +215,6 @@ const NAV_GROUPS = [
 
 const ALL_NAV_ITEMS = NAV_GROUPS.flatMap((group) => group.items)
 
-const ADMIN_ROLE_LABELS = {
-  ADMIN: 'Quản trị viên',
-  SALES_STAFF: 'Nhân viên bán hàng',
-  INSPECTOR: 'Kiểm định viên',
-}
-
-/** Role của user dưới dạng mảng (KAN-93: một người có thể giữ nhiều role). */
-const rolesOf = (user) => (
-  user?.roleNames?.length ? user.roleNames : (user?.roleName ? [user.roleName] : [])
-)
-
 function itemMatchesPath(item, pathname) {
   const candidates = item.matchPaths || [item.to]
   return candidates.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))
@@ -344,14 +335,13 @@ export default function AdminLayout() {
   const currentPage = resolveCurrentPage(pathname)
   const displayName = user?.fullName || user?.email || 'Tài khoản quản lý'
   const userRoles = rolesOf(user)
-  const isAdmin = userRoles.includes('ADMIN')
+  const isAdmin = userRoles.includes(ROLES.MANAGER)
   // Hiển thị đủ vai trò của tài khoản kiêm nhiệm, không chỉ vai trò chính.
-  const roleLabel = userRoles.map((role) => ADMIN_ROLE_LABELS[role]).filter(Boolean).join(' · ')
-    || ADMIN_ROLE_LABELS[user?.roleName]
+  const roleLabel = userRoles.map((role) => ROLE_LABELS[role]).filter(Boolean).join(' · ')
     || 'Nhân viên'
-  const isInspectionCrew = userRoles.includes('INSPECTOR') && !userRoles.includes('SALES_STAFF')
+  const isInspectionCrew = userRoles.includes(ROLES.INSPECTOR_STAFF) && !userRoles.includes(ROLES.SALES_STAFF)
   const workspaceEyebrow = isAdmin
-    ? 'ADMIN WORKSPACE'
+    ? 'MANAGER WORKSPACE'
     : isInspectionCrew ? 'INSPECTION WORKSPACE' : 'SALES WORKSPACE'
   const initials = displayName.trim().split(/\s+/).slice(-2).map((part) => part[0]).join('').toUpperCase()
 

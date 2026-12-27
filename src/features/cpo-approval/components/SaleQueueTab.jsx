@@ -2,7 +2,7 @@
  * KAN-56 – Tab "Chờ duyệt mở bán".
  *
  * Danh sách xe APPROVED_CPO (GET /manage/cars?status=APPROVED_CPO) và nút "Duyệt mở bán"
- * gọi PUT /inspections/cars/:id/approve-sale — endpoint thật, chỉ ADMIN gọi được.
+ * gọi PUT /inspections/cars/:id/approve-sale — endpoint thật, chỉ MANAGER gọi được.
  * Backend chuyển xe sang AVAILABLE và ghi listedDate nếu xe chưa có.
  * Không giả lập: nếu Backend từ chối (xe đã đổi trạng thái, 403, 404) thì báo lỗi thật.
  */
