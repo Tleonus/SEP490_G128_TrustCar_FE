@@ -1,27 +1,30 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Alert, Button, Input, Modal, Select, Skeleton, Tag } from 'antd'
+import { Alert, Button, Skeleton, Tag } from 'antd'
 import {
   CameraOutlined, CarOutlined, DollarOutlined, FileDoneOutlined, HistoryOutlined, PhoneOutlined, UserSwitchOutlined,
 } from '@ant-design/icons'
 import { ROLE_LABELS } from '../../constants/roles'
 import { formatPrice } from '../../utils/format'
-import { fetchStaffUsers } from '../user-management/api/userManagementApi'
+import ContractPanel from './ContractPanel'
+import { contractActions, contractErrorText } from './contractRules'
 import InspectionEditor from './InspectionEditor'
 import PurchaseReview from './PurchaseReview'
 import ReviewEditor from './ReviewEditor'
-import { Field, Section, StatusTag, Timestamp } from './SellCarCommon'
+import { Section, StatusTag, Timestamp } from './SellCarCommon'
 import { staffSellRequestApi } from './sellRequestApi'
+import { ReasonDialog, ReassignDialog } from './StaffDialogs'
 import StaffPhotos from './StaffPhotos'
 import {
-  actionLabel, checklistResultLabel, formatRange, HANDLER_ROLES, MAX_TEXT_LENGTH, needsFreshCopy, sellRequestErrorText,
+  actionLabel, checklistResultLabel, formatRange, needsFreshCopy, sellRequestErrorText,
   staffActions, vehicleFacts, vehicleTitle,
 } from './sellRequestRules'
 import { useLoad } from './useLoad'
 import VisitArrival from './VisitArrival'
 import styles from './SellCar.module.css'
 
-const DRAFT_SAVED = 'Đã lưu nháp thẩm định lần 2.'
-const loadHandlers = ({ signal }) => fetchStaffUsers({ roles: HANDLER_ROLES.join(','), isActive: true, limit: 100 }, signal)
+/** Các câu này hiện ngay cạnh nút, để không cắt ngang người đang nhập. */
+const QUIET_NOTICES = ['Đã lưu nháp thẩm định lần 2.', 'Đã lưu nháp hợp đồng.']
+const [DRAFT_SAVED] = QUIET_NOTICES
 
 /** @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F11 */
 function CustomerSubmission({ request }) {
@@ -75,69 +78,12 @@ function History({ entries }) {
           <li key={`${entry.at}-${entry.action}`}>
             <strong>{actionLabel(entry.action)}</strong>
             <span>{[entry.actorName, ROLE_LABELS[entry.actorRole]].filter(Boolean).join(' · ')}{' · '}<Timestamp value={entry.at} /></span>
-            {entry.action === 'REASSIGN' && <span>{entry.detail?.previousAssignee || 'Chưa có tên'} → {entry.detail?.assignee || 'Chưa có tên'}</span>}
+            {['REASSIGN', 'REASSIGN_CONTRACT'].includes(entry.action) && entry.detail && <span>{entry.detail.previousAssignee || 'Chưa có'} → {entry.detail.assignee || 'Chưa có tên'}</span>}
             {entry.reason && <span className={styles.longText}>Lý do: {entry.reason}</span>}
           </li>
         ))}
       </ol>
     </Section>
-  )
-}
-
-/** Các thao tác bắt buộc có lý do. `call` là API, `done` là câu báo khi xong. */
-const REASON_DIALOGS = {
-  reject: {
-    title: 'Từ chối hồ sơ?', okText: 'Từ chối hồ sơ', text: 'Khách sẽ thấy lý do này. Hồ sơ đã từ chối không mở lại được.',
-    call: staffSellRequestApi.reject, done: 'Đã từ chối hồ sơ.',
-  },
-  returnCar: {
-    title: 'Trả xe và kết thúc hồ sơ?', okText: 'Trả xe', text: 'Khách sẽ thấy lý do này. Hồ sơ đã kết thúc không mở lại được.',
-    call: staffSellRequestApi.returnCar, done: 'Đã trả xe và kết thúc hồ sơ.',
-  },
-  rejectPurchase: {
-    title: 'Từ chối kết quả thẩm định?', okText: 'Từ chối kết quả',
-    text: 'Chỉ nhân viên thấy lý do này. Hồ sơ về lại người phụ trách để sửa giá, gửi lại hoặc trả xe.',
-    call: staffSellRequestApi.rejectPurchase, done: 'Đã trả kết quả về người phụ trách.',
-  },
-}
-
-/** @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F16 */
-function ReasonModal({ title, okText, text, busy, error, onCancel, onConfirm }) {
-  const [reason, setReason] = useState('')
-  const [missing, setMissing] = useState(false)
-  return (
-    <Modal open title={title} okText={okText} cancelText="Đóng" confirmLoading={busy}
-      okButtonProps={{ danger: true }} cancelButtonProps={{ disabled: busy }} onCancel={onCancel}
-      onOk={() => (reason.trim() ? onConfirm(reason.trim()) : setMissing(true))}>
-      <div className={styles.stack}>
-        <p>{text}</p>
-        <Field id="close-reason" label="Lý do" required error={missing ? 'Nhập lý do.' : ''}>
-          <Input.TextArea id="close-reason" rows={3} maxLength={MAX_TEXT_LENGTH} value={reason} disabled={busy}
-            aria-invalid={missing} status={missing ? 'error' : undefined}
-            onChange={(event) => { setReason(event.target.value); setMissing(false) }} />
-        </Field>
-        {error && <Alert showIcon type="error" title={error} />}
-      </div>
-    </Modal>
-  )
-}
-
-function ReassignModal({ assignee, busy, error, onCancel, onConfirm }) {
-  const { loading, data, error: loadError, reload } = useLoad(loadHandlers)
-  const [assigneeId, setAssigneeId] = useState(null)
-  const options = (data?.items ?? []).filter(({ _id }) => _id !== assignee?.id).map(({ _id, fullName }) => ({ value: _id, label: fullName }))
-  return (
-    <Modal open title="Giao lại hồ sơ" okText="Giao hồ sơ" cancelText="Đóng" confirmLoading={busy} onCancel={onCancel}
-      okButtonProps={{ disabled: !assigneeId }} cancelButtonProps={{ disabled: busy }} onOk={() => onConfirm(assigneeId)}>
-      <div className={styles.stack}>
-        <Field id="reassign-to" label="Người phụ trách mới" required>
-          <Select id="reassign-to" size="large" className={styles.fullWidth} showSearch={{ optionFilterProp: 'label' }} loading={loading} disabled={busy}
-            placeholder="Chọn nhân viên" options={options} value={assigneeId} onChange={setAssigneeId} />
-        </Field>
-        {loadError && <Alert showIcon type="error" title="Chưa tải được danh sách nhân viên" action={<Button size="small" onClick={reload}>Thử lại</Button>} />}
-        {error && <Alert showIcon type="error" title={error} />}
-      </div>
-    </Modal>
   )
 }
 
@@ -157,9 +103,8 @@ export default function StaffSellRequest({ requestId, user }) {
   const [editorKey, setEditorKey] = useState(0)
   const [revising, setRevising] = useState(false)
   const messages = useRef(null)
-  // Lưu nháp lần 2 báo ngay cạnh nút, để không cắt ngang người đang nhập.
   useEffect(() => {
-    if (failure || conflict || (notice && notice !== DRAFT_SAVED)) messages.current?.scrollIntoView({ block: 'center' })
+    if (failure || conflict || (notice && !QUIET_NOTICES.includes(notice))) messages.current?.scrollIntoView({ block: 'center' })
   }, [failure, conflict, notice])
 
   if (!request) return loading ? <Section title="Đang mở hồ sơ"><Skeleton active /></Section>
@@ -173,7 +118,7 @@ export default function StaffSellRequest({ requestId, user }) {
       setData(await action())
       setDialog(null)
       setNotice(done)
-      if (name !== 'reassign') setEditorKey((current) => current + 1)
+      if (!name.startsWith('reassign')) setEditorKey((current) => current + 1)
       if (name === 'offer') setRevising(false)
     } catch (reason) {
       if (needsFreshCopy(reason)) {
@@ -200,8 +145,8 @@ export default function StaffSellRequest({ requestId, user }) {
   const { version, status, assignee, visit, quotes } = request
   const can = staffActions(request, user)
   const locked = Boolean(busy) || loading || conflict
-  const reasonDialog = REASON_DIALOGS[dialog]
-  const failureText = failure && sellRequestErrorText(failure)
+  const canContract = contractActions(request, user)
+  const failureText = failure && contractErrorText(failure)
   return (
     <div className={styles.stack}>
       <div className={styles.requestBar}>
@@ -235,6 +180,8 @@ export default function StaffSellRequest({ requestId, user }) {
         onRevise={() => { setNotice(''); setRevising(true) }} onReturn={() => open('returnCar')} onReject={() => open('rejectPurchase')}
         onSend={() => run('sendPurchase', () => staffSellRequestApi.sendPurchase(requestId, { version }), 'Đã gửi Manager duyệt mua.')}
         onApprove={() => run('approve', () => staffSellRequestApi.approvePurchase(requestId, { version }), 'Đã duyệt mua xe.')} />}
+      {canContract.show && <ContractPanel request={request} can={canContract} busy={busy} disabled={locked} run={run} onOpen={open} onSaved={setData}
+        onConflict={() => setConflict(true)} onFailure={setFailure} />}
       <div className={styles.adminDetail}>
         <div className={styles.stack}><CustomerSubmission request={request} /></div>
         <div className={styles.stack}>
@@ -252,11 +199,10 @@ export default function StaffSellRequest({ requestId, user }) {
           <History entries={request.history} />
         </div>
       </div>
-      {reasonDialog && <ReasonModal key={dialog} title={reasonDialog.title} okText={reasonDialog.okText} text={reasonDialog.text}
-        busy={busy === dialog} error={failureText} onCancel={() => setDialog(null)}
-        onConfirm={(reason) => run(dialog, () => reasonDialog.call(requestId, { version, reason }), reasonDialog.done)} />}
-      {dialog === 'reassign' && <ReassignModal assignee={assignee} busy={busy === 'reassign'} error={failureText} onCancel={() => setDialog(null)}
-        onConfirm={(assigneeId) => run('reassign', () => staffSellRequestApi.reassign(requestId, { version, assigneeId }), 'Đã giao lại hồ sơ.')} />}
+      <ReasonDialog key={dialog} name={dialog} busy={busy === dialog} error={failureText} onCancel={() => setDialog(null)}
+        onConfirm={(reason, { call, done }) => run(dialog, () => call(requestId, { version, reason }), done)} />
+      <ReassignDialog key={`${dialog}-to`} name={dialog} request={request} busy={busy === dialog} error={failureText} onCancel={() => setDialog(null)}
+        onConfirm={(assigneeId, { call, done }) => run(dialog, () => call(requestId, { version, assigneeId }), done)} />
     </div>
   )
 }

@@ -1,0 +1,110 @@
+.groups {
+  display: grid;
+  gap: 22px;
+}
+
+.group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.group legend,
+.subtitle {
+  margin: 0 0 10px;
+  color: var(--sell-text);
+  font-size: 14px;
+  font-weight: 680;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: 14px;
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.hint {
+  color: var(--sell-muted);
+  font-size: 12px;
+}
+
+.saveState {
+  color: var(--sell-muted);
+  font-size: 12px;
+}
+
+.terms {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
+  gap: 14px 18px;
+  margin: 0;
+}
+
+.terms dt {
+  color: var(--sell-muted);
+  font-size: 12px;
+}
+
+.terms dd {
+  margin: 3px 0 0;
+  color: var(--sell-text);
+  font-size: 14px;
+  font-weight: 630;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.changes {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--sell-text);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.changes del {
+  color: var(--sell-muted);
+}
+
+.changes ins {
+  font-weight: 680;
+  text-decoration: none;
+}
+
+.pages {
+  max-width: 460px;
+}
+
+.pagePhotos {
+  margin: 12px 0;
+}
+
+.form {
+  display: grid;
+  gap: 14px;
+  max-width: 460px;
+}
+
+.amount {
+  margin: 0;
+  color: var(--sell-text) !important;
+  font-size: 22px;
+  font-weight: 720;
+  font-variant-numeric: tabular-nums;
+}
+
+.voided {
+  margin: 0;
+  color: var(--sell-muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}

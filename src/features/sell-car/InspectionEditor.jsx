@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Alert, Button, Input, InputNumber, Modal, Radio } from 'antd'
 import { SaveOutlined, SendOutlined, ToolOutlined } from '@ant-design/icons'
 import { formatPrice } from '../../utils/format'
@@ -11,38 +11,12 @@ import { Field, PriceInput, Section } from './SellCarCommon'
 import { staffSellRequestApi } from './sellRequestApi'
 import { formatRange, MAX_TEXT_LENGTH } from './sellRequestRules'
 import { useInspectionPhotos } from './useInspectionPhotos'
+import { focusField, useLeaveWarning } from './useLeaveWarning'
 import styles from './Inspection.module.css'
 import shared from './SellCar.module.css'
 
+const INSPECTION_PHOTOS = { add: staffSellRequestApi.addInspectionPhoto, remove: staffSellRequestApi.removeInspectionPhoto }
 const LEAVE_TEXT = 'Nội dung thẩm định chưa lưu sẽ mất. Vẫn rời trang?'
-
-/** Hỏi lại khi đóng tab, tải lại trang hoặc bấm một đường dẫn trong lúc còn nội dung chưa lưu. */
-function useLeaveWarning(active) {
-  useEffect(() => {
-    if (!active) return undefined
-    const onUnload = (event) => event.preventDefault()
-    function onClick(event) {
-      const link = event.target.closest?.('a[href]')
-      if (!link || link.target === '_blank' || event.ctrlKey || event.metaKey || link.protocol === 'tel:') return
-      if (!window.confirm(LEAVE_TEXT)) {
-        event.preventDefault()
-        event.stopPropagation()
-      }
-    }
-    window.addEventListener('beforeunload', onUnload)
-    document.addEventListener('click', onClick, true)
-    return () => {
-      window.removeEventListener('beforeunload', onUnload)
-      document.removeEventListener('click', onClick, true)
-    }
-  }, [active])
-}
-
-function focusField(id) {
-  const target = document.getElementById(id)
-  target?.scrollIntoView({ block: 'center' })
-  target?.focus({ preventScroll: true })
-}
 
 /** @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F34 */
 function PriceReference({ quote, suggestion }) {
@@ -66,7 +40,7 @@ export default function InspectionEditor({ request, revising = false, busy, disa
   const [input, setInput] = useState(() => initialInspection(request))
   const [errors, setErrors] = useState(null)
   const [confirming, setConfirming] = useState(false)
-  const uploads = useInspectionPhotos(request, { onSaved: onPhotoSaved, onConflict })
+  const uploads = useInspectionPhotos(request, { api: INSPECTION_PHOTOS, onSaved: onPhotoSaved, onConflict })
   const { version, inspection, suggestion, quotes } = request
   const locked = disabled || uploads.busy
   const waitingPhotos = uploads.pending.length > 0
@@ -76,7 +50,7 @@ export default function InspectionEditor({ request, revising = false, busy, disa
   let saveState = ''
   if (!revising && unsaved) saveState = 'Có nội dung chưa lưu'
   else if (!revising && started) saveState = 'Đã lưu nháp'
-  useLeaveWarning(unsaved || waitingPhotos)
+  useLeaveWarning(unsaved || waitingPhotos, LEAVE_TEXT)
 
   function change(values) {
     setInput((current) => ({ ...current, ...values }))
