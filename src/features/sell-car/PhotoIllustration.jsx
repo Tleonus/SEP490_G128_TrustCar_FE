@@ -103,6 +103,10 @@ const DRAWINGS = {
     <path className={styles.masked} d="M34 26 H68 V34 H34 Z M34 40 H58 V48 H34 Z" />
     <Hot><path d="M92 28 H124 M92 40 H124 M92 52 H124 M92 64 H112 M34 60 H68 M34 68 H60" /></Hot>
   </>],
+  other: ['Bộ phận bạn muốn gửi thêm nằm giữa khung hình', <>
+    <g transform="translate(8 14) scale(.9)">{side}</g>
+    <Hot><path d="M58 28 V16 H72 M102 16 H116 V28 M116 72 V84 H102 M72 84 H58 V72 M87 42 V58 M79 50 H95" /></Hot>
+  </>],
 }
 
 /** @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F22 */

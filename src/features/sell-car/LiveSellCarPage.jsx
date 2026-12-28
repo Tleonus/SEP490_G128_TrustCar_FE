@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, Button, ConfigProvider, Input, InputNumber, Modal, Radio, Select, Skeleton, Tag } from 'antd'
+import { Alert, Button, ConfigProvider, Modal, Skeleton } from 'antd'
 import {
   ArrowRightOutlined, CarOutlined, CheckOutlined, FileDoneOutlined, HistoryOutlined, PhoneOutlined,
   PlusOutlined, ReloadOutlined, SafetyCertificateOutlined,
@@ -9,18 +9,24 @@ import showroomPhoto from './showroom.webp'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useThemeStore } from '../../store/useThemeStore'
 import { useContactInfo } from '../../config/contactInfo'
-import { Field, PhotosRequiredAlert, Section, Timestamp } from './SellCarCommon'
+import { answersToSave, isBlank, missingIds, rejectedIds } from './assessmentRules'
+import AssessmentForm from './AssessmentForm'
+import AssessmentSummary from './AssessmentAnswers'
+import { FieldGrid } from './DynamicField'
+import { Section, Timestamp } from './SellCarCommon'
 import { forgetDemoRequests } from './demoCleanup'
 import { liveValuationApi } from './liveValuationApi'
-import PhotoSection from './PhotoSection'
-import { missingPhotoIds, photosRequiredBy } from './photoRules'
+import { photosRequiredBy } from './photoRules'
 import SellRequestForm from './SellRequestForm'
 import SellRequestTracker from './SellRequestTracker'
 import { stalePriceKeys } from './sellRequestRules'
+import { useAssessmentAnswers } from './useAssessmentAnswers'
 import styles from './SellCar.module.css'
 import live from './LiveSellCar.module.css'
 
 const REQUEST_PARAM = 'ho-so'
+/** Mọi loại xe dùng chung một biểu mẫu; loại xe là câu hỏi đầu tiên trong đó. */
+const FORM_KEY = 'GASOLINE'
 const steps = ['Kiểm định xe', 'Gửi hồ sơ', 'Theo dõi hồ sơ']
 const number = new Intl.NumberFormat('vi-VN')
 const statusText = {
@@ -73,70 +79,6 @@ function Steps({ step, hasAssessment, waiting, onSelect }) {
   )
 }
 
-function DynamicField({ field, value, disabled, error, onChange }) {
-  const inputId = `live-sell-${field.id}`
-  const invalidProps = error ? { 'aria-invalid': true, 'aria-describedby': `${inputId}-error` } : {}
-
-  let control
-  if (field.type === 'SINGLE_CHOICE') {
-    control = <Radio.Group id={inputId} {...invalidProps} aria-label={field.label} value={value ?? undefined} disabled={disabled}
-      options={(field.config?.options || []).map(option => ({ value: option.id, label: option.label }))}
-      onChange={event => onChange(field.id, event.target.value)} />
-  } else if (field.type === 'NUMBER') {
-    control = <InputNumber id={inputId} {...invalidProps} size="large" className={styles.fullWidth} value={value ?? null}
-      min={field.config?.min} max={field.config?.max} step={1}
-      precision={field.config?.integer ? 0 : undefined} disabled={disabled} addonAfter={field.config?.unit}
-      onChange={next => onChange(field.id, next)} />
-  } else {
-    control = <Input id={inputId} {...invalidProps} size="large" value={value ?? ''} maxLength={field.config?.maxLength}
-      disabled={disabled} onChange={event => onChange(field.id, event.target.value)} />
-  }
-
-  return <Field id={inputId} label={field.label} required={field.required} error={error}>{control}</Field>
-}
-
-function AssessmentSummary({ assessment, template, answers, waiting, onContinue, onRestart }) {
-  const outdated = missingPhotoIds(template?.fields, answers).length > 0
-  const result = assessment?.assessment
-  const eligible = result?.status === 'PRELIMINARY_ELIGIBLE'
-  const byId = new Map((template?.criteria || []).map(item => [item.id, item.label]))
-  const onsite = (result?.inPersonCriterionIds || []).map(id => byId.get(id) || id)
-  const excluded = (result?.excludedByCriterionIds || []).map(id => byId.get(id) || id)
-  return (
-    <div className={styles.stack}>
-      <Section title="Kết quả kiểm định sơ bộ" icon={<SafetyCertificateOutlined />} className={styles.resultPanel}>
-        <div className={styles.resultMeta}>
-          <Tag color={eligible ? 'green' : 'default'}>{statusText[result?.status] || 'Chưa có kết quả'}</Tag>
-          <span>Mẫu {assessment.revision}{assessment.submittedAt ? <> · <Timestamp value={assessment.submittedAt} /></> : null}</span>
-        </div>
-        <dl className={styles.metrics}>
-          <div><dt>Tỷ lệ đạt</dt><dd>{result?.score == null ? 'Chưa đủ dữ liệu' : `${Math.round(result.score * 100)}%`}</dd></div>
-          <div><dt>Độ đầy đủ</dt><dd>{result?.completeness == null ? 'Chưa đủ dữ liệu' : `${Math.round(result.completeness * 100)}%`}</dd></div>
-        </dl>
-        {excluded.length > 0 && <Alert className={styles.notice} showIcon type="warning" title="Cần showroom kiểm tra lại" description={excluded.join(' · ')} />}
-        {onsite.length > 0 && <div className={styles.summaryBlock}><h3>Kiểm tra trực tiếp tại showroom</h3><ul className={styles.missingList}>{onsite.map(item => <li key={item}>{item}</li>)}</ul></div>}
-        {result?.reasons?.includes('REQUIRED_CRITERIA_UNVERIFIED') && <p>Còn tiêu chí cần được xác minh trước khi định giá.</p>}
-      </Section>
-      {outdated && <PhotosRequiredAlert waiting={waiting} onRestart={onRestart} />}
-      {!eligible && !outdated && <Alert showIcon type="info" title="Bạn vẫn có thể gửi hồ sơ"
-        description="Nhân viên kiểm định sẽ xem các mục chưa đạt hoặc còn thiếu trước khi trả lời." />}
-      <div className={styles.actions}>
-        <span />
-        <Button size="large" type="primary" disabled={waiting || outdated} icon={<ArrowRightOutlined />} onClick={onContinue}>Tiếp tục gửi hồ sơ</Button>
-      </div>
-    </div>
-  )
-}
-
-function missingFields(fields, values) {
-  return fields.filter(field => {
-    if (!field.required) return false
-    const value = values[field.id]
-    if (field.type === 'IMAGE') return !Array.isArray(value) || value.length < Math.max(field.config?.minCount || 0, 1)
-    return value == null || (typeof value === 'string' && !value.trim())
-  }).map(({ id }) => id)
-}
-
 function restoreDraftAnswers(record) {
   const restored = { ...record.answers }
   for (const { id, fieldId, phase } of record.evidence ?? []) {
@@ -155,8 +97,8 @@ function vehicleNameOf(vehicle = {}) {
 }
 
 function VehicleAside({ answers, fields, assessment }) {
-  const requiredFields = fields.filter(field => field.required)
-  const remaining = missingFields(requiredFields, answers).length
+  const hasRequired = fields.some(field => field.required)
+  const remaining = missingIds(fields, answers, []).length
   const vehicleName = vehicleNameOf(answers)
   const vehicleInfo = [answers.variant, answers.year, Number.isFinite(answers.mileage) ? `${number.format(answers.mileage)} km` : null]
     .filter(Boolean).join(' · ')
@@ -170,10 +112,10 @@ function VehicleAside({ answers, fields, assessment }) {
         </div>
         {assessment ? (
           <div className={live.statusLine}><CheckOutlined aria-hidden="true" /><span>Phiếu đã nộp</span></div>
-        ) : requiredFields.length > 0 && (
+        ) : hasRequired && (
           <div className={live.statusLine} aria-live="polite">
             <FileDoneOutlined aria-hidden="true" />
-            <span>{remaining ? `Còn ${remaining} mục bắt buộc` : 'Đủ các mục bắt buộc'}</span>
+            <span>{remaining ? `Còn ${remaining} mục cần điền` : 'Đủ các mục cần điền'}</span>
           </div>
         )}
       </section>
@@ -206,7 +148,7 @@ function ContactPanel() {
 }
 
 async function loadWorkspace(record) {
-  const templateKey = record?.templateKey || 'GASOLINE'
+  const templateKey = record?.templateKey || FORM_KEY
   if (record?.status !== 'SUBMITTED') {
     return { record, templateKey, template: await liveValuationApi.getTemplate(templateKey) }
   }
@@ -247,10 +189,11 @@ function LiveSellCarFlow({ owner, phone }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const requestId = searchParams.get(REQUEST_PARAM)
   const [load, setLoad] = useState('loading')
-  const [templateKey, setTemplateKey] = useState('GASOLINE')
+  const [templateKey, setTemplateKey] = useState(FORM_KEY)
   const [template, setTemplate] = useState(null)
   const [assessmentId, setAssessmentId] = useState('')
-  const [answers, setAnswers] = useState({})
+  const form = useAssessmentAnswers()
+  const { answers, reset: resetAnswers } = form
   const [assessment, setAssessment] = useState(null)
   const [step, setStep] = useState(requestId ? 2 : 0)
   const [busy, setBusy] = useState('')
@@ -258,7 +201,6 @@ function LiveSellCarFlow({ owner, phone }) {
   const [error, setError] = useState('')
   const [loadError, setLoadError] = useState('')
   const [notice, setNotice] = useState('')
-  const [missing, setMissing] = useState([])
   const [historyOpen, setHistoryOpen] = useState(false)
   const [historyPage, setHistoryPage] = useState({ items: [], nextCursor: null, loading: false, error: false })
   const [pendingNavigation, setPendingNavigation] = useState(null)
@@ -272,15 +214,14 @@ function LiveSellCarFlow({ owner, phone }) {
     setTemplateKey(selectedKey)
     setTemplate(loadedTemplate)
     setAssessmentId(record?.id ?? '')
-    setAnswers(record?.status === 'DRAFT' ? restoreDraftAnswers(record) : record?.submission?.answers || record?.answers || {})
+    resetAnswers(record?.status === 'DRAFT' ? restoreDraftAnswers(record) : record?.submission?.answers || record?.answers || {})
     setAssessment(record?.status === 'SUBMITTED'
       ? { assessment: record.submission?.assessment, submittedAt: record.submittedAt, revision: record.revision } : null)
-    setMissing([])
     setWorkspaceVersion(current => current + 1)
     if (record) safeStorage('set', keyForAssessment, record.id)
     else safeStorage('remove', keyForAssessment)
     setLoad('ready')
-  }, [keyForAssessment])
+  }, [keyForAssessment, resetAnswers])
 
   useEffect(() => {
     let active = true
@@ -315,9 +256,6 @@ function LiveSellCarFlow({ owner, phone }) {
 
   const hasAssessment = Boolean(assessment)
   const fields = template?.fields || []
-  const vehicleFields = fields.filter(field => ['make', 'model', 'year', 'mileage', 'variant'].includes(field.id))
-  const inspectionFields = fields.filter(field => !vehicleFields.includes(field) && field.type !== 'IMAGE')
-  const evidenceFields = fields.filter(field => field.type === 'IMAGE')
   const waiting = Boolean(busy || sendingPhotos)
 
   function selectRequest(id) {
@@ -383,7 +321,7 @@ function LiveSellCarFlow({ owner, phone }) {
       return
     }
     const selection = { id }
-    if (!hasAssessment && (assessmentId || Object.keys(answers).length > 0)) {
+    if (!hasAssessment && (assessmentId || Object.values(answers).some(value => !isBlank(value)))) {
       setHistoryOpen(false)
       setPendingNavigation(selection)
     } else {
@@ -391,20 +329,8 @@ function LiveSellCarFlow({ owner, phone }) {
     }
   }
 
-  function changeAnswer(fieldId, value) {
-    setAnswers(current => ({ ...current, [fieldId]: value }))
-    setMissing(current => current.filter(id => id !== fieldId))
-    setNotice('')
-  }
-
-  function requestAnswers(source, availableFields) {
-    const allowed = new Set(availableFields.map(field => field.id))
-    return Object.fromEntries(Object.entries(source).filter(([id]) => allowed.has(id))
-      .map(([id, value]) => [id, value === '' ? null : value]))
-  }
-
   async function saveDraft() {
-    const payloadAnswers = requestAnswers(answers, fields)
+    const payloadAnswers = answersToSave(fields, answers)
     const saved = assessmentId
       ? await liveValuationApi.updateAssessment(assessmentId, { revision: template.revision, answers: payloadAnswers })
       : await liveValuationApi.createAssessment({ templateKey, revision: template.revision, answers: payloadAnswers })
@@ -418,62 +344,58 @@ function LiveSellCarFlow({ owner, phone }) {
   /** Bản nháp phải có trước khi gửi ảnh đầu tiên. */
   const ensureDraft = async () => assessmentId || (await saveDraft()).id
 
-  function addPhoto(fieldId, id) {
-    setAnswers(current => ({ ...current, [fieldId]: [...(Array.isArray(current[fieldId]) ? current[fieldId] : []), id] }))
-    setMissing(current => current.filter(item => item !== fieldId))
+  /** @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F28 */
+  function showMissing(ids) {
+    const onlyPhotos = ids.every(id => fields.some(field => field.id === id && field.type === 'IMAGE'))
+    form.setMissing(ids)
+    setError(onlyPhotos ? 'Còn thiếu ảnh. Xem các ô ảnh được đánh dấu.' : 'Hoàn thiện các mục được đánh dấu trước khi nộp phiếu.')
+    setFocusRequest({ missingIds: ids })
+  }
+
+  /** Lỗi ở một trường thì chỉ đúng trường đó, còn lại báo chung ở đầu phiếu. */
+  function showFailure(failure) {
+    const rejected = photosRequiredBy(failure) ?? rejectedIds(failure, fields)
+    if (rejected.length) showMissing(rejected)
+    else setError(errorText(failure))
+  }
+
+  async function saveOnly() {
+    setBusy('save')
     setError('')
     setNotice('')
-  }
-
-  function removePhoto(fieldId, id) {
-    setAnswers(current => ({ ...current, [fieldId]: (current[fieldId] ?? []).filter(item => item !== id) }))
-  }
-
-  /** @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F28 */
-  function showMissing(missingIds) {
-    const onlyPhotos = missingIds.every(id => evidenceFields.some(field => field.id === id))
-    setMissing(missingIds)
-    setError(onlyPhotos ? 'Còn thiếu ảnh bắt buộc. Xem các ô ảnh được đánh dấu.' : 'Hoàn thiện các mục bắt buộc trước khi nộp phiếu.')
-    setFocusRequest({ missingIds })
+    try {
+      await saveDraft()
+      setNotice('Bản nháp đã được lưu trên hệ thống.')
+    } catch (failure) {
+      showFailure(failure)
+    } finally {
+      setBusy('')
+    }
   }
 
   async function submitAssessment() {
     setBusy('submit')
     setError('')
     setNotice('')
-    setMissing([])
+    form.setMissing([])
     try {
       const saved = await saveDraft()
-      const requiredMissing = missingFields(fields, answers)
-      const serverMissing = saved.missingFieldIds || []
-      const missingIds = [...new Set([...requiredMissing, ...serverMissing])]
-      if (missingIds.length) {
-        showMissing(missingIds)
+      const ids = missingIds(fields, answers, form.opened)
+      if (ids.length) {
+        showMissing(ids)
         return
       }
       const result = await liveValuationApi.submitAssessment(saved.id, template.revision)
       setAssessment({ assessment: result.assessment, submittedAt: result.submittedAt, revision: result.revision })
-      setAnswers(current => ({ ...current }))
       setNotice('Đã nộp phiếu kiểm định sơ bộ.')
     } catch (failure) {
-      const missingPhotos = photosRequiredBy(failure)
-      if (missingPhotos) showMissing(missingPhotos)
-      else setError(errorText(failure))
+      showFailure(failure)
     } finally {
       setBusy('')
     }
   }
 
-  function renderFields(items, values, options, layout = styles.fieldGrid) {
-    const { onChange, missing: missingIds, disabled } = options
-    return <div className={layout}>{items.map(field => (
-      <div className={live.fieldCell} data-field={field.id} data-type={field.type} key={field.id}>
-        <DynamicField field={field} value={values[field.id]} disabled={disabled}
-          error={missingIds.includes(field.id) ? 'Vui lòng hoàn tất mục này.' : ''} onChange={onChange} />
-      </div>
-    ))}</div>
-  }
-  const assessmentFields = { onChange: changeAnswer, missing, disabled: Boolean(busy) }
+  const renderFields = (items, values, options) => <FieldGrid className={styles.fieldGrid} fields={items} answers={values} {...options} />
 
   const historyControls = <>
     <div className={live.historyToolbar}>
@@ -516,44 +438,11 @@ function LiveSellCarFlow({ owner, phone }) {
           {error && <Alert showIcon type="error" title={error} />}
           {notice && <Alert showIcon type="success" title={notice} />}
           {step === 0 && (hasAssessment ? (
-            <AssessmentSummary assessment={assessment} template={template} answers={answers} waiting={waiting}
+            <AssessmentSummary assessment={assessment} assessmentId={assessmentId} template={template} answers={answers} waiting={waiting}
               onContinue={() => focusStep(1)} onRestart={() => requestWorkspace('')} />
           ) : (
-            <div className={styles.stack} key={workspaceVersion}>
-              <Section title="Thông tin xe" icon={<CarOutlined />} description="Nhập thông tin xe theo giấy tờ và đồng hồ ODO.">
-                {!assessmentId && <div className={live.templateField}><Field id="live-template" label="Loại xe" required>
-                  <Select id="live-template" size="large" value={templateKey} disabled={waiting}
-                    options={[{ value: 'GASOLINE', label: 'Xe xăng' }, { value: 'ELECTRIC', label: 'Xe điện' }]}
-                    onChange={async key => {
-                      setBusy('template'); setError('')
-                      try {
-                        const nextTemplate = await liveValuationApi.getTemplate(key)
-                        setTemplateKey(key)
-                        setTemplate(nextTemplate)
-                        setAnswers({})
-                        setMissing([])
-                      }
-                      catch (failure) { setError(errorText(failure)) }
-                      finally { setBusy('') }
-                    }} />
-                </Field></div>}
-                {renderFields(vehicleFields, answers, assessmentFields, live.vehicleGrid)}
-              </Section>
-              <Section title="Tiêu chí kiểm định của showroom" icon={<FileDoneOutlined />}
-                description="Kết quả tự đánh giá là sơ bộ; showroom sẽ xác minh trực tiếp trước khi thu mua.">
-                {template.criteria?.map(criterion => criterion.onsite && (
-                  <div className={styles.criterion} key={criterion.id}><strong>{criterion.label}</strong><Tag>Kiểm tra trực tiếp</Tag></div>
-                ))}
-                {inspectionFields.length > 0 && renderFields(inspectionFields, answers, assessmentFields, live.checklist)}
-              </Section>
-              {evidenceFields.length > 0 && <PhotoSection fields={evidenceFields} answers={answers} assessmentId={assessmentId}
-                missing={missing} disabled={Boolean(busy)} ensureDraft={ensureDraft} onAdded={addPhoto} onRemoved={removePhoto}
-                onBusyChange={setSendingPhotos} />}
-              <div className={styles.actions}>
-                <Button size="large" disabled={waiting} onClick={async () => { setBusy('save'); setError(''); setNotice(''); try { await saveDraft(); setNotice('Bản nháp đã được lưu trên hệ thống.') } catch (failure) { setError(errorText(failure)) } finally { setBusy('') } }} loading={busy === 'save'}>Lưu nháp</Button>
-                <Button type="primary" size="large" icon={<ArrowRightOutlined />} loading={busy === 'submit'} disabled={waiting} onClick={submitAssessment}>Nộp phiếu kiểm định</Button>
-              </div>
-            </div>
+            <AssessmentForm key={workspaceVersion} template={template} form={form} assessmentId={assessmentId} busy={busy} waiting={waiting}
+              ensureDraft={ensureDraft} onBusyChange={setSendingPhotos} onSave={saveOnly} onSubmit={submitAssessment} />
           ))}
 
           {step === 1 && hasAssessment && <SellRequestForm key={assessmentId} assessmentId={assessmentId} defaultPhone={phone}

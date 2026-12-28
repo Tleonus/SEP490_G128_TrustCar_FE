@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import {
-  canRetryPhoto, fitWithin, groupPhotos, missingPhotoIds, photoErrorText, photoFailure, photoProgress, photosRequiredBy, roomFor,
+  canRetryPhoto, fitWithin, groupPhotos, missingPhotoIds, photoErrorText, photoFailure, photoProgress, photosRequiredBy, roomFor, sendingTo,
 } from './photoRules'
 
 const photo = (id, required, maxCount = 2) => ({ id, type: 'IMAGE', required, config: { minCount: required ? 1 : 0, maxCount } })
@@ -10,6 +10,12 @@ const fields = [
 ]
 const withPhotos = (count) => Object.fromEntries(Array.from({ length: count }, (_, index) => [`r${index + 1}`, ['x']]))
 const failure = (code, errors) => ({ response: { status: 422, data: { code, errors } } })
+
+test('ảnh đang gửi thì chưa bỏ được mục, ảnh lỗi thì bỏ được', () => {
+  expect(sendingTo([{ fieldId: 'photo_other_1', status: 'sending' }], 'photo_other_1')).toBe(true)
+  expect(sendingTo([{ fieldId: 'photo_other_1', status: 'failed' }], 'photo_other_1')).toBe(false)
+  expect(sendingTo([{ fieldId: 'photo_front', status: 'waiting' }], 'photo_other_1')).toBe(false)
+})
 
 describe('tiến độ và mục thiếu', () => {
   test('đếm theo mục đã có ảnh, không theo số ảnh hoặc ảnh tự chọn', () => {

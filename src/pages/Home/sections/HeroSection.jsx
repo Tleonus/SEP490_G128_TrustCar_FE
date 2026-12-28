@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRightOutlined,
+  CameraOutlined,
   CrownFilled,
   LeftOutlined,
   RightOutlined,
@@ -13,6 +14,7 @@ import { useThemeStore } from '../../../store/useThemeStore'
 import { getCars } from '../../../services/carService'
 import { formatPrice } from '../../../utils/format'
 import { getCarTitle } from '../../../utils/car'
+import { SELL_CAR_PATH } from '../../../router/paths'
 import SmartCarSearchBox from '../../../components/search/SmartCarSearchBox'
 import HeroCarStage3D from '../components/HeroCarStage3D'
 import styles from './HeroSection.module.css'
@@ -59,6 +61,10 @@ const HERO_3D_SLIDES = [
 
 const AUTO_SLIDE_MS = 8500
 
+/**
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F73
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F74
+ */
 export default function HeroSection() {
   const brands = useBrands()
   const user = useAuthStore((state) => state.user)
@@ -174,11 +180,18 @@ export default function HeroSection() {
             </div>
 
             <div className={styles.ctaRow}>
+              <Link to={SELL_CAR_PATH} className={styles.appraisalCta} aria-describedby="hero-appraisal-note">
+                <CameraOutlined aria-hidden="true" />
+                <span>Thẩm định xe miễn phí</span>
+              </Link>
               <Link to="/xe" className={styles.primaryCta}>
                 <span>Khám phá kho xe</span>
                 <ArrowRightOutlined />
               </Link>
             </div>
+            <p id="hero-appraisal-note" className={styles.appraisalNote}>
+              Muốn bán xe? Gửi thông tin và ảnh, showroom xem xe và báo giá tham khảo cho bạn.
+            </p>
 
             {/* Điều hướng nhanh các mẫu xe 3D trong slider */}
             <div className={styles.sliderControls}>

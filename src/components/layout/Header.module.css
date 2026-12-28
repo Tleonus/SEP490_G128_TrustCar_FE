@@ -37,7 +37,7 @@
 
 .inner {
   width: 100%;
-  max-width: 1240px;
+  max-width: 1340px;
   margin: 0 auto;
   padding: 0 20px;
   display: flex;
@@ -366,7 +366,7 @@
   white-space: nowrap;
 }
 
-@media (max-width: 1240px) {
+@media (max-width: 1360px) {
   .nav {
     gap: 3px;
     padding-inline: 5px;
@@ -383,6 +383,23 @@
 
   .hotlineCopy {
     display: none;
+  }
+}
+
+/* Bảy mục menu phải nằm trên một dòng tới sát ngưỡng chuyển sang nút menu. */
+@media (max-width: 1140px) {
+  .inner {
+    gap: 12px;
+    padding-inline: 14px;
+  }
+
+  .nav {
+    gap: 1px;
+  }
+
+  .navLink {
+    padding-inline: 7px;
+    font-size: 12.5px;
   }
 }
 

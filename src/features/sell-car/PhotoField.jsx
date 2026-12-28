@@ -10,7 +10,7 @@ import styles from './PhotoSection.module.css'
 const ACCEPT = PHOTO_TYPES.join(',')
 
 /** Ảnh đã lưu từ lần trước, đọc qua API vì không có đường dẫn công khai. */
-function SavedPhoto({ assessmentId, evidenceId, alt }) {
+export function SavedPhoto({ assessmentId, evidenceId, alt }) {
   const load = useCallback((options) => liveValuationApi.readEvidence(assessmentId, evidenceId, options), [assessmentId, evidenceId])
   const { data: blob, error, reload } = useLoad(load)
   const [url, setUrl] = useState(null)
@@ -64,12 +64,13 @@ function PendingPhoto({ item, alt, disabled, onRetry, onDismiss }) {
 
 /**
  * Một ô ảnh: hướng dẫn và hình minh họa luôn hiện, ảnh đã chọn nằm ngay cạnh để khách tự so.
+ * `action` thay nhãn bắt buộc hoặc tự chọn; `children` là ô nhập thêm của mục đó.
  *
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F22
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F23
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F24
  */
-export default function PhotoField({ field, answers, uploads, assessmentId, missing, disabled, touch }) {
+export default function PhotoField({ field, answers, uploads, assessmentId, missing, disabled, touch, action, children }) {
   const camera = useRef(null)
   const gallery = useRef(null)
   const replacing = useRef(null)
@@ -105,8 +106,9 @@ export default function PhotoField({ field, answers, uploads, assessmentId, miss
       aria-labelledby={names.title} aria-describedby={`${names.guide}${error ? ` ${names.error}` : ''}`}>
       <div className={styles.cardHead}>
         <h4 id={names.title}>{label}</h4>
-        <Tag color={required ? 'blue' : undefined}>{required ? 'Bắt buộc' : 'Tự chọn'}</Tag>
+        {action ?? <Tag color={required ? 'blue' : undefined}>{required ? 'Bắt buộc' : 'Tự chọn'}</Tag>}
       </div>
+      {children}
       <p id={names.guide} className={styles.guide}>{guidance}</p>
       <ul className={styles.tiles}>
         <li className={styles.tile}><PhotoIllustration name={illustration} /></li>

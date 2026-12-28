@@ -5,6 +5,7 @@ import {
 } from '@ant-design/icons'
 import { ROLE_LABELS } from '../../constants/roles'
 import { formatPrice } from '../../utils/format'
+import { RatedList, VehicleAnswers } from './AssessmentAnswers'
 import ContractPanel from './ContractPanel'
 import { contractActions } from './contractRules'
 import DeliveryRequest from './DeliveryRequest'
@@ -24,23 +25,37 @@ import {
 import { useLoad } from './useLoad'
 import VisitArrival from './VisitArrival'
 import styles from './SellCar.module.css'
+import form from './AssessmentForm.module.css'
 
 /** Các câu này hiện ngay cạnh nút, để không cắt ngang người đang nhập. */
 const QUIET_NOTICES = ['Đã lưu nháp thẩm định lần 2.', 'Đã lưu nháp hợp đồng.', HANDOVER_SAVED]
 const [DRAFT_SAVED] = QUIET_NOTICES
 
-/** @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F11 */
+/**
+ * Hồ sơ cũ không có phần theo nhóm thì hiện danh sách câu trả lời như trước.
+ *
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F11
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F86
+ */
 function CustomerSubmission({ request }) {
   const { id, vehicle, customerName, contactPhone, desiredPriceVnd, receivedAt, assessment } = request
   return (
     <>
       <Section title={vehicleTitle(vehicle)} icon={<CarOutlined />} description={vehicleFacts(vehicle)}>
-        <dl className={styles.costs}>
+        {assessment.vehicle ? <VehicleAnswers items={assessment.vehicle} /> : <dl className={styles.costs}>
           {assessment.answers.map((answer) => (
             <div key={answer.id}><dt>{answer.label}</dt><dd>{Array.isArray(answer.value) ? answer.value.join(', ') : String(answer.value)}</dd></div>
           ))}
-        </dl>
+        </dl>}
       </Section>
+      {assessment.criteria && <Section title="Khách tự đánh giá" icon={<FileDoneOutlined />}
+        description="Đây là ý kiến của khách, chưa phải kết quả kiểm định.">
+        <RatedList items={assessment.criteria} skipped="Khách không đánh giá" />
+        {assessment.otherCriteria.length > 0 && <>
+          <h3 className={form.groupTitle}>Tiêu chí khách tự thêm</h3>
+          <RatedList items={assessment.otherCriteria} skipped="Khách không đánh giá" />
+        </>}
+      </Section>}
       <Section title="Ảnh xe" icon={<CameraOutlined />}>
         <StaffPhotos requestId={id} evidence={assessment.evidence} notSent={assessment.photosNotSent} />
       </Section>

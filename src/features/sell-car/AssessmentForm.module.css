@@ -1,0 +1,182 @@
+.choice {
+  display: grid;
+  gap: 8px;
+}
+
+.wide:global(.ant-input-number),
+.wide:global(.ant-select) {
+  width: 100%;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px;
+}
+
+.full {
+  grid-column: 1 / -1;
+}
+
+.groupTitle {
+  margin: 22px 0 10px;
+  font-size: 15px;
+  font-weight: 680;
+}
+
+.groupNote {
+  margin: -4px 0 12px;
+  font-size: 13px;
+}
+
+.notice {
+  margin-top: 14px;
+}
+
+/* Lựa chọn dạng nút rời, xuống dòng được trên điện thoại. */
+.chips:global(.ant-radio-group) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chips :global(.ant-radio-button-wrapper) {
+  display: inline-flex;
+  align-items: center;
+  height: auto;
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 1px solid var(--sell-border);
+  border-radius: 8px;
+  line-height: 1.35;
+}
+
+.chips :global(.ant-radio-button-wrapper-checked) {
+  border-color: var(--sell-accent);
+  background: var(--sell-soft-accent);
+  box-shadow: inset 0 0 0 1px var(--sell-accent);
+}
+
+/* Chỗ cho bộ đếm ký tự nằm dưới ô nhập. */
+.longText {
+  margin-bottom: 22px;
+}
+
+.chips :global(.ant-radio-button-wrapper)::before {
+  display: none;
+}
+
+.typePicker .chips:global(.ant-radio-group) {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.typePicker .chips :global(.ant-radio-button-wrapper) {
+  justify-content: center;
+  min-height: 52px;
+  font-weight: 640;
+}
+
+.picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.picker :global(.ant-btn) {
+  height: auto;
+  min-height: 40px;
+  text-align: left;
+  white-space: normal;
+}
+
+.rated {
+  display: grid;
+  gap: 14px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--sell-border);
+  border-radius: 12px;
+}
+
+.itemHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.itemHead h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 680;
+  line-height: 1.45;
+}
+
+.guide {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--sell-soft-accent);
+  color: var(--sell-text);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.answers {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.answers li {
+  padding: 12px 0;
+  border-top: 1px solid var(--sell-border);
+}
+
+.answers li:first-child {
+  border-top: 0;
+}
+
+.answerHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.answers p {
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+  color: var(--sell-text);
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-line;
+}
+
+.skipped {
+  flex: none;
+  color: var(--sell-muted);
+  font-size: 13px;
+}
+
+@media (max-width: 640px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .typePicker .chips:global(.ant-radio-group) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

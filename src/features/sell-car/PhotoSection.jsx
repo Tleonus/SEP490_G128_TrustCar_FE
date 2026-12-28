@@ -1,8 +1,10 @@
 import { useSyncExternalStore } from 'react'
 import { CameraOutlined } from '@ant-design/icons'
 import { Progress } from 'antd'
+import { GROUP } from './assessmentRules'
+import OtherPhotos from './OtherPhotos'
 import PhotoField from './PhotoField'
-import { photoProgress } from './photoRules'
+import { isPhotoField, photoProgress } from './photoRules'
 import { Section } from './SellCarCommon'
 import { usePhotoUploads } from './usePhotoUploads'
 import styles from './PhotoSection.module.css'
@@ -26,13 +28,15 @@ function watchTouch(onChange) {
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F21
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F25
  */
-export default function PhotoSection({ fields, answers, assessmentId, missing, disabled, ensureDraft, onAdded, onRemoved, onBusyChange }) {
+export default function PhotoSection({ fields, form, assessmentId, disabled, ensureDraft, onBusyChange }) {
+  const { answers, missing, addPhoto, removePhoto } = form
+  const listed = fields.filter((field) => isPhotoField(field) && field.group !== GROUP.PHOTO_OTHER)
   const touch = useSyncExternalStore(watchTouch, () => window.matchMedia(TOUCH).matches)
-  const uploads = usePhotoUploads({ ensureDraft, onAdded, onRemoved, onBusyChange })
-  const progress = photoProgress(fields, answers)
+  const uploads = usePhotoUploads({ ensureDraft, onAdded: addPhoto, onRemoved: removePhoto, onBusyChange })
+  const progress = photoProgress(listed, answers)
   const list = (required) => (
     <ul className={styles.cards}>
-      {fields.filter((field) => field.required === required).map((field) => (
+      {listed.filter((field) => field.required === required).map((field) => (
         <PhotoField key={field.id} field={field} answers={answers} uploads={uploads} assessmentId={assessmentId}
           missing={missing.includes(field.id)} disabled={disabled} touch={touch} />
       ))}
@@ -53,6 +57,7 @@ export default function PhotoSection({ fields, answers, assessmentId, missing, d
       <h3 className={styles.groupTitle}>Ảnh gửi thêm, không bắt buộc</h3>
       <p className={styles.groupNote}>Gửi thêm các ảnh này giúp nhân viên đánh giá sát hơn.</p>
       {list(false)}
+      <OtherPhotos fields={fields} form={form} uploads={uploads} assessmentId={assessmentId} disabled={disabled} touch={touch} />
     </Section>
   )
 }

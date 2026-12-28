@@ -28,6 +28,9 @@ export const roomFor = (field, answers, pendingCount = 0) => (
   Math.max((field.config?.maxCount ?? 1) - photoIdsOf(answers, field.id).length - pendingCount, 0)
 )
 
+/** Ảnh đang gửi dở của một mục thì chưa bỏ mục đó được. */
+export const sendingTo = (pending, fieldId) => pending.some((item) => item.fieldId === fieldId && item.status !== 'failed')
+
 /**
  * Kích thước sau khi thu nhỏ, giữ nguyên tỷ lệ và không phóng to ảnh nhỏ.
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F26
