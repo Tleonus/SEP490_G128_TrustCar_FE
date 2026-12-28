@@ -20,14 +20,21 @@ export const SELL_REQUEST_STATUS = Object.freeze({
   CONTRACT_REVIEW: { label: 'Đang chuẩn bị hợp đồng', staffLabel: 'Chờ Manager duyệt hợp đồng', tone: 'waiting' },
   CONTRACT_APPROVED: { label: 'Hợp đồng đã sẵn sàng', staffLabel: 'Đã duyệt hợp đồng, chờ ký', tone: 'pass' },
   CONTRACT_SIGNED: { label: 'Đã ký hợp đồng', staffLabel: 'Đã ký, chờ ghi nhận tiền', tone: 'waiting' },
-  AWAITING_HANDOVER: { label: 'Chờ bàn giao xe', staffLabel: 'Chờ nhận xe', tone: 'pass' },
-  CONSIGNMENT_ACTIVE: { label: 'Xe đang được ký gửi', staffLabel: 'Đang ký gửi, khách giữ xe', tone: 'pass' },
+  AWAITING_HANDOVER: { label: 'Chờ bàn giao xe', staffLabel: 'Chờ nhận xe', tone: 'waiting' },
+  HANDOVER_REVIEW: { label: 'Đang kiểm tra biên bản', staffLabel: 'Chờ Manager duyệt biên bản', tone: 'waiting' },
+  CONSIGNMENT_ACTIVE: { label: 'Xe đang được ký gửi', staffLabel: 'Đang ký gửi', tone: 'pass' },
   RETURNED: { label: 'Đã trả xe', tone: 'fail' },
 })
 
-/** Trạng thái chưa biết đến từ backend mới hơn, nên không đoán ý nghĩa. */
-export function statusView(status, { staff = false } = {}) {
+/** Chỉ xe để tại showroom mới có người nhận xe. */
+export const isAtShowroom = ({ handoverHandler, contract }) => Boolean(handoverHandler) || contract?.terms?.location === 'AT_SHOWROOM'
+
+/** Trạng thái chưa biết đến từ backend mới hơn, nên không đoán ý nghĩa. Có `atShowroom` thì nói thêm xe đang ở đâu. */
+export function statusView(status, { staff = false, atShowroom } = {}) {
   const { label = 'Đang xử lý', staffLabel, tone } = SELL_REQUEST_STATUS[status] ?? {}
+  if (staff && status === 'CONSIGNMENT_ACTIVE' && atShowroom !== undefined) {
+    return { label: `${staffLabel}, ${atShowroom ? 'xe tại showroom' : 'khách giữ xe'}`, tone }
+  }
   return { label: staff ? staffLabel ?? label : label, tone }
 }
 
@@ -77,6 +84,12 @@ const ACTION_LABELS = {
   RECORD_PAYMENT: 'Ghi nhận khách nộp tiền',
   VOID_PAYMENT: 'Hủy ghi nhận tiền',
   STOP_CONTRACT: 'Showroom dừng ký gửi',
+  CLAIM_HANDOVER: 'Nhận việc nhận xe',
+  REASSIGN_HANDOVER: 'Giao lại việc nhận xe',
+  SAVE_HANDOVER: 'Lưu nháp biên bản nhận xe',
+  SUBMIT_HANDOVER: 'Gửi Manager duyệt biên bản',
+  APPROVE_HANDOVER: 'Showroom xác nhận đã nhận xe',
+  REJECT_HANDOVER: 'Manager trả lại biên bản',
 }
 export const actionLabel = (action) => ACTION_LABELS[action] ?? 'Cập nhật hồ sơ'
 
@@ -97,7 +110,8 @@ const NEXT_STEPS = {
   CONTRACT_REVIEW: 'Showroom đang chuẩn bị hợp đồng ký gửi. Bạn chưa cần làm gì thêm.',
   CONTRACT_APPROVED: 'Hợp đồng đã sẵn sàng. Xem điều khoản bên dưới và đến showroom để ký.',
   CONTRACT_SIGNED: 'Hợp đồng đã ký. Showroom sẽ ghi nhận khi nhận được khoản tiền bạn nộp.',
-  AWAITING_HANDOVER: 'Showroom đã nhận tiền. Bước tiếp theo là bàn giao xe cho showroom.',
+  AWAITING_HANDOVER: 'Showroom đã nhận tiền. Bạn mang xe, chìa khóa và giấy tờ xe đến showroom để bàn giao.',
+  HANDOVER_REVIEW: 'Showroom đã nhận xe và đang kiểm tra biên bản. Bạn chưa cần làm gì thêm.',
   CONSIGNMENT_ACTIVE: 'Showroom đã nhận tiền và đang tìm người mua. Bạn tiếp tục giữ xe.',
   RETURNED: 'Hồ sơ đã kết thúc, xe được trả lại bạn.',
 }
@@ -105,15 +119,19 @@ const NEXT_STEPS = {
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F04
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F43
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F54
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F70
  */
-export const customerNextStep = (status) => NEXT_STEPS[status] ?? 'Showroom đang xử lý hồ sơ của bạn.'
+export const customerNextStep = (status, { atShowroom = false } = {}) => (
+  status === 'CONSIGNMENT_ACTIVE' && atShowroom ? 'Xe đang ở showroom và showroom đang tìm người mua.'
+    : NEXT_STEPS[status] ?? 'Showroom đang xử lý hồ sơ của bạn.'
+)
 
 /** Khách tự dừng được; sau khi ký hợp đồng thì không. */
 const STOPPABLE_STATUSES = [
   'SUBMITTED', 'IN_REVIEW', 'QUOTED', 'VISIT_SCHEDULED', 'VISIT_MISSED', 'INSPECTING', 'OFFERED', 'SALE_AGREED',
   'PURCHASE_REVIEW', 'CONSIGNMENT_REQUESTED', 'CONTRACT_REVIEW', 'CONTRACT_APPROVED',
 ]
-const SIGNED_STATUSES = ['CONTRACT_SIGNED', 'AWAITING_HANDOVER', 'CONSIGNMENT_ACTIVE']
+const SIGNED_STATUSES = ['CONTRACT_SIGNED', 'AWAITING_HANDOVER', 'HANDOVER_REVIEW', 'CONSIGNMENT_ACTIVE']
 
 /**
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F08
@@ -215,6 +233,8 @@ const ERROR_TEXT = {
   SELF_APPROVAL_NOT_ALLOWED: 'Bạn là người lập nên không tự duyệt được. Cần Manager khác duyệt.',
   CONTRACT_PAGES_REQUIRED: 'Cần tải ảnh bản đã ký trước khi xác nhận.',
   PAYMENT_AMOUNT_MISMATCH: 'Số tiền không khớp khoản phải nộp trong hợp đồng.',
+  HANDOVER_PHOTOS_REQUIRED: 'Biên bản còn thiếu ảnh bắt buộc hoặc ảnh bản ký.',
+  HANDOVER_MISMATCH: 'Biên bản khác hợp đồng nên chưa duyệt được.',
   CONTRACT_ALREADY_SIGNED: 'Hợp đồng đã ký. Vui lòng liên hệ showroom.',
   SELL_REQUEST_LIMIT: 'Bạn đã gửi 10 hồ sơ trong 24 giờ. Vui lòng thử lại sau.',
   SELL_REQUEST_UNAVAILABLE: 'Hệ thống chưa thể xử lý hồ sơ bán xe. Vui lòng thử lại.',

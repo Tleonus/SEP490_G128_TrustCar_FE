@@ -23,8 +23,8 @@ import { useInspectionSession } from '../features/inspection/hooks/useInspection
 import Icon from '../features/vehicle-intake/components/VehicleIntakeIcon'
 import { useAuthStore } from '../store/useAuthStore'
 import { ADMIN_PATHS } from '../router/paths'
-import { ADMIN_AREA_ROLES, DESK_ROLES, ROLES, ROLE_LABELS } from '../constants/roles'
-import { rolesOf } from '../utils/roles'
+import { ADMIN_AREA_ROLES, DESK_ROLES, ROLES, ROLE_LABELS, SELL_REQUEST_ROLES } from '../constants/roles'
+import { isDeliveryOnly, rolesOf } from '../utils/roles'
 import logo from '../assets/logo-transparent.png'
 import styles from './AdminLayout.module.css'
 
@@ -61,13 +61,15 @@ function readStoredGroups() {
  *
  *  - desk       : nhân viên bán hàng + quản trị — kho xe, CRM, cọc, lịch hẹn, nội dung
  *  - inspection : kiểm định viên + quản trị — hàng chờ, biên bản, chứng nhận CPO
- *  - shared     : cả 3 đều xem được (chứng nhận CPO ở mức đọc, hồ sơ bán xe)
+ *  - shared     : cả 3 đều xem được (chứng nhận CPO ở mức đọc)
+ *  - sellRequest: như shared, thêm nhân viên giao nhận (hồ sơ bán xe)
  *  - admin      : chỉ quản lý
  */
 const NAV_ROLES = {
   desk: DESK_ROLES,
   inspection: [ROLES.MANAGER, ROLES.INSPECTOR_STAFF],
   shared: ADMIN_AREA_ROLES,
+  sellRequest: SELL_REQUEST_ROLES,
   admin: [ROLES.MANAGER],
 }
 
@@ -136,7 +138,7 @@ const NAV_GROUPS = [
         shortLabel: 'Yêu cầu bán',
         iconNode: <InboxOutlined />,
         groupLabel: 'KINH DOANH',
-        roles: NAV_ROLES.shared,
+        roles: NAV_ROLES.sellRequest,
       },
       {
         to: ADMIN_PATHS.liveChat,
@@ -342,7 +344,7 @@ export default function AdminLayout() {
   const isInspectionCrew = userRoles.includes(ROLES.INSPECTOR_STAFF) && !userRoles.includes(ROLES.SALES_STAFF)
   const workspaceEyebrow = isAdmin
     ? 'MANAGER WORKSPACE'
-    : isInspectionCrew ? 'INSPECTION WORKSPACE' : 'SALES WORKSPACE'
+    : isInspectionCrew ? 'INSPECTION WORKSPACE' : isDeliveryOnly(user) ? 'DELIVERY WORKSPACE' : 'SALES WORKSPACE'
   const initials = displayName.trim().split(/\s+/).slice(-2).map((part) => part[0]).join('').toUpperCase()
 
   async function handleLogout() {

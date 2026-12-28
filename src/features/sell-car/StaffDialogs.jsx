@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { Alert, Button, Input, Modal, Select } from 'antd'
 import { fetchStaffUsers } from '../user-management/api/userManagementApi'
 import { CONTRACT_ROLES } from './contractRules'
+import { carWasReceived, HANDOVER_ROLES } from './handoverRules'
 import { Field } from './SellCarCommon'
-import { contractApi, staffSellRequestApi } from './sellRequestApi'
+import { contractApi, handoverApi, staffSellRequestApi } from './sellRequestApi'
 import { HANDLER_ROLES, MAX_TEXT_LENGTH } from './sellRequestRules'
 import { useLoad } from './useLoad'
 import styles from './SellCar.module.css'
@@ -36,26 +37,38 @@ const REASON_DIALOGS = {
   stopContract: {
     title: 'Dừng ký gửi và kết thúc hồ sơ?', okText: 'Dừng ký gửi', text: 'Khách sẽ thấy lý do này và nhận email. Hồ sơ đã kết thúc không mở lại được.',
     call: contractApi.stop, done: 'Đã dừng ký gửi và kết thúc hồ sơ.',
+    warn: (request) => carWasReceived(request) && 'Xe có thể đang ở showroom theo biên bản nhận xe. Nhớ trả xe, chìa khóa và giấy tờ cho khách.',
   },
   voidPayment: {
     title: 'Hủy ghi nhận khoản tiền này?', okText: 'Hủy ghi nhận',
     text: 'Dùng khi ghi sai. Khoản này vẫn nằm trong lịch sử, hồ sơ quay về bước chờ ghi nhận tiền. Hệ thống không hoàn tiền cho khách.',
     call: contractApi.voidPayment, done: 'Đã hủy ghi nhận tiền.',
+    warn: (request) => carWasReceived(request) && 'Xe có thể đang ở showroom theo biên bản nhận xe. Hủy ghi nhận tiền không phải là trả xe.',
+  },
+  rejectHandover: {
+    title: 'Trả lại biên bản nhận xe?', okText: 'Trả lại biên bản',
+    text: 'Người nhận xe sẽ thấy lý do này, sửa lại, in và ký lại với khách. Khách không thấy lý do.',
+    call: handoverApi.reject, done: 'Đã trả biên bản về người nhận xe.',
   },
 }
 
-/** @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F16 */
-export function ReasonDialog({ name, busy, error, onCancel, onConfirm }) {
+/**
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F16
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F69
+ */
+export function ReasonDialog({ name, request, busy, error, onCancel, onConfirm }) {
   const [reason, setReason] = useState('')
   const [missing, setMissing] = useState(false)
   const dialog = REASON_DIALOGS[name]
   if (!dialog) return null
+  const warning = dialog.warn?.(request)
   return (
     <Modal open title={dialog.title} okText={dialog.okText} cancelText="Đóng" confirmLoading={busy}
       okButtonProps={{ danger: true }} cancelButtonProps={{ disabled: busy }} onCancel={onCancel}
       onOk={() => (reason.trim() ? onConfirm(reason.trim(), dialog) : setMissing(true))}>
       <div className={styles.stack}>
         <p>{dialog.text}</p>
+        {warning && <Alert showIcon type="warning" title={warning} />}
         <Field id="close-reason" label="Lý do" required error={missing ? 'Nhập lý do.' : ''}>
           <Input.TextArea id="close-reason" rows={3} maxLength={MAX_TEXT_LENGTH} value={reason} disabled={busy}
             aria-invalid={missing} status={missing ? 'error' : undefined}
@@ -76,6 +89,10 @@ const REASSIGN_DIALOGS = {
   reassignContract: {
     title: 'Giao lại hợp đồng', okText: 'Giao hợp đồng', load: loadStaff(CONTRACT_ROLES), current: ({ contractHandler }) => contractHandler,
     call: contractApi.reassign, done: 'Đã giao lại hợp đồng.',
+  },
+  reassignHandover: {
+    title: 'Giao việc nhận xe', okText: 'Giao việc', load: loadStaff(HANDOVER_ROLES), current: ({ handoverHandler }) => handoverHandler,
+    call: handoverApi.reassign, done: 'Đã giao việc nhận xe.',
   },
 }
 

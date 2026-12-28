@@ -6,7 +6,10 @@ import {
 import { ROLE_LABELS } from '../../constants/roles'
 import { formatPrice } from '../../utils/format'
 import ContractPanel from './ContractPanel'
-import { contractActions, contractErrorText } from './contractRules'
+import { contractActions } from './contractRules'
+import DeliveryRequest from './DeliveryRequest'
+import HandoverPanel, { HANDOVER_SAVED } from './HandoverPanel'
+import { handoverActions, staffErrorText } from './handoverRules'
 import InspectionEditor from './InspectionEditor'
 import PurchaseReview from './PurchaseReview'
 import ReviewEditor from './ReviewEditor'
@@ -15,7 +18,7 @@ import { staffSellRequestApi } from './sellRequestApi'
 import { ReasonDialog, ReassignDialog } from './StaffDialogs'
 import StaffPhotos from './StaffPhotos'
 import {
-  actionLabel, checklistResultLabel, formatRange, needsFreshCopy, sellRequestErrorText,
+  actionLabel, checklistResultLabel, formatRange, isAtShowroom, needsFreshCopy, sellRequestErrorText,
   staffActions, vehicleFacts, vehicleTitle,
 } from './sellRequestRules'
 import { useLoad } from './useLoad'
@@ -23,7 +26,7 @@ import VisitArrival from './VisitArrival'
 import styles from './SellCar.module.css'
 
 /** Các câu này hiện ngay cạnh nút, để không cắt ngang người đang nhập. */
-const QUIET_NOTICES = ['Đã lưu nháp thẩm định lần 2.', 'Đã lưu nháp hợp đồng.']
+const QUIET_NOTICES = ['Đã lưu nháp thẩm định lần 2.', 'Đã lưu nháp hợp đồng.', HANDOVER_SAVED]
 const [DRAFT_SAVED] = QUIET_NOTICES
 
 /** @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F11 */
@@ -78,7 +81,7 @@ function History({ entries }) {
           <li key={`${entry.at}-${entry.action}`}>
             <strong>{actionLabel(entry.action)}</strong>
             <span>{[entry.actorName, ROLE_LABELS[entry.actorRole]].filter(Boolean).join(' · ')}{' · '}<Timestamp value={entry.at} /></span>
-            {['REASSIGN', 'REASSIGN_CONTRACT'].includes(entry.action) && entry.detail && <span>{entry.detail.previousAssignee || 'Chưa có'} → {entry.detail.assignee || 'Chưa có tên'}</span>}
+            {['REASSIGN', 'REASSIGN_CONTRACT', 'REASSIGN_HANDOVER'].includes(entry.action) && entry.detail && <span>{entry.detail.previousAssignee || 'Chưa có'} → {entry.detail.assignee || 'Chưa có tên'}</span>}
             {entry.reason && <span className={styles.longText}>Lý do: {entry.reason}</span>}
           </li>
         ))}
@@ -91,6 +94,7 @@ function History({ entries }) {
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F12
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F17
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F33
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F58
  */
 export default function StaffSellRequest({ requestId, user }) {
   const load = useCallback((options) => staffSellRequestApi.get(requestId, options), [requestId])
@@ -146,13 +150,16 @@ export default function StaffSellRequest({ requestId, user }) {
   const can = staffActions(request, user)
   const locked = Boolean(busy) || loading || conflict
   const canContract = contractActions(request, user)
-  const failureText = failure && contractErrorText(failure)
+  const canHandover = handoverActions(request, user)
+  const failureText = failure && staffErrorText(failure)
+  // Nhân viên giao nhận nhận hồ sơ rút gọn: không có phiếu thẩm định, giá, hợp đồng và lịch sử.
+  const brief = !request.assessment
   return (
     <div className={styles.stack}>
       <div className={styles.requestBar}>
         <div className={styles.detailSubtitle}>
-          <strong>{request.code}</strong><StatusTag status={status} staff />
-          <p>Phụ trách: {assignee ? assignee.name || 'Chưa có tên' : 'chưa có người nhận'}</p>
+          <strong>{request.code}</strong><StatusTag status={status} staff atShowroom={isAtShowroom(request)} />
+          {!brief && <p>Phụ trách: {assignee ? assignee.name || 'Chưa có tên' : 'chưa có người nhận'}</p>}
         </div>
         <div className={styles.endActions}>
           {can.reassign && <Button icon={<UserSwitchOutlined />} disabled={locked} onClick={() => open('reassign')}>Giao lại</Button>}
@@ -180,9 +187,12 @@ export default function StaffSellRequest({ requestId, user }) {
         onRevise={() => { setNotice(''); setRevising(true) }} onReturn={() => open('returnCar')} onReject={() => open('rejectPurchase')}
         onSend={() => run('sendPurchase', () => staffSellRequestApi.sendPurchase(requestId, { version }), 'Đã gửi Manager duyệt mua.')}
         onApprove={() => run('approve', () => staffSellRequestApi.approvePurchase(requestId, { version }), 'Đã duyệt mua xe.')} />}
-      {canContract.show && <ContractPanel request={request} can={canContract} busy={busy} disabled={locked} run={run} onOpen={open} onSaved={setData}
+      {brief && <DeliveryRequest request={request} />}
+      {canHandover.show && <HandoverPanel request={request} can={canHandover} busy={busy} disabled={locked} run={run} onOpen={open} onSaved={setData}
         onConflict={() => setConflict(true)} onFailure={setFailure} />}
-      <div className={styles.adminDetail}>
+      {!brief && canContract.show && <ContractPanel request={request} can={canContract} busy={busy} disabled={locked} run={run} onOpen={open} onSaved={setData}
+        onConflict={() => setConflict(true)} onFailure={setFailure} />}
+      {!brief && <div className={styles.adminDetail}>
         <div className={styles.stack}><CustomerSubmission request={request} /></div>
         <div className={styles.stack}>
           {can.quote && <ReviewEditor key={editorKey} request={request} can={can} busy={busy} disabled={locked}
@@ -198,8 +208,8 @@ export default function StaffSellRequest({ requestId, user }) {
           {quotes.length > 0 && <Quotes quotes={quotes} />}
           <History entries={request.history} />
         </div>
-      </div>
-      <ReasonDialog key={dialog} name={dialog} busy={busy === dialog} error={failureText} onCancel={() => setDialog(null)}
+      </div>}
+      <ReasonDialog key={dialog} name={dialog} request={request} busy={busy === dialog} error={failureText} onCancel={() => setDialog(null)}
         onConfirm={(reason, { call, done }) => run(dialog, () => call(requestId, { version, reason }), done)} />
       <ReassignDialog key={`${dialog}-to`} name={dialog} request={request} busy={busy === dialog} error={failureText} onCancel={() => setDialog(null)}
         onConfirm={(assigneeId, { call, done }) => run(dialog, () => call(requestId, { version, assigneeId }), done)} />

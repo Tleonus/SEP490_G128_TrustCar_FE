@@ -19,10 +19,17 @@ describe('khách', () => {
     ['VISIT_MISSED', ['reschedule', 'withdraw']], ['INSPECTING', ['withdraw']], ['OFFERED', ['decide', 'withdraw']], ['SALE_AGREED', ['withdraw']],
     ['PURCHASE_REVIEW', ['withdraw']], ['CONSIGNMENT_REQUESTED', ['withdraw']], ['PURCHASE_APPROVED', []], ['RETURNED', []], ['LATER', []],
     ['CONTRACT_REVIEW', ['withdraw']], ['CONTRACT_APPROVED', ['withdraw']], ['CONTRACT_SIGNED', ['askShowroom']],
-    ['AWAITING_HANDOVER', ['askShowroom']], ['CONSIGNMENT_ACTIVE', ['askShowroom']],
+    ['AWAITING_HANDOVER', ['askShowroom']], ['HANDOVER_REVIEW', ['askShowroom']], ['CONSIGNMENT_ACTIVE', ['askShowroom']],
   ])('%s có nút %j', (status, expected) => {
     expect(only(customerActions({ status, visit }, beforeVisit))).toEqual(expected)
     expect(customerNextStep(status)).not.toBe('')
+  })
+
+  test('xe đang ký gửi thì nói đúng xe ở đâu', () => {
+    expect(customerNextStep('CONSIGNMENT_ACTIVE')).toContain('giữ xe')
+    expect(customerNextStep('CONSIGNMENT_ACTIVE', { atShowroom: true })).toContain('ở showroom')
+    expect(statusView('CONSIGNMENT_ACTIVE', { staff: true, atShowroom: true }).label).toBe('Đang ký gửi, xe tại showroom')
+    expect(statusView('CONSIGNMENT_ACTIVE', { staff: true, atShowroom: false }).label).toBe('Đang ký gửi, khách giữ xe')
   })
 
   test('hết nút đổi ngày khi tới giờ hẹn', () => {
@@ -50,7 +57,7 @@ describe('nhân viên', () => {
   const inspector = user('i1', 'INSPECTOR_STAFF')
   const mine = { id: 'i1' }
   /** Nút của phần hợp đồng nằm ở contractRules. */
-  const contractStatuses = { CONTRACT_REVIEW: [], CONTRACT_APPROVED: [], CONTRACT_SIGNED: [], AWAITING_HANDOVER: [], CONSIGNMENT_ACTIVE: [] }
+  const contractStatuses = { CONTRACT_REVIEW: [], CONTRACT_APPROVED: [], CONTRACT_SIGNED: [], AWAITING_HANDOVER: [], HANDOVER_REVIEW: [], CONSIGNMENT_ACTIVE: [] }
   const byStatus = (account, assignee) => Object.fromEntries(statuses.map((status) => [
     status, only(staffActions({ status, assignee: status === 'SUBMITTED' ? null : assignee }, account)),
   ]))

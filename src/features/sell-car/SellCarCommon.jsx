@@ -12,9 +12,9 @@ export function Timestamp({ value }) {
   return <time dateTime={value}>{dateTime.format(new Date(value))}</time>
 }
 
-/** `staff` đổi sang câu chữ dành cho nhân viên. */
-export function StatusTag({ status, staff = false }) {
-  const { label, tone } = statusView(status, { staff })
+/** `staff` đổi sang câu chữ dành cho nhân viên; `atShowroom` nói thêm xe đang ở đâu khi đã ký gửi. */
+export function StatusTag({ status, staff = false, atShowroom }) {
+  const { label, tone } = statusView(status, { staff, atShowroom })
   return <Tag className={styles.status} data-status={tone}>{label}</Tag>
 }
 
