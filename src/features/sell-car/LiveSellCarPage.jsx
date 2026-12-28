@@ -32,7 +32,6 @@ const number = new Intl.NumberFormat('vi-VN')
 const statusText = {
   PRELIMINARY_ELIGIBLE: 'Đạt sơ bộ',
   PRELIMINARY_INELIGIBLE: 'Chưa đạt sơ bộ',
-  NEEDS_INFORMATION: 'Cần bổ sung thông tin',
 }
 function errorText(error) {
   return error?.response?.data?.message || 'Không thể kết nối dịch vụ. Thông tin đang nhập vẫn được giữ lại.'

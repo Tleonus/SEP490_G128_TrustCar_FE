@@ -3,8 +3,9 @@
 export const VEHICLE_TYPE = 'vehicle_type'
 export const GROUP = Object.freeze({ VEHICLE: 'VEHICLE', SELF: 'SELF', SELF_OTHER: 'SELF_OTHER', PHOTO_OTHER: 'PHOTO_OTHER' })
 /** Các ô chọn theo kho xe, đi theo thứ tự lọc. */
-export const STOCK_FIELDS = Object.freeze(['make', 'model', 'variant', 'year'])
-const MAIN_FIELDS = new Set([...STOCK_FIELDS, 'mileage'])
+export const STOCK_FIELDS = Object.freeze(['make', 'model', 'variant'])
+export const YEAR = 'year'
+const MAIN_FIELDS = new Set([...STOCK_FIELDS, YEAR, 'mileage'])
 
 export const isBlank = (value) => (
   value == null || (typeof value === 'string' && !value.trim()) || (Array.isArray(value) && value.length === 0)
@@ -27,12 +28,22 @@ export function vehicleGroups(fields, answers) {
 }
 
 /**
- * Câu trả lời sẽ mất nếu đổi sang loại xe khác.
- * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F76
+ * Đổi loại xe thì nhập lại thông tin xe. Phiếu nháp cũ chưa có loại xe thì lần chọn đầu không xóa gì.
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F88
  */
 export const answersLostByType = (fields, answers, type) => (
-  fields.filter((field) => !fits(field, type) && !isBlank(answers[field.id])).map(({ id }) => id)
+  isBlank(answers[VEHICLE_TYPE]) || answers[VEHICLE_TYPE] === type ? []
+    : fields.filter(({ id, group }) => group === GROUP.VEHICLE && id !== VEHICLE_TYPE && !isBlank(answers[id])).map(({ id }) => id)
 )
+
+/**
+ * Năm sản xuất chọn từ năm nay lùi về, trong giới hạn của phiếu.
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F89
+ */
+export function yearOptions({ min = 1980, max = Infinity } = {}, thisYear = new Date().getFullYear()) {
+  const latest = Math.min(max, thisYear)
+  return Array.from({ length: Math.max(latest - min + 1, 0) }, (_, index) => latest - index)
+}
 
 function unique(values) {
   const seen = new Map()
@@ -41,7 +52,7 @@ function unique(values) {
 }
 
 /**
- * Lựa chọn hãng, dòng, phiên bản và năm; danh sách sau lọc theo các ô đã chọn trước đó.
+ * Lựa chọn hãng, dòng và phiên bản; danh sách sau lọc theo các ô đã chọn trước đó.
  * Xe trong kho chưa ghi loại nhiên liệu thì hiện ở mọi loại.
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F77
  */
@@ -50,12 +61,10 @@ export function stockOptions(items, answers) {
   const ofType = items.filter(({ vehicleType }) => !vehicleType || vehicleType === answers[VEHICLE_TYPE])
   const ofMake = ofType.filter((item) => same(item, 'make'))
   const ofModel = ofMake.filter((item) => same(item, 'model'))
-  const ofVariant = isBlank(answers.variant) ? ofModel : ofModel.filter((item) => same(item, 'variant'))
   return {
     make: unique(ofType.map(({ make }) => make)),
     model: unique(ofMake.map(({ model }) => model)),
     variant: unique(ofModel.map(({ variant }) => variant)),
-    year: unique((ofVariant.length ? ofVariant : ofModel).map(({ year }) => year)).sort((a, b) => b - a),
   }
 }
 
@@ -80,9 +89,9 @@ export function stockChange(items, answers, fieldId, value) {
   return changes
 }
 
-/** Năm tiêu chí của showroom, mỗi tiêu chí kèm ô ý kiến. */
-export const criteriaOf = (fields) => fields.filter(({ group, part }) => group === GROUP.SELF && part === 'result')
-  .map((result) => ({ id: result.id, label: result.label, guidance: result.guidance, result, note: fields.find(({ about }) => about === result.id) }))
+/** Các mục khách tự đánh giá bằng ý kiến; mã của mục là mã ô ý kiến. */
+export const criteriaOf = (fields) => fields.filter(({ group, part }) => group === GROUP.SELF && part === 'note')
+  .map((note) => ({ id: note.id, label: note.label, guidance: note.guidance, note }))
 
 /** Các chỗ đánh số cho tiêu chí khác hoặc ảnh khác; mã của chỗ là mã ô tên. */
 export function placesOf(fields, group) {
@@ -93,7 +102,7 @@ export function placesOf(fields, group) {
   return [...places.values()].map((place) => ({ ...place, id: place.name.id }))
 }
 
-const partsOf = ({ name, result, note, photos }) => [name, result, note, photos].filter(Boolean).map(({ id }) => id)
+const partsOf = ({ name, note, photos }) => [name, note, photos].filter(Boolean).map(({ id }) => id)
 export const hasContent = (place, answers) => partsOf(place).some((id) => !isBlank(answers[id]))
 export const isOpen = (place, answers, opened) => opened.includes(place.id) || hasContent(place, answers)
 
@@ -103,19 +112,19 @@ export const clearedPlace = (place) => Object.fromEntries(partsOf(place).map((id
 /** Giữ thứ tự khách nhìn thấy: chỗ trống đầu tiên được dùng trước. */
 export const freePlace = (places, answers, opened) => places.find((place) => !isOpen(place, answers, opened))
 
-const isUnfinished = (place, answers) => isBlank(answers[place.result.id]) && isBlank(answers[place.note?.id])
+const isUnfinished = (place, answers) => isBlank(answers[place.note.id])
 
 /**
  * Mã các mục phải sửa trước khi nộp, theo thứ tự trong phiếu.
- * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F82
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F87
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F90
  */
 export function missingIds(fields, answers, opened) {
   const required = visibleFields(fields, answers).filter((field) => field.required && isBlank(answers[field.id])).map(({ id }) => id)
   const criteria = criteriaOf(fields).filter((item) => isOpen(item, answers, opened) && isUnfinished(item, answers)).map(({ id }) => id)
   const others = placesOf(fields, GROUP.SELF_OTHER).filter((place) => isOpen(place, answers, opened)).flatMap((place) => [
     ...(isBlank(answers[place.name.id]) ? [place.name.id] : []),
-    ...(isUnfinished(place, answers) ? [place.result.id] : []),
+    ...(isUnfinished(place, answers) ? [place.note.id] : []),
   ])
   const photos = placesOf(fields, GROUP.PHOTO_OTHER).filter((place) => isOpen(place, answers, opened)).flatMap((place) => [
     ...(isBlank(answers[place.name.id]) ? [place.name.id] : []),
@@ -126,7 +135,7 @@ export function missingIds(fields, answers, opened) {
 }
 
 export function missingText(field) {
-  if (field.group === GROUP.SELF || (field.group === GROUP.SELF_OTHER && field.part === 'result')) return 'Chọn mức đánh giá hoặc ghi ý kiến.'
+  if (field.part === 'note') return 'Ghi ý kiến của bạn cho mục này.'
   if (field.part === 'name') return 'Nhập tên cho mục này.'
   return 'Vui lòng hoàn tất mục này.'
 }
@@ -159,7 +168,7 @@ const shown = (field, answers) => {
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F86
  */
 export function groupAnswers(fields, answers) {
-  const rated = (place) => ({ id: place.id, result: shown(place.result, answers), note: shown(place.note, answers) })
+  const rated = (place) => ({ id: place.id, result: null, note: shown(place.note, answers) })
   const names = new Map(placesOf(fields, GROUP.PHOTO_OTHER).map((place) => [place.photos.id, shown(place.name, answers)]))
   return {
     vehicle: visibleFields(fields, answers).filter((field) => field.group === GROUP.VEHICLE && !isBlank(answers[field.id]))

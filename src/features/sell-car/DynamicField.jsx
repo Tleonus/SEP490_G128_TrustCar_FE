@@ -1,5 +1,5 @@
 import { Input, InputNumber, Radio, Select } from 'antd'
-import { GROUP, inputIdOf, missingText } from './assessmentRules'
+import { GROUP, inputIdOf, missingText, YEAR, yearOptions } from './assessmentRules'
 import ChoiceOrText from './ChoiceOrText'
 import { Field } from './SellCarCommon'
 import live from './LiveSellCar.module.css'
@@ -7,13 +7,22 @@ import styles from './AssessmentForm.module.css'
 
 const LONG_TEXT = 200
 
-/** Ô nhập theo kiểu của trường: chọn, số, chữ, hoặc chữ có gợi ý. */
+/**
+ * Ô nhập theo kiểu của trường: chọn, số, chữ, hoặc chữ có gợi ý.
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F89
+ */
 export function FieldControl({ id, field, value, disabled, error, onChange }) {
   const invalid = Boolean(error)
   const a11y = invalid ? { 'aria-invalid': true, 'aria-describedby': `${id}-error` } : {}
   const { config = {} } = field
   const change = (next) => onChange(field.id, next)
 
+  // Năm chỉ chọn từ danh sách; gõ số trong ô chỉ để tìm nhanh.
+  if (field.id === YEAR) {
+    return <Select id={id} {...a11y} size="large" className={styles.wide} showSearch virtual={false} value={value ?? undefined} disabled={disabled}
+      status={invalid ? 'error' : undefined} placeholder="Chọn năm" notFoundContent="Không có năm này"
+      options={yearOptions(config).map((year) => ({ value: year, label: String(year) }))} onChange={change} />
+  }
   if (config.suggestions) {
     return <ChoiceOrText id={id} field={field} options={config.suggestions} value={value} disabled={disabled} invalid={invalid}
       placeholder={`Chọn ${field.label.toLowerCase()}`} onChange={change} />

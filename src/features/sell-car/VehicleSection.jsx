@@ -9,13 +9,13 @@ import { Section } from './SellCarCommon'
 import { useVehicleOptions } from './useVehicleOptions'
 import styles from './AssessmentForm.module.css'
 
-const EARLIER = { model: 'make', variant: 'model', year: 'model' }
+const EARLIER = { model: 'make', variant: 'model' }
 
 /**
  * Khách chọn loại xe trước, sau đó mới thấy các trường của loại xe đó.
  *
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F75
- * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F76
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F88
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F77
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F79
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F80
@@ -31,11 +31,10 @@ export default function VehicleSection({ fields, form, disabled }) {
 
   function changeType(type) {
     const lost = answersLostByType(fields, answers, type)
-    const apply = () => change({ [VEHICLE_TYPE]: type, ...Object.fromEntries(lost.map((id) => [id, null])) })
+    const apply = () => change({ [VEHICLE_TYPE]: type, ...Object.fromEntries(lost.map((id) => [id, null])) }, lost.length ? fields.map(({ id }) => id) : [])
     if (!lost.length) return apply()
-    const names = fields.filter(({ id }) => lost.includes(id)).map(({ label }) => label.toLowerCase()).join(', ')
     return modal.confirm({
-      title: 'Đổi loại xe?', content: `Loại xe mới không có các mục này nên nội dung sẽ bị xóa: ${names}.`,
+      title: 'Đổi loại xe?', content: 'Các ô thông tin xe đã nhập sẽ được xóa để bạn nhập lại. Phần tự đánh giá và ảnh vẫn giữ.',
       okText: 'Đổi loại xe', cancelText: 'Giữ nguyên', onOk: apply,
     })
   }
@@ -52,8 +51,8 @@ export default function VehicleSection({ fields, form, disabled }) {
     )
   }
 
-  const grid = (list) => (
-    <div className={styles.grid}>
+  const grid = (name, list) => (
+    <div className={styles.grid} key={`${name}-${answers[VEHICLE_TYPE]}`}>
       {list.map((field) => (
         <FormField key={field.id} field={field} value={answers[field.id]} disabled={disabled} missing={missing.includes(field.id)}
           wide={field.config?.maxLength > 200} onChange={(id, value) => change({ [id]: value })}>
@@ -75,10 +74,10 @@ export default function VehicleSection({ fields, form, disabled }) {
         {stock.failed && <Alert className={styles.notice} showIcon type="info" title="Chưa tải được danh sách xe của showroom. Bạn có thể tự nhập."
           action={<Button size="small" onClick={stock.reload}>Tải lại</Button>} />}
         <h3 className={styles.groupTitle}>Thông tin chính</h3>
-        {grid(main)}
+        {grid('main', main)}
         <h3 className={styles.groupTitle}>Chi tiết thêm</h3>
         <p className={styles.groupNote}>Không bắt buộc. Điền thêm giúp nhân viên đánh giá sát hơn.</p>
-        {grid(more)}
+        {grid('more', more)}
       </>}
     </Section>
   )

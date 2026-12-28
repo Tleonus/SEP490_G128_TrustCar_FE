@@ -75,7 +75,10 @@ const STATUS_TEXT = {
 }
 const percent = (ratio) => (ratio == null ? 'Chưa đủ dữ liệu' : `${Math.round(ratio * 100)}%`)
 
-/** Kết quả sơ bộ và nội dung phiếu đã nộp. */
+/**
+ * Nội dung phiếu đã nộp. Chỉ phiếu cũ còn mức đánh giá mới có kết quả sơ bộ.
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F91
+ */
 export default function AssessmentSummary({ assessment, assessmentId, template, answers, waiting, onContinue, onRestart }) {
   const outdated = missingPhotoIds(template?.fields, answers).length > 0
   const result = assessment.assessment
@@ -86,7 +89,10 @@ export default function AssessmentSummary({ assessment, assessmentId, template, 
   const excluded = named(result?.excludedByCriterionIds)
   return (
     <div className={common.stack}>
-      <Section title="Kết quả kiểm định sơ bộ" icon={<SafetyCertificateOutlined />} className={common.resultPanel}>
+      {result?.score == null ? <Section title="Đã nộp phiếu" icon={<SafetyCertificateOutlined />} className={common.resultPanel}
+        description="Xem lại nội dung bên dưới, rồi bấm Tiếp tục gửi hồ sơ để gửi cho showroom.">
+        {assessment.submittedAt && <p>Nộp lúc <Timestamp value={assessment.submittedAt} /></p>}
+      </Section> : <Section title="Kết quả kiểm định sơ bộ" icon={<SafetyCertificateOutlined />} className={common.resultPanel}>
         <div className={common.resultMeta}>
           <Tag color={eligible ? 'green' : 'default'}>{STATUS_TEXT[result?.status] ?? 'Chưa có kết quả'}</Tag>
           <span>Mẫu {assessment.revision}{assessment.submittedAt && <> · <Timestamp value={assessment.submittedAt} /></>}</span>
@@ -98,9 +104,9 @@ export default function AssessmentSummary({ assessment, assessmentId, template, 
         {excluded.length > 0 && <Alert className={common.notice} showIcon type="warning" title="Cần showroom kiểm tra lại" description={excluded.join(' · ')} />}
         {onsite.length > 0 && <div className={common.summaryBlock}><h3>Kiểm tra trực tiếp tại showroom</h3><ul className={common.missingList}>{onsite.map((item) => <li key={item}>{item}</li>)}</ul></div>}
         {result?.reasons?.includes('REQUIRED_CRITERIA_UNVERIFIED') && <p>Còn tiêu chí cần được xác minh trước khi định giá.</p>}
-      </Section>
+      </Section>}
       {outdated && <PhotosRequiredAlert waiting={waiting} onRestart={onRestart} />}
-      {!eligible && !outdated && <Alert showIcon type="info" title="Bạn vẫn có thể gửi hồ sơ"
+      {result?.score != null && !eligible && !outdated && <Alert showIcon type="info" title="Bạn vẫn có thể gửi hồ sơ"
         description="Nhân viên kiểm định sẽ xem các mục chưa đạt hoặc còn thiếu trước khi trả lời." />}
       {template && <SubmittedAnswers fields={template.fields} answers={answers} assessmentId={assessmentId} />}
       <div className={common.actions}>

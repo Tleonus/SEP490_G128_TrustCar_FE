@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   answersLostByType, answersToSave, clearedPlace, criteriaOf, freePlace, groupAnswers, GROUP, isOpen, matchOption, missingIds,
-  missingText, placesOf, rejectedIds, stockChange, stockOptions, vehicleGroups, visibleFields,
+  missingText, placesOf, rejectedIds, stockChange, stockOptions, yearOptions, vehicleGroups, visibleFields,
 } from './assessmentRules'
 
 const choice = (id, label, extra) => ({ id, label, type: 'SINGLE_CHOICE', required: false, config: { options: [{ id: 'pass', label: 'Tốt' }, { id: 'fail', label: 'Có vấn đề' }] }, ...extra })
@@ -11,15 +11,12 @@ const fields = [
   { id: 'vehicle_type', label: 'Loại xe', type: 'SINGLE_CHOICE', required: true, config: { options: [{ id: 'GASOLINE', label: 'Xăng' }, { id: 'ELECTRIC', label: 'Điện' }] }, ...car },
   text('make', 'Hãng xe', { required: true, ...car }), text('model', 'Dòng xe', { required: true, ...car }), text('variant', 'Phiên bản', car),
   { id: 'year', label: 'Năm', type: 'NUMBER', required: true, config: {}, ...car },
-  choice('condition_1', 'Khung gầm', { group: GROUP.SELF, part: 'result', guidance: 'Xem khe hở' }),
-  text('note_condition_1', 'Ý kiến', { group: GROUP.SELF, part: 'note', about: 'condition_1' }),
-  choice('condition_2', 'Ngập nước', { group: GROUP.SELF, part: 'result' }),
-  text('note_condition_2', 'Ý kiến', { group: GROUP.SELF, part: 'note', about: 'condition_2' }),
+  text('note_condition_1', 'Khung gầm', { group: GROUP.SELF, part: 'note', about: 'condition_1', guidance: 'Xem gầm xe' }),
+  text('note_condition_1_body', 'Thân vỏ', { group: GROUP.SELF, part: 'note', about: 'condition_1' }),
   choice('vehicle_transmission', 'Hộp số', { required: true, appliesTo: ['GASOLINE'], ...car }),
   { id: 'vehicle_range_km', label: 'Quãng đường', type: 'NUMBER', required: false, appliesTo: ['ELECTRIC'], config: { unit: 'km' }, ...car },
   ...[1, 2].flatMap((slot) => [
     text(`other_criterion_${slot}_name`, 'Tên', { group: GROUP.SELF_OTHER, slot, part: 'name' }),
-    choice(`other_criterion_${slot}_result`, 'Mức', { group: GROUP.SELF_OTHER, slot, part: 'result' }),
     text(`other_criterion_${slot}_note`, 'Ý kiến', { group: GROUP.SELF_OTHER, slot, part: 'note' }),
   ]),
   { id: 'photo_front', label: 'Đầu xe', type: 'IMAGE', required: true, config: { minCount: 1, maxCount: 2 } },
@@ -39,10 +36,17 @@ describe('trường theo loại xe', () => {
     expect(ids(vehicleGroups(fields, { vehicle_type: 'ELECTRIC' }).more)).toEqual(['vehicle_range_km'])
   })
 
-  it('chỉ báo mất những câu đã trả lời', () => {
-    expect(answersLostByType(fields, full, 'ELECTRIC')).toEqual(['vehicle_transmission'])
-    expect(answersLostByType(fields, { ...full, vehicle_transmission: null }, 'ELECTRIC')).toEqual([])
-    expect(answersLostByType(fields, full, 'GASOLINE')).toEqual([])
+  it('đổi loại thì xóa mọi thông tin xe, giữ tự đánh giá và ảnh', () => {
+    const answers = { ...full, variant: ' ', note_condition_1: 'Ổn' }
+    expect(answersLostByType(fields, answers, 'ELECTRIC')).toEqual(['make', 'model', 'year', 'vehicle_transmission'])
+    expect(answersLostByType(fields, answers, 'GASOLINE')).toEqual([])
+    expect(answersLostByType(fields, { ...answers, vehicle_type: null }, 'ELECTRIC')).toEqual([])
+  })
+
+  it('năm đi từ năm nay lùi về, không vượt giới hạn của phiếu', () => {
+    expect(yearOptions({ min: 2023, max: 2027 }, 2026)).toEqual([2026, 2025, 2024, 2023])
+    expect(yearOptions({ min: 2023, max: 2024 }, 2026)).toEqual([2024, 2023])
+    expect(yearOptions({}, 2026)).toHaveLength(47)
   })
 })
 
@@ -59,9 +63,7 @@ describe('chọn xe từ kho', () => {
     expect(at({}).make).toEqual(['KIA'])
     expect(at({}).model).toEqual([])
     expect(at({ make: 'kia' }).model).toEqual(['Seltos', 'Morning'])
-    expect(at({ make: 'KIA', model: 'Seltos' })).toMatchObject({ variant: ['1.4 Luxury'], year: [2022, 2021] })
-    expect(at({ make: 'KIA', model: 'Seltos', variant: '1.4 Luxury' }).year).toEqual([2021])
-    expect(at({ make: 'KIA', model: 'Seltos', variant: 'Tự nhập' }).year).toEqual([2022, 2021])
+    expect(at({ make: 'KIA', model: 'Seltos' }).variant).toEqual(['1.4 Luxury'])
     expect(stockOptions(stock, { vehicle_type: 'ELECTRIC' }).make).toEqual(['Kia', 'VINFAST'])
   })
 
@@ -72,11 +74,10 @@ describe('chọn xe từ kho', () => {
     expect(matchOption(['KIA'], '')).toBeUndefined()
   })
 
-  it('đổi hãng thì bỏ dòng, năm đã chọn từ kho nhưng giữ giá trị tự nhập', () => {
+  it('đổi hãng thì bỏ dòng, phiên bản đã chọn từ kho nhưng giữ năm và giá trị tự nhập', () => {
     const chosen = { vehicle_type: 'GASOLINE', make: 'KIA', model: 'Seltos', variant: '1.4 Luxury', year: 2021 }
-    expect(stockChange(stock, chosen, 'make', 'Peugeot')).toEqual({ make: 'Peugeot', model: null, variant: null, year: null })
+    expect(stockChange(stock, chosen, 'make', 'Peugeot')).toEqual({ make: 'Peugeot', model: null, variant: null })
     expect(stockChange(stock, { ...chosen, model: '3008', variant: 'GT', year: 2018 }, 'make', 'Peugeot')).toEqual({ make: 'Peugeot' })
-    expect(stockChange(stock, chosen, 'year', 2022)).toEqual({ year: 2022 })
   })
 })
 
@@ -85,35 +86,35 @@ describe('tiêu chí và mục khác', () => {
   const others = placesOf(fields, GROUP.SELF_OTHER)
 
   it('mở tiêu chí đã chọn hoặc đã có nội dung', () => {
-    expect(first).toMatchObject({ guidance: 'Xem khe hở', note: { id: 'note_condition_1' } })
-    expect(isOpen(first, {}, ['condition_1'])).toBe(true)
-    expect(isOpen(second, { note_condition_2: 'Từng ngập' }, [])).toBe(true)
-    expect(isOpen(second, { condition_2: null }, [])).toBe(false)
+    expect(first).toMatchObject({ label: 'Khung gầm', guidance: 'Xem gầm xe', note: { id: 'note_condition_1' } })
+    expect(isOpen(first, {}, ['note_condition_1'])).toBe(true)
+    expect(isOpen(second, { note_condition_1_body: 'Đã sơn' }, [])).toBe(true)
+    expect(isOpen(second, { note_condition_1_body: null }, [])).toBe(false)
   })
 
   it('dùng lại chỗ trống và hết chỗ thì không thêm được', () => {
     expect(freePlace(others, { other_criterion_1_name: 'Lốp' }, []).id).toBe('other_criterion_2_name')
     expect(freePlace(others, { other_criterion_2_note: 'x' }, []).id).toBe('other_criterion_1_name')
     expect(freePlace(others, { other_criterion_1_name: 'Lốp' }, ['other_criterion_2_name'])).toBeUndefined()
-    expect(clearedPlace(others[0])).toEqual({ other_criterion_1_name: null, other_criterion_1_result: null, other_criterion_1_note: null })
+    expect(clearedPlace(others[0])).toEqual({ other_criterion_1_name: null, other_criterion_1_note: null })
   })
 
-  it('không bắt buộc chọn tiêu chí nào, nhưng đã chọn thì phải có mức hoặc ý kiến', () => {
+  it('không bắt buộc chọn mục nào, nhưng đã chọn thì phải ghi ý kiến', () => {
     expect(missingIds(fields, full, [])).toEqual([])
-    expect(missingIds(fields, full, ['condition_1', 'condition_2'])).toEqual(['condition_1', 'condition_2'])
-    expect(missingIds(fields, { ...full, note_condition_1: 'Đã sơn cửa' }, ['condition_1'])).toEqual([])
+    expect(missingIds(fields, full, ['note_condition_1', 'note_condition_1_body'])).toEqual(['note_condition_1', 'note_condition_1_body'])
+    expect(missingIds(fields, { ...full, note_condition_1: 'Chưa va chạm' }, ['note_condition_1'])).toEqual([])
   })
 
   it('chỉ đúng chỗ thiếu của mục khác và phiếu nháp cũ', () => {
     expect(missingIds(fields, { ...full, other_criterion_1_note: 'Mùi lạ', photo_other_1: ['p2'] }, ['other_criterion_2_name']))
-      .toEqual(['other_criterion_1_name', 'other_criterion_2_name', 'other_criterion_2_result', 'photo_other_1_name'])
+      .toEqual(['other_criterion_1_name', 'other_criterion_2_name', 'other_criterion_2_note', 'photo_other_1_name'])
     expect(missingIds(fields, { ...full, photo_other_1_name: 'Mâm' }, [])).toEqual(['photo_other_1'])
     expect(missingIds(fields, { make: 'KIA', model: 'Seltos', year: 2021, photo_front: ['p1'] }, [])).toEqual(['vehicle_type'])
     expect(missingIds(fields, { ...full, vehicle_type: 'ELECTRIC', vehicle_transmission: null }, [])).toEqual([])
   })
 
   it('nói rõ cần làm gì ở từng loại mục', () => {
-    expect(missingText(first.result)).toBe('Chọn mức đánh giá hoặc ghi ý kiến.')
+    expect(missingText(first.note)).toBe('Ghi ý kiến của bạn cho mục này.')
     expect(missingText(others[0].name)).toBe('Nhập tên cho mục này.')
     expect(missingText(fields[0])).toBe('Vui lòng hoàn tất mục này.')
   })
@@ -121,8 +122,8 @@ describe('tiêu chí và mục khác', () => {
 
 describe('lưu và xem lại', () => {
   it('bỏ trường lạ, coi khoảng trắng là trống và giữ lệnh xóa', () => {
-    expect(answersToSave(fields, { make: ' KIA ', model: '  ', year: 2021, old: 'x', condition_1: null, photo_front: [], photo_other_1: ['p2'] }))
-      .toEqual({ make: 'KIA', model: null, year: 2021, condition_1: null, photo_front: null, photo_other_1: ['p2'] })
+    expect(answersToSave(fields, { make: ' KIA ', model: '  ', year: 2021, old: 'x', condition_1: 'pass', note_condition_1: null, photo_front: [], photo_other_1: ['p2'] }))
+      .toEqual({ make: 'KIA', model: null, year: 2021, note_condition_1: null, photo_front: null, photo_other_1: ['p2'] })
   })
 
   it('đọc tên trường lỗi từ backend', () => {
@@ -134,14 +135,14 @@ describe('lưu và xem lại', () => {
   })
 
   it('nhóm câu trả lời và dùng tên khách đặt', () => {
-    const view = groupAnswers(fields, { ...full, condition_1: 'fail', note_condition_1: 'Móp', other_criterion_2_name: 'Lốp',
-      other_criterion_2_result: 'pass', photo_other_1_name: 'Mâm trước', photo_other_1: ['p2'] })
+    const view = groupAnswers(fields, { ...full, note_condition_1: 'Móp', other_criterion_2_name: 'Lốp',
+      other_criterion_2_note: 'Mòn', photo_other_1_name: 'Mâm trước', photo_other_1: ['p2'] })
     expect(view.vehicle[0]).toEqual({ id: 'vehicle_type', label: 'Loại xe', value: 'Xăng', unit: null })
     expect(view.criteria).toEqual([
-      { id: 'condition_1', label: 'Khung gầm', result: 'Có vấn đề', note: 'Móp', assessed: true },
-      { id: 'condition_2', label: 'Ngập nước', result: null, note: null, assessed: false },
+      { id: 'note_condition_1', label: 'Khung gầm', result: null, note: 'Móp', assessed: true },
+      { id: 'note_condition_1_body', label: 'Thân vỏ', result: null, note: null, assessed: false },
     ])
-    expect(view.otherCriteria).toEqual([{ id: 'other_criterion_2_name', label: 'Lốp', result: 'Tốt', note: null }])
+    expect(view.otherCriteria).toEqual([{ id: 'other_criterion_2_name', label: 'Lốp', result: null, note: 'Mòn' }])
     expect(view.photos).toEqual([{ id: 'photo_front', label: 'Đầu xe', photoIds: ['p1'] }, { id: 'photo_other_1', label: 'Mâm trước', photoIds: ['p2'] }])
   })
 })

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Input, InputNumber, Select } from 'antd'
+import { Input, Select } from 'antd'
 import { isBlank, matchOption } from './assessmentRules'
 import styles from './AssessmentForm.module.css'
 
@@ -24,8 +24,7 @@ export default function ChoiceOrText({ id, field, options, value, loading = fals
   function typedSearch() {
     const text = search.trim()
     if (!text) return null
-    if (field.type !== 'NUMBER') return text.slice(0, field.config?.maxLength)
-    return /^\d+$/.test(text) ? Number(text) : null
+    return text.slice(0, field.config?.maxLength)
   }
 
   function pick(next) {
@@ -61,11 +60,8 @@ export default function ChoiceOrText({ id, field, options, value, loading = fals
         onOpenChange={(open) => open && setSearch('')} notFoundContent={null}
         value={other ? OTHER : picked ?? value ?? undefined} onChange={pick}
         options={[...options.map((option) => ({ value: option, label: String(option) })), { value: OTHER, label: 'Khác' }]} />}
-      {(onlyText || other) && (field.type === 'NUMBER'
-        ? <InputNumber {...typed} className={styles.wide} min={field.config?.min} max={field.config?.max} precision={0} controls={false}
-          placeholder={`Nhập ${field.label.toLowerCase()}`} value={value ?? null} onChange={type} />
-        : <Input {...typed} maxLength={field.config?.maxLength} placeholder={`Nhập ${field.label.toLowerCase()}`} value={value ?? ''}
-          onChange={(event) => type(event.target.value)} />)}
+      {(onlyText || other) && <Input {...typed} maxLength={field.config?.maxLength} placeholder={`Nhập ${field.label.toLowerCase()}`} value={value ?? ''}
+        onChange={(event) => type(event.target.value)} />}
     </div>
   )
 }

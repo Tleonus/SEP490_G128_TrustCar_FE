@@ -6,22 +6,16 @@ import { Section } from './SellCarCommon'
 import common from './SellCar.module.css'
 import styles from './AssessmentForm.module.css'
 
-/** Mức đánh giá và ý kiến; nhập một trong hai là đủ nên sửa ô nào cũng bỏ cảnh báo chung. */
-function Rating({ place, form, disabled }) {
-  const { answers, missing, change } = form
-  const { result, note } = place
-  const props = (field) => ({ field, value: answers[field.id], disabled, missing: missing.includes(field.id) })
-  return <>
-    <FormField {...props(result)} label="Mức đánh giá" onChange={(id, value) => change({ [id]: value })} />
-    {note && <FormField {...props(note)} label="Ý kiến của bạn" onChange={(id, value) => change({ [id]: value }, [result.id])} />}
-  </>
+function Comment({ note, form, disabled }) {
+  return <FormField field={{ ...note, required: true }} label="Ý kiến của bạn" value={form.answers[note.id]} disabled={disabled}
+    missing={form.missing.includes(note.id)} onChange={(id, value) => form.change({ [id]: value })} />
 }
 
 /**
- * Khách chọn tiêu chí muốn tự đánh giá; tiêu chí không chọn thì bỏ qua.
+ * Khách chọn tiêu chí muốn tự đánh giá; tiêu chí không chọn thì bỏ qua. Không có mức đánh giá, chỉ có ý kiến.
  *
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F81
- * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F82
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F90
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F83
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F85
  */
@@ -40,12 +34,12 @@ export default function SelfAssessmentSection({ fields, onsite, form, disabled }
       setOpened(place.id, false)
     }
     if (!hasContent(place, answers)) return apply()
-    return modal.confirm({ title, content: 'Mức đánh giá và ý kiến đã nhập ở mục này sẽ bị xóa.', okText: 'Bỏ mục này', cancelText: 'Giữ lại', onOk: apply })
+    return modal.confirm({ title, content: 'Ý kiến đã nhập ở mục này sẽ bị xóa.', okText: 'Bỏ mục này', cancelText: 'Giữ lại', onOk: apply })
   }
 
   return (
     <Section title="Kết quả tự đánh giá sơ bộ" icon={<FileDoneOutlined />}
-      description="Chọn những mục bạn muốn tự đánh giá. Không bắt buộc; showroom sẽ kiểm tra lại khi xem xe trực tiếp.">
+      description="Chọn những mục bạn muốn nói thêm rồi ghi ý kiến. Không bắt buộc; showroom sẽ kiểm tra lại khi xem xe trực tiếp.">
       {dialogs}
       {onsite.map((criterion) => (
         <div className={common.criterion} key={criterion.id}><strong>{criterion.label}</strong><Tag>Kiểm tra trực tiếp</Tag></div>
@@ -65,7 +59,7 @@ export default function SelfAssessmentSection({ fields, onsite, form, disabled }
           <li key={item.id} className={styles.item}>
             <div className={styles.itemHead}><h3>{item.label}</h3></div>
             {item.guidance && <p className={styles.guide}><strong>Cách tự kiểm tra: </strong>{item.guidance}</p>}
-            <Rating place={item} form={form} disabled={disabled} />
+            <Comment note={item.note} form={form} disabled={disabled} />
           </li>
         ))}
         {added.map((place) => (
@@ -75,9 +69,9 @@ export default function SelfAssessmentSection({ fields, onsite, form, disabled }
               <Button size="small" icon={<DeleteOutlined />} disabled={disabled} aria-label={`Xóa tiêu chí ${answers[place.name.id] || 'khác'}`}
                 onClick={() => close(place, `Xóa tiêu chí "${answers[place.name.id] || 'khác'}"?`)}>Xóa</Button>
             </div>
-            <FormField field={place.name} label="Tên tiêu chí" value={answers[place.name.id]} disabled={disabled}
+            <FormField field={{ ...place.name, required: true }} label="Tên tiêu chí" value={answers[place.name.id]} disabled={disabled}
               missing={missing.includes(place.name.id)} onChange={(id, value) => change({ [id]: value })} />
-            <Rating place={place} form={form} disabled={disabled} />
+            <Comment note={place.note} form={form} disabled={disabled} />
           </li>
         ))}
       </ul>}
