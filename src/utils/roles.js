@@ -1,4 +1,5 @@
-import { ADMIN_AREA_ROLES, ROLES } from '../constants/roles'
+import { ADMIN_AREA_ROLES, ROLES, SELL_REQUEST_ROLES } from '../constants/roles'
+import { ADMIN_PATHS } from '../router/paths'
 
 /**
  * KAN-93: một tài khoản có thể giữ nhiều vai trò. Mọi guard/route đọc role phải
@@ -6,7 +7,8 @@ import { ADMIN_AREA_ROLES, ROLES } from '../constants/roles'
  * nhiệm (vd SALES_STAFF + INSPECTOR_STAFF) không bị chặn nhầm.
  */
 
-const PROFILE_PATH = '/profile'
+/** Trang đầu tiên của nhân viên giao nhận: hồ sơ chờ nhận xe. */
+export const DELIVERY_HOME = `${ADMIN_PATHS.sellRequests}?trang-thai=AWAITING_HANDOVER`
 
 /** Trả về mảng tên role của user, chấp nhận cả payload cũ chỉ có roleName. */
 export function rolesOf(user) {
@@ -21,31 +23,34 @@ export function hasAnyRole(user, roles) {
   return roles.some((role) => owned.includes(role))
 }
 
-export const canEnterAdminArea = (user) => hasAnyRole(user, ADMIN_AREA_ROLES)
+export const canEnterAdminArea = (user) => hasAnyRole(user, SELL_REQUEST_ROLES)
+
+/** Chỉ làm giao nhận. Người kiêm vai trò khác dùng khu quản trị theo vai trò kia. */
+export const isDeliveryOnly = (user) => hasAnyRole(user, [ROLES.DELIVERY_STAFF]) && !hasAnyRole(user, ADMIN_AREA_ROLES)
 
 /**
- * Nơi đưa người đã đăng nhập tới khi họ không được vào /admin. Trang đích luôn nằm ngoài
- * khu quản trị nên không tạo vòng chuyển hướng.
+ * Trang trong /admin mà người này được mở. Trang mới thêm sau này mặc định bị chặn với giao nhận.
  *
- * @ears .sdd/features/role-restructure/SPEC.md#REQ-F04
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F58
  */
-export const outsideAdminPath = (user) => (hasAnyRole(user, [ROLES.DELIVERY_STAFF]) ? PROFILE_PATH : '/')
+export const canOpenAdminPath = (user, pathname) => canEnterAdminArea(user)
+  && (!isDeliveryOnly(user) || pathname === ADMIN_PATHS.sellRequests || pathname.startsWith(`${ADMIN_PATHS.sellRequests}/`))
 
 /**
  * Trang nội bộ mở sau khi nhân sự đăng nhập; null với khách hàng (trang đăng nhập tự xử lý).
  *
  * @ears .sdd/features/role-restructure/SPEC.md#REQ-F03
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F58
  * @param {object} user
  * @param {{ pathname?: string, search?: string, hash?: string }} [from] Trang đang mở trước khi bị yêu cầu đăng nhập.
  * @param {string} adminHome Trang mặc định của khu quản trị.
  */
 export function staffDestination(user, from, adminHome) {
-  if (canEnterAdminArea(user)) {
-    return from?.pathname?.startsWith('/admin/')
-      ? `${from.pathname}${from.search || ''}${from.hash || ''}`
-      : adminHome
+  if (!canEnterAdminArea(user)) return null
+  if (from?.pathname?.startsWith('/admin/') && canOpenAdminPath(user, from.pathname)) {
+    return `${from.pathname}${from.search || ''}${from.hash || ''}`
   }
-  return hasAnyRole(user, [ROLES.DELIVERY_STAFF]) ? PROFILE_PATH : null
+  return isDeliveryOnly(user) ? DELIVERY_HOME : adminHome
 }
 
 /**

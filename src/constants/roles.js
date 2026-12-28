@@ -23,5 +23,8 @@ export const ROLE_LABELS = Object.freeze({
 /** Nghiệp vụ showroom: kho xe, bán hàng, cọc, lịch hẹn, nội dung. */
 export const DESK_ROLES = Object.freeze([ROLES.MANAGER, ROLES.SALES_STAFF])
 
-/** Được vào khu /admin. DELIVERY_STAFF chưa có màn hình nào ở đây. */
+/** Vào được cả khu /admin; từng trang tự giới hạn thêm theo vai trò. */
 export const ADMIN_AREA_ROLES = Object.freeze([ROLES.MANAGER, ROLES.SALES_STAFF, ROLES.INSPECTOR_STAFF])
+
+/** Hồ sơ khách bán xe là trang duy nhất trong /admin mà DELIVERY_STAFF mở được. */
+export const SELL_REQUEST_ROLES = Object.freeze([...ADMIN_AREA_ROLES, ROLES.DELIVERY_STAFF])

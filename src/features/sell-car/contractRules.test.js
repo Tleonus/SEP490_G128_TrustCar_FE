@@ -41,6 +41,7 @@ describe('điều khoản', () => {
 
   test('lệnh gửi đi bỏ khoảng trắng và biết khi nào chưa lưu', () => {
     expect(contractCommand({ ...terms, plate: ' 30A ' }, 3)).toMatchObject({ version: 3, terms: { plate: '30A', variant: null, extraTerms: null } })
+    expect(contractCommand({ ...terms, plate: 'a  1', ownerPhone: '+84 900-000-001' }).terms).toMatchObject({ plate: 'A 1', ownerPhone: '0900000001' })
     const request = { contract: { draft: contractCommand(terms).terms } }
     expect(hasUnsavedContract(initialContract(request), request)).toBe(false)
     expect(hasUnsavedContract({ ...terms, color: 'Đỏ' }, request)).toBe(true)
@@ -57,14 +58,14 @@ describe('điều khoản', () => {
 })
 
 describe('nút theo vai trò', () => {
-  const statuses = ['CONSIGNMENT_REQUESTED', 'CONTRACT_REVIEW', 'CONTRACT_APPROVED', 'CONTRACT_SIGNED', 'AWAITING_HANDOVER', 'CONSIGNMENT_ACTIVE', 'RETURNED']
+  const statuses = ['CONSIGNMENT_REQUESTED', 'CONTRACT_REVIEW', 'CONTRACT_APPROVED', 'CONTRACT_SIGNED', 'AWAITING_HANDOVER', 'HANDOVER_REVIEW', 'CONSIGNMENT_ACTIVE', 'RETURNED']
   const contract = { versions: [{ submittedBy: { id: 's1' } }], payments: [] }
   const byStatus = (account) => statuses.map((status) => only(contractActions({ status, contractHandler: { id: 's1' }, contract }, account)))
 
   test('người phụ trách', () => {
     expect(byStatus(user('s1', 'SALES_STAFF'))).toEqual([
       ['show', 'read', 'edit', 'stop'], ['show', 'read', 'stop'], ['show', 'read', 'print', 'reopen', 'sign', 'stop'], ['show', 'read', 'print', 'pay'],
-      ['show', 'read', 'print'], ['show', 'read', 'print'], ['show', 'read'],
+      ['show', 'read', 'print'], ['show', 'read', 'print'], ['show', 'read', 'print'], ['show', 'read'],
     ])
   })
 
@@ -72,7 +73,7 @@ describe('nút theo vai trò', () => {
     expect(byStatus(user('m1', 'MANAGER'))).toEqual([
       ['show', 'read', 'reassign', 'edit', 'stop'], ['show', 'read', 'reassign', 'decide', 'approve', 'stop'],
       ['show', 'read', 'reassign', 'print', 'reopen', 'sign', 'stop'], ['show', 'read', 'reassign', 'print', 'pay', 'stop'],
-      ['show', 'read', 'reassign', 'print', 'voidPayment'], ['show', 'read', 'reassign', 'print', 'voidPayment'], ['show', 'read'],
+      ['show', 'read', 'reassign', 'print', 'voidPayment'], ['show', 'read', 'reassign', 'print'], ['show', 'read', 'reassign', 'print', 'voidPayment'], ['show', 'read'],
     ])
   })
 

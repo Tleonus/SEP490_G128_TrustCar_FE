@@ -10,7 +10,7 @@ import { hasUnseenAlert } from '../../features/saved-cars/utils/savedCars'
 import styles from './Header.module.css'
 import { useContactInfo } from '../../config/contactInfo'
 import { SELL_CAR_PATH } from '../../router/paths'
-import { DESK_ROLES } from '../../constants/roles'
+import { DESK_ROLES, ROLES } from '../../constants/roles'
 import { hasAnyRole } from '../../utils/roles'
 
 const NAV_ITEMS = [
@@ -61,8 +61,8 @@ export default function Header() {
           { key: 'my-deposits', label: <Link to="/dat-coc-cua-toi">Đặt cọc của tôi</Link> },
         ]
       : []),
-    // Chỉ hiện "Quản trị" nếu một trong các vai trò của user là MANAGER hoặc SALES_STAFF.
-    ...(hasAnyRole(user, DESK_ROLES)
+    // Chỉ hiện "Quản trị" nếu một trong các vai trò của user là MANAGER, SALES_STAFF hoặc DELIVERY_STAFF.
+    ...(hasAnyRole(user, [...DESK_ROLES, ROLES.DELIVERY_STAFF])
       ? [{ key: 'admin', label: <Link to="/admin">Trang quản trị</Link> }]
       : []),
     { type: 'divider' },

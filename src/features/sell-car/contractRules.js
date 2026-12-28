@@ -27,25 +27,28 @@ export const MAX_EXTRA_TERMS = 2000
 export const PAGE_ITEM = Object.freeze({ id: 'contract-page', label: 'bản ký' })
 
 const identity = (value) => value
+/** Sửa giống backend trước khi lưu, để bản vừa lưu không bị báo là còn thay đổi. */
+const oneLine = (value) => value.trim().replace(/\s+/g, ' ')
+const upper = (value) => oneLine(value).toUpperCase()
 /** Thứ tự ở đây là thứ tự trên form, trên bản tóm tắt và khi tìm ô sai đầu tiên. */
 export const TERM_FIELDS = Object.freeze([
   { name: 'ownerName', label: 'Tên chủ xe', max: 100 },
-  { name: 'ownerPhone', label: 'Số điện thoại', max: 20 },
+  { name: 'ownerPhone', label: 'Số điện thoại', max: 20, clean: (value) => value.replace(/[\s\-().]/g, '').replace(/^\+84/, '0') },
   { name: 'make', label: 'Hãng xe', max: 100 },
   { name: 'model', label: 'Dòng xe', max: 100 },
   { name: 'variant', label: 'Phiên bản', max: 100, optional: true },
   { name: 'year', label: 'Năm sản xuất', number: true, min: 1900, limit: 2100, show: String },
   { name: 'color', label: 'Màu xe', max: 50 },
   { name: 'mileage', label: 'Số km', number: true, min: 0, limit: 5000000, show: formatMileage },
-  { name: 'plate', label: 'Biển số', max: 15 },
-  { name: 'vin', label: 'Số khung', max: 30 },
-  { name: 'engineNumber', label: 'Số máy', max: 30 },
+  { name: 'plate', label: 'Biển số', max: 15, clean: upper },
+  { name: 'vin', label: 'Số khung', max: 30, clean: upper },
+  { name: 'engineNumber', label: 'Số máy', max: 30, clean: upper },
   { name: 'location', label: 'Nơi để xe', show: locationLabel },
   { name: 'minPriceVnd', label: 'Giá bán tối thiểu', money: true, show: formatPrice },
   { name: 'feeVnd', label: 'Phí ký gửi', money: true, show: formatPrice },
   { name: 'payableVnd', label: 'Khoản phải nộp khi ký', money: true, show: formatPrice },
   { name: 'durationDays', label: 'Thời hạn', number: true, min: 1, limit: MAX_DAYS, show: (value) => `${value} ngày` },
-  { name: 'extraTerms', label: 'Điều khoản bổ sung', max: MAX_EXTRA_TERMS, optional: true },
+  { name: 'extraTerms', label: 'Điều khoản bổ sung', max: MAX_EXTRA_TERMS, optional: true, clean: (value) => value.trim() },
 ])
 export const fieldOf = (name) => TERM_FIELDS.find((field) => field.name === name)
 const isText = ({ max }) => Boolean(max)
@@ -72,7 +75,7 @@ export function changeTerms(input, values) {
 }
 
 export function contractCommand(input, version) {
-  const terms = TERM_FIELDS.map((field) => [field.name, isText(field) ? input[field.name].trim() || null : input[field.name]])
+  const terms = TERM_FIELDS.map((field) => [field.name, isText(field) ? (field.clean ?? oneLine)(input[field.name]) || null : input[field.name]])
   return { version, terms: Object.fromEntries(terms) }
 }
 
@@ -130,9 +133,10 @@ export function contractChanges(versions) {
 
 export const activePayment = ({ contract }) => contract?.payments.find(({ voidedAt }) => !voidedAt) ?? null
 
-const OPEN = ['CONSIGNMENT_REQUESTED', 'CONTRACT_REVIEW', 'CONTRACT_APPROVED', 'CONTRACT_SIGNED', 'AWAITING_HANDOVER', 'CONSIGNMENT_ACTIVE']
+const OPEN = ['CONSIGNMENT_REQUESTED', 'CONTRACT_REVIEW', 'CONTRACT_APPROVED', 'CONTRACT_SIGNED', 'AWAITING_HANDOVER', 'HANDOVER_REVIEW', 'CONSIGNMENT_ACTIVE']
 const UNSIGNED = OPEN.slice(0, 3)
-const PAID = OPEN.slice(4)
+/** Biên bản đang chờ duyệt thì phải trả lại trước rồi mới hủy ghi nhận tiền được. */
+const PAID = ['AWAITING_HANDOVER', 'CONSIGNMENT_ACTIVE']
 
 /**
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F44

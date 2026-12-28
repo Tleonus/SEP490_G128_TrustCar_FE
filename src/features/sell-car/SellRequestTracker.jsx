@@ -4,6 +4,7 @@ import { ArrowLeftOutlined, CalendarOutlined, CarOutlined, FileDoneOutlined, His
 import { Link } from 'react-router-dom'
 import { formatPrice } from '../../utils/format'
 import CustomerContract from './CustomerContract'
+import CustomerHandover from './CustomerHandover'
 import OfferPanel, { DecisionModal } from './OfferPanel'
 import { OFFER_CHOICES } from './inspectionRules'
 import { Field, Section, StatusTag, Timestamp } from './SellCarCommon'
@@ -154,7 +155,7 @@ function RequestDetail({ id, onBack }) {
   if (!request) return <div className={styles.stack}><div>{back}</div>{loading
     ? <Section title="Đang mở hồ sơ"><Skeleton active /></Section> : <LoadError error={error} onRetry={reload} />}</div>
 
-  const { version, status, quote, visit, offer, contract } = request
+  const { version, status, quote, visit, offer, contract, handover } = request
   const can = customerActions(request, openedAt)
   const locked = loading || busy
   const choice = offer && OFFER_CHOICES.find(({ value }) => value === dialog)
@@ -163,7 +164,7 @@ function RequestDetail({ id, onBack }) {
       <div ref={heading} className={live.requestHeading}>{back}<StatusTag status={status} /></div>
       {error && <LoadError error={error} onRetry={reload} />}
       {notice && <Alert showIcon type={notice.type} title={notice.text} />}
-      <Alert showIcon type="info" title={customerNextStep(status)} description={['REJECTED', 'RETURNED'].includes(status) && request.closedReason ? `Lý do: ${request.closedReason}` : undefined} />
+      <Alert showIcon type="info" title={customerNextStep(status, { atShowroom: Boolean(handover) })} description={['REJECTED', 'RETURNED'].includes(status) && request.closedReason ? `Lý do: ${request.closedReason}` : undefined} />
       {visit && status === 'VISIT_SCHEDULED' && <Section title="Lịch mang xe đến" icon={<CalendarOutlined />}>
         <p className={live.visitTime}>{formatVisit(visit.scheduledAt)}</p>
         {can.reschedule && <Button disabled={locked} onClick={() => open('visit')}>Đổi ngày</Button>}
@@ -172,6 +173,7 @@ function RequestDetail({ id, onBack }) {
         {visit && <p>Lịch đã lỡ: {formatVisit(visit.scheduledAt)}</p>}
         <Button type="primary" disabled={locked} onClick={() => open('visit')}>Chọn ngày mới</Button>
       </Section>}
+      {handover && <CustomerHandover requestId={id} handover={handover} />}
       {contract && <CustomerContract contract={contract} status={status} />}
       {offer && <OfferPanel request={request} canDecide={can.decide} disabled={locked} onChoose={(value) => open(value)} />}
       {quote && offer && <details className={live.earlier}>

@@ -1,6 +1,5 @@
-import { useState } from 'react'
 import { Alert, Button } from 'antd'
-import { FileProtectOutlined, PrinterOutlined, UserSwitchOutlined } from '@ant-design/icons'
+import { FileProtectOutlined, UserSwitchOutlined } from '@ant-design/icons'
 import ContractEditor from './ContractEditor'
 import ContractPayment, { PaymentList } from './ContractPayment'
 import ContractPrint from './ContractPrint'
@@ -8,38 +7,11 @@ import ContractReview from './ContractReview'
 import { formatDay } from './contractRules'
 import ContractSigning, { ContractPages } from './ContractSigning'
 import ContractTerms from './ContractTerms'
+import PrintButton from './PrintButton'
 import { Section } from './SellCarCommon'
 import { contractApi } from './sellRequestApi'
-import { needsFreshCopy } from './sellRequestRules'
 import styles from './Contract.module.css'
 import shared from './SellCar.module.css'
-
-/** @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F49 */
-function PrintButton({ requestId, disabled, onConflict, onFailure }) {
-  const [contract, setContract] = useState(null)
-  const [loading, setLoading] = useState(false)
-
-  /** Lấy bản mới nhất ngay trước khi in, để không in phiên bản cũ đang nằm trên màn hình. */
-  async function print() {
-    setLoading(true)
-    onFailure(null)
-    try {
-      setContract(await contractApi.readPrint(requestId))
-    } catch (failure) {
-      if (needsFreshCopy(failure)) onConflict()
-      else onFailure(failure)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  return (
-    <>
-      <Button icon={<PrinterOutlined />} loading={loading} disabled={disabled} onClick={print}>In hợp đồng</Button>
-      {contract && <ContractPrint contract={contract} onDone={() => setContract(null)} />}
-    </>
-  )
-}
 
 function NobodyYet({ can, busy, disabled, onClaim }) {
   if (!can.claim) return <p>Chưa có nhân viên bán hàng nào nhận làm hợp đồng.</p>
@@ -63,7 +35,9 @@ function Approved({ request, can, busy, disabled, run, onOpen, onSaved, onConfli
       {can.print && <div>
         <div className={shared.endActions}>
           {can.reopen && <Button disabled={disabled} onClick={() => onOpen('reopenContract')}>Mở lại để sửa</Button>}
-          <PrintButton requestId={id} disabled={disabled} onConflict={onConflict} onFailure={onFailure} />
+          <PrintButton label="In hợp đồng" read={() => contractApi.readPrint(id)} disabled={disabled} onConflict={onConflict} onFailure={onFailure}>
+            {(data, done) => <ContractPrint contract={data} onDone={done} />}
+          </PrintButton>
         </div>
         <p className={styles.hint}>In 2 bản khổ A4. Trong cửa sổ in, tắt mục &quot;Đầu trang và chân trang&quot; để bản in không có địa chỉ trang web.</p>
       </div>}

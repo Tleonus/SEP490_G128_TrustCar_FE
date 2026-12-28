@@ -6,7 +6,7 @@ import { needsFreshCopy } from './sellRequestRules'
 const newKey = () => globalThis.crypto?.randomUUID?.() || `photo-${Date.now()}-${Math.random().toString(16).slice(2)}`
 
 /**
- * Ảnh của lần thẩm định thứ hai và của bản hợp đồng đã ký. `api` có `add` và `remove`. Mỗi lần ghi đổi số bản của hồ sơ, nên ảnh được gửi lần lượt và số bản
+ * Ảnh của lần thẩm định thứ hai, của bản hợp đồng đã ký và của biên bản nhận xe. `api` có `add` và `remove`. Mỗi lần ghi đổi số bản của hồ sơ, nên ảnh được gửi lần lượt và số bản
  * mới nhất được giữ ngay khi backend trả lời, không chờ màn hình vẽ lại.
  *
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F33
@@ -85,7 +85,7 @@ export function useInspectionPhotos(request, { api, onSaved, onConflict }) {
     setError(itemId, '')
     enqueue(async () => {
       try {
-        saved(await latest.current.api.remove(request.id, photoId, { version: version.current }))
+        saved(await latest.current.api.remove(request.id, photoId, { version: version.current, itemId }))
       } catch (failure) {
         if (needsFreshCopy(failure)) latest.current.onConflict()
         setError(itemId, 'Chưa xóa được ảnh. Vui lòng thử lại.')
