@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Alert, Button, Empty, Input, Modal, Pagination, Skeleton, Tag } from 'antd'
 import { ArrowLeftOutlined, CalendarOutlined, CarOutlined, FileDoneOutlined, HistoryOutlined } from '@ant-design/icons'
+import { Link } from 'react-router-dom'
 import { formatPrice } from '../../utils/format'
+import CustomerContract from './CustomerContract'
 import OfferPanel, { DecisionModal } from './OfferPanel'
 import { OFFER_CHOICES } from './inspectionRules'
 import { Field, Section, StatusTag, Timestamp } from './SellCarCommon'
@@ -113,6 +115,7 @@ function RequestFacts({ request }) {
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F39
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F42
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F43
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F57
  */
 function RequestDetail({ id, onBack }) {
   const load = useCallback((options) => customerSellRequestApi.get(id, options), [id])
@@ -151,7 +154,7 @@ function RequestDetail({ id, onBack }) {
   if (!request) return <div className={styles.stack}><div>{back}</div>{loading
     ? <Section title="Đang mở hồ sơ"><Skeleton active /></Section> : <LoadError error={error} onRetry={reload} />}</div>
 
-  const { version, status, quote, visit, offer } = request
+  const { version, status, quote, visit, offer, contract } = request
   const can = customerActions(request, openedAt)
   const locked = loading || busy
   const choice = offer && OFFER_CHOICES.find(({ value }) => value === dialog)
@@ -169,6 +172,7 @@ function RequestDetail({ id, onBack }) {
         {visit && <p>Lịch đã lỡ: {formatVisit(visit.scheduledAt)}</p>}
         <Button type="primary" disabled={locked} onClick={() => open('visit')}>Chọn ngày mới</Button>
       </Section>}
+      {contract && <CustomerContract contract={contract} status={status} />}
       {offer && <OfferPanel request={request} canDecide={can.decide} disabled={locked} onChoose={(value) => open(value)} />}
       {quote && offer && <details className={live.earlier}>
         <summary>Giá tham khảo lần 1: {formatRange(quote.range)}</summary>
@@ -186,6 +190,8 @@ function RequestDetail({ id, onBack }) {
           {request.milestones.map((item) => <li key={`${item.at}-${item.action}`}><strong>{actionLabel(item.action)}</strong><Timestamp value={item.at} /></li>)}
         </ol>
       </Section>
+      {can.askShowroom && <Alert showIcon type="info" title="Hợp đồng đã ký nên bạn không tự dừng hồ sơ được"
+        description={<>Nếu cần thay đổi hoặc chấm dứt hợp đồng, vui lòng <Link to="/lien-he">liên hệ showroom</Link>.</>} />}
       {can.withdraw && !can.accept && <div className={styles.actions}><span /><Button danger disabled={locked} onClick={() => open('withdraw')}>Dừng hồ sơ</Button></div>}
       {dialog === 'accept' && <VisitPicker title="Chọn ngày mang xe đến" okText="Đồng ý giá và chốt ngày" busy={busy} error={dialogError}
         onCancel={() => setDialog(null)}

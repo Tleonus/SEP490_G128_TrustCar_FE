@@ -68,9 +68,10 @@ function PendingPhoto({ item, label, disabled, uploads }) {
   )
 }
 
-function ItemPhotos({ item, photos, requestId, read, uploads, disabled }) {
+/** Ảnh của một mục. Không có `uploads` thì chỉ để xem. */
+export function ItemPhotos({ item, photos, requestId, read, uploads, disabled }) {
   const own = photosOfItem(photos, item.id)
-  const pending = photosOfItem(uploads.pending, item.id)
+  const pending = photosOfItem(uploads?.pending, item.id)
   if (!own.length && !pending.length) return null
   return (
     <div className={styles.thumbs}>
@@ -79,8 +80,8 @@ function ItemPhotos({ item, photos, requestId, read, uploads, disabled }) {
         return (
           <div key={id} className={styles.photo}>
             <InspectionPhoto read={read} requestId={requestId} photoId={id} label={label} />
-            <Button size="small" icon={<DeleteOutlined />} loading={uploads.removing.includes(id)} disabled={disabled} aria-label={`Xóa ${label}`}
-              onClick={() => uploads.remove(item.id, id)}>Xóa</Button>
+            {uploads && <Button size="small" icon={<DeleteOutlined />} loading={uploads.removing.includes(id)} disabled={disabled} aria-label={`Xóa ${label}`}
+              onClick={() => uploads.remove(item.id, id)}>Xóa</Button>}
           </div>
         )
       })}

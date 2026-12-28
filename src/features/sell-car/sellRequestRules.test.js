@@ -18,6 +18,8 @@ describe('khách', () => {
     ['VISIT_SCHEDULED', ['reschedule', 'withdraw']], ['REJECTED', []], ['WITHDRAWN', []],
     ['VISIT_MISSED', ['reschedule', 'withdraw']], ['INSPECTING', ['withdraw']], ['OFFERED', ['decide', 'withdraw']], ['SALE_AGREED', ['withdraw']],
     ['PURCHASE_REVIEW', ['withdraw']], ['CONSIGNMENT_REQUESTED', ['withdraw']], ['PURCHASE_APPROVED', []], ['RETURNED', []], ['LATER', []],
+    ['CONTRACT_REVIEW', ['withdraw']], ['CONTRACT_APPROVED', ['withdraw']], ['CONTRACT_SIGNED', ['askShowroom']],
+    ['AWAITING_HANDOVER', ['askShowroom']], ['CONSIGNMENT_ACTIVE', ['askShowroom']],
   ])('%s có nút %j', (status, expected) => {
     expect(only(customerActions({ status, visit }, beforeVisit))).toEqual(expected)
     expect(customerNextStep(status)).not.toBe('')
@@ -47,6 +49,8 @@ describe('khách', () => {
 describe('nhân viên', () => {
   const inspector = user('i1', 'INSPECTOR_STAFF')
   const mine = { id: 'i1' }
+  /** Nút của phần hợp đồng nằm ở contractRules. */
+  const contractStatuses = { CONTRACT_REVIEW: [], CONTRACT_APPROVED: [], CONTRACT_SIGNED: [], AWAITING_HANDOVER: [], CONSIGNMENT_ACTIVE: [] }
   const byStatus = (account, assignee) => Object.fromEntries(statuses.map((status) => [
     status, only(staffActions({ status, assignee: status === 'SUBMITTED' ? null : assignee }, account)),
   ]))
@@ -55,7 +59,7 @@ describe('nhân viên', () => {
     expect(byStatus(inspector, mine)).toEqual({
       SUBMITTED: ['claim'], IN_REVIEW: ['review', 'quote', 'reject'], QUOTED: ['quote'], VISIT_SCHEDULED: ['recordVisit'], REJECTED: [], WITHDRAWN: [],
       VISIT_MISSED: [], INSPECTING: ['inspect', 'returnCar'], OFFERED: ['revise'], SALE_AGREED: ['revise', 'sendPurchase'], PURCHASE_REVIEW: [],
-      PURCHASE_APPROVED: [], CONSIGNMENT_REQUESTED: [], RETURNED: [],
+      PURCHASE_APPROVED: [], CONSIGNMENT_REQUESTED: [], RETURNED: [], ...contractStatuses,
     })
   })
 
@@ -68,7 +72,7 @@ describe('nhân viên', () => {
       SUBMITTED: ['claim'], IN_REVIEW: ['review', 'quote', 'reject', 'reassign'], QUOTED: ['quote', 'reassign'],
       VISIT_SCHEDULED: ['reassign', 'recordVisit'], REJECTED: [], WITHDRAWN: [], VISIT_MISSED: ['reassign'],
       INSPECTING: ['reassign', 'inspect', 'returnCar'], OFFERED: ['reassign', 'revise'], SALE_AGREED: ['reassign', 'revise', 'sendPurchase'],
-      PURCHASE_REVIEW: ['reassign', 'decidePurchase', 'approvePurchase'], PURCHASE_APPROVED: [], CONSIGNMENT_REQUESTED: ['reassign'], RETURNED: [],
+      PURCHASE_REVIEW: ['reassign', 'decidePurchase', 'approvePurchase'], PURCHASE_APPROVED: [], CONSIGNMENT_REQUESTED: ['reassign'], RETURNED: [], ...contractStatuses,
     })
   })
 

@@ -1,0 +1,134 @@
+/* Bản in hợp đồng ký gửi, khổ A4. Global vì nội dung in nằm ngoài #root, xem PrintPortal. */
+
+.contract-paper {
+  width: 186mm;
+}
+
+@media print {
+  .cpo-print-root:has(.contract-paper) {
+    display: block;
+  }
+
+  .contract-paper {
+    width: 100%;
+    color: #000;
+    font-family: 'Times New Roman', Tinos, 'Liberation Serif', serif;
+    font-size: 12.5pt;
+    line-height: 1.45;
+  }
+
+  .contract-paper :is(h1, h2, p, dl, dd) {
+    margin: 0;
+    color: #000;
+    font-family: inherit;
+  }
+
+  .contract-paper header {
+    margin-bottom: 5mm;
+    text-align: center;
+  }
+
+  .contract-paper h1 {
+    margin-top: 6mm;
+    font-size: 16pt;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  .contract-paper h2 {
+    font-size: 12.5pt;
+    font-weight: 700;
+    line-height: 1.45;
+    break-after: avoid;
+  }
+
+  .contract-paper p {
+    orphans: 3;
+    widows: 3;
+    text-align: justify;
+  }
+
+  .contract-paper header p {
+    text-align: center;
+  }
+
+  .contract-paper .contract-party,
+  .contract-paper .contract-clause {
+    margin-top: 3mm;
+    break-inside: avoid;
+  }
+
+  /* Điều khoản bổ sung có thể dài hơn một trang nên được phép ngắt. */
+  .contract-paper .contract-clause:has(.contract-extra) {
+    break-inside: auto;
+  }
+
+  .contract-paper .contract-extra {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    text-align: left;
+  }
+
+  .contract-paper dl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 8mm;
+  }
+
+  .contract-paper dl > div {
+    display: flex;
+    gap: 2mm;
+    min-width: 0;
+  }
+
+  .contract-paper dt::after {
+    content: ':';
+  }
+
+  .contract-paper dt {
+    flex: none;
+    font-weight: 400;
+  }
+
+  .contract-paper dd {
+    min-width: 0;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  .contract-paper .contract-line {
+    display: flex;
+    gap: 2mm;
+    white-space: nowrap;
+  }
+
+  .contract-paper .contract-blank {
+    display: inline-block;
+    flex: 1;
+    min-height: 7mm;
+    border-bottom: 0.3mm dotted #000;
+  }
+
+  .contract-paper .contract-blank-s {
+    width: 14mm;
+    min-height: 0;
+  }
+
+  .contract-paper footer {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin-top: 6mm;
+    text-align: center;
+    break-inside: avoid;
+  }
+
+  .contract-paper footer > div {
+    display: grid;
+    align-content: start;
+    height: 38mm;
+  }
+
+  .contract-paper footer span {
+    font-style: italic;
+  }
+}

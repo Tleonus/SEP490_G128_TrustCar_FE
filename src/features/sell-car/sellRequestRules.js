@@ -16,7 +16,12 @@ export const SELL_REQUEST_STATUS = Object.freeze({
   SALE_AGREED: { label: 'Bạn đã đồng ý bán', staffLabel: 'Khách đồng ý bán, cần gửi Manager', tone: 'pass' },
   PURCHASE_REVIEW: { label: 'Bạn đã đồng ý bán', staffLabel: 'Chờ Manager duyệt mua', tone: 'waiting' },
   PURCHASE_APPROVED: { label: 'Showroom đồng ý mua xe', staffLabel: 'Đã duyệt mua', tone: 'pass' },
-  CONSIGNMENT_REQUESTED: { label: 'Chờ hợp đồng ký gửi', tone: 'waiting' },
+  CONSIGNMENT_REQUESTED: { label: 'Đang chuẩn bị hợp đồng', staffLabel: 'Chờ soạn hợp đồng ký gửi', tone: 'waiting' },
+  CONTRACT_REVIEW: { label: 'Đang chuẩn bị hợp đồng', staffLabel: 'Chờ Manager duyệt hợp đồng', tone: 'waiting' },
+  CONTRACT_APPROVED: { label: 'Hợp đồng đã sẵn sàng', staffLabel: 'Đã duyệt hợp đồng, chờ ký', tone: 'pass' },
+  CONTRACT_SIGNED: { label: 'Đã ký hợp đồng', staffLabel: 'Đã ký, chờ ghi nhận tiền', tone: 'waiting' },
+  AWAITING_HANDOVER: { label: 'Chờ bàn giao xe', staffLabel: 'Chờ nhận xe', tone: 'pass' },
+  CONSIGNMENT_ACTIVE: { label: 'Xe đang được ký gửi', staffLabel: 'Đang ký gửi, khách giữ xe', tone: 'pass' },
   RETURNED: { label: 'Đã trả xe', tone: 'fail' },
 })
 
@@ -61,6 +66,17 @@ const ACTION_LABELS = {
   SEND_PURCHASE: 'Gửi Manager duyệt mua',
   APPROVE_PURCHASE: 'Showroom duyệt mua xe',
   REJECT_PURCHASE: 'Manager từ chối kết quả',
+  CLAIM_CONTRACT: 'Nhận làm hợp đồng ký gửi',
+  REASSIGN_CONTRACT: 'Giao lại hợp đồng',
+  SAVE_CONTRACT: 'Lưu nháp hợp đồng',
+  SUBMIT_CONTRACT: 'Gửi Manager duyệt hợp đồng',
+  APPROVE_CONTRACT: 'Showroom duyệt hợp đồng ký gửi',
+  REJECT_CONTRACT: 'Manager trả lại hợp đồng',
+  REOPEN_CONTRACT: 'Mở lại hợp đồng để sửa',
+  SIGN_CONTRACT: 'Hai bên đã ký hợp đồng',
+  RECORD_PAYMENT: 'Ghi nhận khách nộp tiền',
+  VOID_PAYMENT: 'Hủy ghi nhận tiền',
+  STOP_CONTRACT: 'Showroom dừng ký gửi',
 }
 export const actionLabel = (action) => ACTION_LABELS[action] ?? 'Cập nhật hồ sơ'
 
@@ -77,25 +93,34 @@ const NEXT_STEPS = {
   SALE_AGREED: 'Bạn đã đồng ý bán. Showroom đang xử lý, bạn chưa cần làm gì thêm.',
   PURCHASE_REVIEW: 'Bạn đã đồng ý bán. Showroom đang xử lý, bạn chưa cần làm gì thêm.',
   PURCHASE_APPROVED: 'Showroom đồng ý mua xe. Nhân viên sẽ liên hệ để làm hợp đồng mua bán.',
-  CONSIGNMENT_REQUESTED: 'Nhân viên bán hàng sẽ liên hệ với bạn để làm hợp đồng ký gửi.',
+  CONSIGNMENT_REQUESTED: 'Showroom đang chuẩn bị hợp đồng ký gửi. Nhân viên bán hàng sẽ liên hệ với bạn.',
+  CONTRACT_REVIEW: 'Showroom đang chuẩn bị hợp đồng ký gửi. Bạn chưa cần làm gì thêm.',
+  CONTRACT_APPROVED: 'Hợp đồng đã sẵn sàng. Xem điều khoản bên dưới và đến showroom để ký.',
+  CONTRACT_SIGNED: 'Hợp đồng đã ký. Showroom sẽ ghi nhận khi nhận được khoản tiền bạn nộp.',
+  AWAITING_HANDOVER: 'Showroom đã nhận tiền. Bước tiếp theo là bàn giao xe cho showroom.',
+  CONSIGNMENT_ACTIVE: 'Showroom đã nhận tiền và đang tìm người mua. Bạn tiếp tục giữ xe.',
   RETURNED: 'Hồ sơ đã kết thúc, xe được trả lại bạn.',
 }
 /**
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F04
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F43
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F54
  */
 export const customerNextStep = (status) => NEXT_STEPS[status] ?? 'Showroom đang xử lý hồ sơ của bạn.'
 
-const OPEN_STATUSES = [
+/** Khách tự dừng được; sau khi ký hợp đồng thì không. */
+const STOPPABLE_STATUSES = [
   'SUBMITTED', 'IN_REVIEW', 'QUOTED', 'VISIT_SCHEDULED', 'VISIT_MISSED', 'INSPECTING', 'OFFERED', 'SALE_AGREED',
-  'PURCHASE_REVIEW', 'CONSIGNMENT_REQUESTED',
+  'PURCHASE_REVIEW', 'CONSIGNMENT_REQUESTED', 'CONTRACT_REVIEW', 'CONTRACT_APPROVED',
 ]
+const SIGNED_STATUSES = ['CONTRACT_SIGNED', 'AWAITING_HANDOVER', 'CONSIGNMENT_ACTIVE']
 
 /**
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F08
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F09
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F39
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F41
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F57
  */
 export function customerActions({ status, visit }, now) {
   return {
@@ -103,14 +128,17 @@ export function customerActions({ status, visit }, now) {
     reschedule: status === 'VISIT_MISSED'
       || (status === 'VISIT_SCHEDULED' && Boolean(visit) && now < Date.parse(visit.scheduledAt)),
     decide: status === 'OFFERED',
-    withdraw: OPEN_STATUSES.includes(status),
+    withdraw: STOPPABLE_STATUSES.includes(status),
+    askShowroom: SIGNED_STATUSES.includes(status),
   }
 }
 
 export const canHandleSellRequests = (user) => hasAnyRole(user, HANDLER_ROLES)
 
-const CLOSED_STATUSES = ['REJECTED', 'WITHDRAWN', 'RETURNED', 'PURCHASE_APPROVED']
-const isKnown = (status) => Object.hasOwn(SELL_REQUEST_STATUS, status)
+/** Từ khi có hợp đồng thì giao lại hợp đồng, không giao lại phần kiểm định. */
+const INSPECTOR_STATUSES = [
+  'IN_REVIEW', 'QUOTED', 'VISIT_SCHEDULED', 'VISIT_MISSED', 'INSPECTING', 'OFFERED', 'SALE_AGREED', 'PURCHASE_REVIEW', 'CONSIGNMENT_REQUESTED',
+]
 
 /**
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F12
@@ -128,7 +156,7 @@ export function staffActions({ status, assignee, purchase, offers = [] }, user) 
     review: handler && status === 'IN_REVIEW',
     quote: handler && ['IN_REVIEW', 'QUOTED'].includes(status),
     reject: handler && status === 'IN_REVIEW',
-    reassign: manager && isKnown(status) && status !== 'SUBMITTED' && !CLOSED_STATUSES.includes(status),
+    reassign: manager && INSPECTOR_STATUSES.includes(status),
     recordVisit: handler && status === 'VISIT_SCHEDULED',
     inspect: handler && status === 'INSPECTING',
     revise: handler && ['OFFERED', 'SALE_AGREED'].includes(status),
@@ -184,7 +212,10 @@ const ERROR_TEXT = {
   QUOTE_VERSION_CHANGED: 'Showroom vừa cập nhật giá tham khảo. Vui lòng xem lại trước khi đồng ý.',
   OFFER_VERSION_CHANGED: 'Showroom vừa cập nhật giá mua. Vui lòng xem lại rồi chọn lại.',
   VISIT_TIME_MISMATCH: 'Chưa tới thời điểm xác nhận. Vui lòng kiểm tra lại lịch hẹn.',
-  SELF_APPROVAL_NOT_ALLOWED: 'Bạn đã lập đề nghị mua này. Cần Manager khác duyệt.',
+  SELF_APPROVAL_NOT_ALLOWED: 'Bạn là người lập nên không tự duyệt được. Cần Manager khác duyệt.',
+  CONTRACT_PAGES_REQUIRED: 'Cần tải ảnh bản đã ký trước khi xác nhận.',
+  PAYMENT_AMOUNT_MISMATCH: 'Số tiền không khớp khoản phải nộp trong hợp đồng.',
+  CONTRACT_ALREADY_SIGNED: 'Hợp đồng đã ký. Vui lòng liên hệ showroom.',
   SELL_REQUEST_LIMIT: 'Bạn đã gửi 10 hồ sơ trong 24 giờ. Vui lòng thử lại sau.',
   SELL_REQUEST_UNAVAILABLE: 'Hệ thống chưa thể xử lý hồ sơ bán xe. Vui lòng thử lại.',
 }
@@ -202,7 +233,9 @@ export function sellRequestErrorText(error) {
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F42
  */
 export const priceChanged = (error) => ['QUOTE_VERSION_CHANGED', 'OFFER_VERSION_CHANGED'].includes(errorCode(error))
-export const needsFreshCopy = (error) => priceChanged(error) || errorCode(error) === 'SELL_REQUEST_STATE_CONFLICT'
+export const needsFreshCopy = (error) => (
+  priceChanged(error) || ['SELL_REQUEST_STATE_CONFLICT', 'CONTRACT_ALREADY_SIGNED'].includes(errorCode(error))
+)
 
 const PHONE_PATTERN = /^(?:0|\+84)[3-9]\d{8}$/
 export const isContactPhone = (value) => PHONE_PATTERN.test(String(value ?? '').replace(/[\s\-().]/g, ''))
