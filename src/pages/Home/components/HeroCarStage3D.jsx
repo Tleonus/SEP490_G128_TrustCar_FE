@@ -141,6 +141,7 @@ function createHeadlightRig(wrap, glowTex, tailGlowTex, beamTex) {
   })
 
   const spots = []
+  const geometries = []
   const beamMaterials = []
   const flareMaterials = []
   const tailMaterials = []
@@ -161,6 +162,7 @@ function createHeadlightRig(wrap, glowTex, tailGlowTex, beamTex) {
     const coneGeo = new ConeGeometry(0.95, beamLen, 24, 1, true)
     coneGeo.translate(0, -beamLen / 2, 0)
     coneGeo.rotateZ(Math.PI / 2) // Đỉnh tại gốc, tỏa dần về +X
+    geometries.push(coneGeo)
     const beamMat = new MeshBasicMaterial({
       map: beamTex,
       color: '#eef6ff',
@@ -213,6 +215,7 @@ function createHeadlightRig(wrap, glowTex, tailGlowTex, beamTex) {
   // Vệt sáng phản chiếu trên sàn phía trước mũi xe khi bật đèn
   const floorPoolGeo = new CircleGeometry(2.15, 36)
   floorPoolGeo.rotateX(-Math.PI / 2)
+  geometries.push(floorPoolGeo)
   const floorPoolMat = new MeshBasicMaterial({
     map: glowTex,
     color: '#dceeff',
@@ -243,6 +246,21 @@ function createHeadlightRig(wrap, glowTex, tailGlowTex, beamTex) {
       for (const f of flareMaterials) f.opacity = clamped * 0.92
       for (const t of tailMaterials) t.opacity = clamped * 0.65
     },
+    dispose() {
+      for (const g of geometries) g.dispose()
+      for (const m of beamMaterials) m.dispose()
+      for (const m of flareMaterials) m.dispose()
+      for (const m of tailMaterials) m.dispose()
+    },
+  }
+}
+
+/** Giải phóng hình học/vật liệu riêng của một bản sao xe (không đụng tới template dùng chung). */
+function disposeCarInstance(car) {
+  if (!car) return
+  car.lights?.dispose?.()
+  if (Array.isArray(car.clonedMaterials)) {
+    for (const m of car.clonedMaterials) m?.dispose?.()
   }
 }
 
@@ -276,6 +294,7 @@ export default function HeroCarStage3D({
   const [autoSpin, setAutoSpin] = useState(true)
   const [modelReady, setModelReady] = useState(false)
   const [loadProgress, setLoadProgress] = useState(0)
+  const [loadError, setLoadError] = useState(false)
   const [webglError, setWebglError] = useState(false)
 
   // Đồng bộ biến isDark & autoSpin vào vòng lặp render Three.js mà không khởi tạo lại WebGL
@@ -291,6 +310,7 @@ export default function HeroCarStage3D({
   useEffect(() => {
     const container = containerRef.current
     const canvas = canvasRef.current
+    const stageState = stateRef.current
     if (!container || !canvas) return undefined
 
     let renderer
@@ -404,6 +424,18 @@ export default function HeroCarStage3D({
     const ro = new ResizeObserver(resize)
     ro.observe(container)
 
+    let inView = true
+    let io = null
+    if (typeof IntersectionObserver !== 'undefined') {
+      io = new IntersectionObserver(
+        (entries) => {
+          inView = entries[0]?.isIntersecting ?? true
+        },
+        { threshold: 0.01 },
+      )
+      io.observe(container)
+    }
+
     let rafId = 0
     let prevTime = performance.now()
     const lightColorDay = new Color('#eef4ff')
@@ -413,6 +445,10 @@ export default function HeroCarStage3D({
 
     const tick = (now) => {
       rafId = requestAnimationFrame(tick)
+      if (!inView || document.hidden) {
+        prevTime = now
+        return
+      }
       const dt = Math.min(0.05, (now - prevTime) / 1000)
       prevTime = now
 
@@ -469,6 +505,7 @@ export default function HeroCarStage3D({
         old.lights.setIntensity(d * Math.max(0, 1 - Math.abs(old.root.position.x) / 5.5))
         if (Math.abs(old.root.position.x - EXIT_END_X) < 0.35) {
           stageGroup.remove(old.root)
+          disposeCarInstance(old)
           st.exitingCars.splice(i, 1)
         }
       }
@@ -481,10 +518,29 @@ export default function HeroCarStage3D({
     return () => {
       cancelAnimationFrame(rafId)
       ro.disconnect()
+      io?.disconnect()
+      if (stageState.activeCar) {
+        stageGroup.remove(stageState.activeCar.root)
+        disposeCarInstance(stageState.activeCar)
+        stageState.activeCar = null
+      }
+      for (const old of stageState.exitingCars) {
+        stageGroup.remove(old.root)
+        disposeCarInstance(old)
+      }
+      stageState.exitingCars = []
+      stageState.dragging = false
+      stageState.velocity = 0
       for (const promise of cache.values()) {
         promise.then((entry) => disposeTree(entry.template), () => {})
       }
       cache.clear()
+      shadowPlane.geometry.dispose()
+      shadowPlaneMat.dispose()
+      stageRing.geometry.dispose()
+      ringMat.dispose()
+      innerRing.geometry.dispose()
+      innerRingMat.dispose()
       glowTex.dispose()
       tailGlowTex.dispose()
       beamTex.dispose()
@@ -505,6 +561,7 @@ export default function HeroCarStage3D({
     let active = true
 
     const loadModel = async () => {
+      setLoadError(false)
       if (!eng.cache.has(slide.modelCode)) {
         setModelReady(false)
         setLoadProgress(12)
@@ -537,13 +594,23 @@ export default function HeroCarStage3D({
         if (!active || token !== st.loadToken) return
 
         const clone = template.clone(true)
+        const clonedMaterials = []
         // Tạo bản sao vật liệu TC_Light riêng để điều chỉnh phát sáng độc lập
         clone.traverse((obj) => {
           if (obj.isMesh && obj.material) {
             if (Array.isArray(obj.material)) {
-              obj.material = obj.material.map((m) => (m?.name === 'TC_Light' ? m.clone() : m))
+              obj.material = obj.material.map((m) => {
+                if (m?.name === 'TC_Light') {
+                  const cloned = m.clone()
+                  clonedMaterials.push(cloned)
+                  return cloned
+                }
+                return m
+              })
             } else if (obj.material.name === 'TC_Light') {
-              obj.material = obj.material.clone()
+              const cloned = obj.material.clone()
+              clonedMaterials.push(cloned)
+              obj.material = cloned
             }
           }
         })
@@ -569,12 +636,14 @@ export default function HeroCarStage3D({
         spin.rotation.y = BASE_YAW
 
         eng.stageGroup.add(root)
-        st.activeCar = { root, spin, lights, code: slide.modelCode }
+        st.activeCar = { root, spin, lights, clonedMaterials, code: slide.modelCode }
+        setLoadError(false)
         setLoadProgress(100)
         setModelReady(true)
       } catch {
         if (active && token === st.loadToken) {
           setModelReady(false)
+          setLoadError(true)
         }
       }
     }
@@ -629,7 +698,7 @@ export default function HeroCarStage3D({
             alt={slide.carName}
             className={styles.previewImg}
           />
-          {!webglError && (
+          {!webglError && !loadError && !modelReady && (
             <div className={styles.loadingPill}>
               <span className={styles.loadingSpinner} />
               <span>Đang đưa xe 3D vào sàn trưng bày… {loadProgress}%</span>
@@ -651,20 +720,22 @@ export default function HeroCarStage3D({
       )}
 
       {/* Thanh điều khiển tương tác 360° gọn dưới chân mô hình */}
-      <div className={styles.stageHud}>
-        <span className={styles.dragHint}>
-          <DragOutlined /> Kéo trái / phải xoay 360°
-        </span>
-        <button
-          type="button"
-          className={styles.spinBtn}
-          onClick={() => setAutoSpin((v) => !v)}
-          aria-label={autoSpin ? 'Tạm dừng tự động xoay' : 'Bật tự động xoay'}
-        >
-          {autoSpin ? <PauseCircleOutlined /> : <PlayCircleOutlined />}
-          <span>{autoSpin ? 'Đang xoay nhẹ' : 'Tự xoay'}</span>
-        </button>
-      </div>
+      {modelReady && !webglError && !loadError && (
+        <div className={styles.stageHud}>
+          <span className={styles.dragHint}>
+            <DragOutlined /> Kéo trái / phải xoay 360°
+          </span>
+          <button
+            type="button"
+            className={styles.spinBtn}
+            onClick={() => setAutoSpin((v) => !v)}
+            aria-label={autoSpin ? 'Tạm dừng tự động xoay' : 'Bật tự động xoay'}
+          >
+            {autoSpin ? <PauseCircleOutlined /> : <PlayCircleOutlined />}
+            <span>{autoSpin ? 'Đang xoay nhẹ' : 'Tự xoay'}</span>
+          </button>
+        </div>
+      )}
     </div>
   )
 }

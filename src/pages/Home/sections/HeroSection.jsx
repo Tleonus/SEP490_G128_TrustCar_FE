@@ -14,48 +14,38 @@ import { getCars } from '../../../services/carService'
 import { formatPrice } from '../../../utils/format'
 import { getCarTitle } from '../../../utils/car'
 import SmartCarSearchBox from '../../../components/search/SmartCarSearchBox'
+import { loadManifest, manifestPaint, manifestPhotos } from '../../../features/showroom-3d/utils/modelAvailability'
+import { isVehicleCode } from '../../../features/showroom-3d/utils/carSpecs'
 import HeroCarStage3D from '../components/HeroCarStage3D'
 import styles from './HeroSection.module.css'
 
-const HERO_3D_SLIDES = [
+const HERO_SLIDE_COPY = [
   {
-    id: 1,
-    modelCode: 'TC-2026-0027',
-    previewPhoto: '/showroom-3d/cars/TC-2026-0027/1.webp',
-    fallbackName: 'Mercedes-Benz C300 AMG',
-    fallbackTag: 'Sedan thể thao · Chuẩn CPO',
     title: 'Mua xe cũ, an tâm như xe mới',
     subtitle: 'Mỗi mẫu xe tại TrustCar đều vượt qua quy trình kiểm định 150+ hạng mục và minh bạch hồ sơ lịch sử.',
   },
   {
-    id: 2,
-    modelCode: 'TC-2026-0028',
-    previewPhoto: '/showroom-3d/cars/TC-2026-0028/1.webp',
-    fallbackName: 'Mercedes-Benz C250 Exclusive',
-    fallbackTag: 'Sedan hạng sang · Đủ hồ sơ',
     title: 'Hàng trăm xe lướt đã qua kiểm định',
     subtitle: 'Trải nghiệm mô hình 3D chân thực, đối chiếu thông số kỹ thuật và giá bán niêm yết rõ ràng.',
   },
   {
-    id: 3,
-    modelCode: 'TC-2026-0025',
-    paintHex: '#0e1013',
-    previewPhoto: '/showroom-3d/cars/TC-2026-0025/1.webp',
-    fallbackName: 'Xe lướt Đen Obsidian',
-    fallbackTag: 'Ngoại thất nguyên bản · CPO',
     title: 'Chọn đúng xe, an tâm mọi hành trình',
     subtitle: 'Hỗ trợ trả góp ngân hàng lên đến 70% giá trị xe, thủ tục nhanh gọn và lái thử ngay tại showroom.',
   },
   {
-    id: 4,
-    modelCode: 'TC-2026-0001',
-    previewPhoto: '/showroom-3d/cars/TC-2026-0001/1.webp',
-    fallbackName: 'Xe tuyển chọn TrustCar',
-    fallbackTag: 'Cam kết 3 không · Bảo hành chuẩn',
     title: 'Trải nghiệm Showroom ô tô cũ thế hệ mới',
     subtitle: 'Kéo thả xoay 360° trực tiếp hoặc khám phá không gian Showroom 3D toàn màn hình cùng TrustCar.',
   },
 ]
+
+const DEFAULT_HERO_3D_SLIDES = ['TC-2026-0002', 'TC-2026-0005', 'TC-2026-0023'].map((modelCode, idx) => ({
+  id: idx + 1,
+  modelCode,
+  previewPhoto: `/showroom-3d/cars/${modelCode}/1.webp`,
+  fallbackName: 'Xe tuyển chọn TrustCar',
+  fallbackTag: 'Chuẩn kiểm định CPO · Đủ hồ sơ',
+  ...HERO_SLIDE_COPY[idx % HERO_SLIDE_COPY.length],
+}))
 
 const AUTO_SLIDE_MS = 8500
 
@@ -67,39 +57,59 @@ export default function HeroSection() {
   const isDark = mode === 'dark'
 
   const [activeIdx, setActiveIdx] = useState(0)
+  const [manifestSlides, setManifestSlides] = useState(DEFAULT_HERO_3D_SLIDES)
   const [catalogMap, setCatalogMap] = useState({})
   const pauseUntilRef = useRef(0)
 
-  // Nạp tên/giá thật từ DB cho 4 mã xe 3D nếu đang có trong kho
+  // Nạp danh sách xe 3D khả dụng từ manifest và tên/giá thật từ DB
   useEffect(() => {
     let alive = true
-    getCars({ page: 1, limit: 60 })
-      .then((res) => {
-        if (!alive || !Array.isArray(res?.items)) return
-        const map = {}
-        for (const car of res.items) {
-          if (car?.vehicleCode) map[car.vehicleCode] = car
+    Promise.allSettled([getCars({ page: 1, limit: 100 }), loadManifest()]).then(
+      ([carsResult, manifestResult]) => {
+        if (!alive) return
+
+        if (carsResult.status === 'fulfilled' && Array.isArray(carsResult.value?.items)) {
+          const map = {}
+          for (const car of carsResult.value.items) {
+            if (car?.vehicleCode) map[car.vehicleCode] = car
+          }
+          setCatalogMap(map)
         }
-        setCatalogMap(map)
-      })
-      .catch(() => {})
+
+        if (manifestResult.status === 'fulfilled' && manifestResult.value) {
+          const manifest = manifestResult.value
+          const codes = Object.keys(manifest)
+            .filter((code) => isVehicleCode(code) && manifest[code]?.model === true)
+            .sort((a, b) => a.localeCompare(b))
+
+          if (codes.length > 0) {
+            setManifestSlides(
+              codes.map((code, idx) => {
+                const photos = manifestPhotos(manifest, code)
+                const paintHex = manifestPaint(manifest, code)
+                return {
+                  id: idx + 1,
+                  modelCode: code,
+                  ...(paintHex ? { paintHex } : {}),
+                  previewPhoto: photos[0] || `/showroom-3d/cars/${code}/1.webp`,
+                  fallbackName: 'Xe tuyển chọn TrustCar',
+                  fallbackTag: 'Chuẩn kiểm định CPO · Đủ hồ sơ',
+                  ...HERO_SLIDE_COPY[idx % HERO_SLIDE_COPY.length],
+                }
+              }),
+            )
+          }
+        }
+      },
+    )
     return () => {
       alive = false
     }
   }, [])
 
-  // Tự chuyển slide xe lướt vào (tạm dừng 14 giây nếu khách vừa kéo xoay mô hình)
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      if (Date.now() < pauseUntilRef.current) return
-      setActiveIdx((prev) => (prev + 1) % HERO_3D_SLIDES.length)
-    }, AUTO_SLIDE_MS)
-    return () => window.clearInterval(timer)
-  }, [])
-
   const slides = useMemo(
     () =>
-      HERO_3D_SLIDES.map((item) => {
+      manifestSlides.map((item) => {
         const real = catalogMap[item.modelCode]
         return {
           ...item,
@@ -109,10 +119,21 @@ export default function HeroSection() {
           carYear: real?.year || null,
         }
       }),
-    [catalogMap],
+    [manifestSlides, catalogMap],
   )
 
-  const currentSlide = slides[activeIdx] || slides[0]
+  // Tự chuyển slide xe lướt vào (tạm dừng 14 giây nếu khách vừa kéo xoay mô hình)
+  useEffect(() => {
+    if (slides.length <= 1) return undefined
+    const timer = window.setInterval(() => {
+      if (Date.now() < pauseUntilRef.current) return
+      setActiveIdx((prev) => (prev + 1) % slides.length)
+    }, AUTO_SLIDE_MS)
+    return () => window.clearInterval(timer)
+  }, [slides.length])
+
+  const safeIdx = slides.length ? activeIdx % slides.length : 0
+  const currentSlide = slides[safeIdx] || slides[0]
 
   const userName =
     isAuthenticated && user
@@ -186,7 +207,7 @@ export default function HeroSection() {
                 <button
                   type="button"
                   className={styles.navBtn}
-                  onClick={() => handleSelectSlide(activeIdx - 1)}
+                  onClick={() => handleSelectSlide(safeIdx - 1)}
                   aria-label="Mẫu xe trước"
                 >
                   <LeftOutlined />
@@ -194,7 +215,7 @@ export default function HeroSection() {
                 <button
                   type="button"
                   className={styles.navBtn}
-                  onClick={() => handleSelectSlide(activeIdx + 1)}
+                  onClick={() => handleSelectSlide(safeIdx + 1)}
                   aria-label="Mẫu xe tiếp theo"
                 >
                   <RightOutlined />
@@ -203,7 +224,7 @@ export default function HeroSection() {
 
               <div className={styles.slideDots} role="tablist" aria-label="Chọn mẫu xe trưng bày 3D">
                 {slides.map((s, idx) => {
-                  const active = idx === activeIdx
+                  const active = idx === safeIdx
                   return (
                     <button
                       key={s.id}
