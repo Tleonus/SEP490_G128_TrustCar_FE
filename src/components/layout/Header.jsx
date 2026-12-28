@@ -13,10 +13,11 @@ import { SELL_CAR_PATH } from '../../router/paths'
 import { DESK_ROLES, ROLES } from '../../constants/roles'
 import { hasAnyRole } from '../../utils/roles'
 
+/** @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F72 */
 const NAV_ITEMS = [
   { to: '/', label: 'Trang chủ' },
   { to: '/xe', label: 'Danh sách xe' },
-  { to: SELL_CAR_PATH, label: 'Bán xe' },
+  { to: SELL_CAR_PATH, label: 'Bán xe cho showroom' },
   { to: '/dich-vu', label: 'Dịch vụ' },
   { to: '/installment', label: 'Tính trả góp' },
   { to: '/tin-tuc', label: 'Tin tức' },

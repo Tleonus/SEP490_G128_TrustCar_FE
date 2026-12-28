@@ -313,10 +313,11 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-  margin-bottom: 24px;
+  margin-bottom: 10px;
 }
 
 .primaryCta,
+.appraisalCta,
 .secondaryCta {
   display: inline-flex;
   align-items: center;
@@ -334,13 +335,47 @@
 }
 
 .primaryCta:hover,
+.appraisalCta:hover,
 .secondaryCta:hover {
   transform: translateY(-1px);
 }
 
 .primaryCta:active,
+.appraisalCta:active,
 .secondaryCta:active {
   transform: translateY(3px);
+}
+
+/* Màu cam chỉ dùng cho lời mời bán xe, để tách khỏi nút xem kho xe bên cạnh. */
+.appraisalCta {
+  padding: 0 24px;
+  font-size: 15px;
+  background: #c2410c;
+  color: #ffffff;
+  border: 1px solid #9a3412;
+  box-shadow: 0 4px 0 0 #7c2d12, 0 10px 22px rgba(194, 65, 12, 0.28);
+}
+
+.appraisalCta:hover {
+  background: #9a3412;
+  color: #ffffff;
+}
+
+.appraisalCta:active {
+  box-shadow: 0 1px 0 0 #7c2d12;
+}
+
+.appraisalCta:focus-visible {
+  outline: 3px solid #fdba74;
+  outline-offset: 3px;
+}
+
+.appraisalNote {
+  margin: 0 0 22px;
+  max-width: 46ch;
+  font-size: 13.5px;
+  line-height: 1.5;
+  opacity: 0.86;
 }
 
 .heroLight .primaryCta,
@@ -757,8 +792,18 @@
     padding: 18px 0 28px;
   }
 
+  .appraisalCta,
+  .primaryCta {
+    flex: 1 1 100%;
+  }
+
+  /* Để nút thẩm định nằm trên khung chat ở màn hình đầu của điện thoại. */
+  .metaRow {
+    display: none;
+  }
+
   .stageCard {
-    height: 280px;
+    height: 250px;
     border-radius: 18px;
   }
 

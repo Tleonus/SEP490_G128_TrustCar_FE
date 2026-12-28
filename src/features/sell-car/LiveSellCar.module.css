@@ -39,20 +39,6 @@
   gap: clamp(16px, 2vw, 26px);
 }
 
-.templateField {
-  margin-bottom: 16px;
-}
-
-.vehicleGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.vehicleGrid [data-field='variant'] {
-  grid-column: 1 / -1;
-}
-
 .fieldCell {
   min-width: 0;
 }
@@ -61,35 +47,6 @@
 .fieldCell :global(.ant-input-number-group-wrapper),
 .fieldCell :global(.ant-space-compact) {
   width: 100%;
-}
-
-.checklist {
-  border-top: 1px solid var(--sell-border);
-}
-
-.checklist > .fieldCell {
-  padding-block: 13px;
-  border-bottom: 1px solid var(--sell-border);
-}
-
-.checklist > [data-type='SINGLE_CHOICE'] > div {
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 6px 16px;
-}
-
-.checklist :global(.ant-radio-group) {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-}
-
-.checklist :global(.ant-radio-wrapper) {
-  margin: 0;
-}
-
-.checklist small {
-  grid-column: 1 / -1;
 }
 
 .estimate,
@@ -326,11 +283,6 @@
 }
 
 @media (max-width: 640px) {
-  .vehicleGrid,
-  .checklist > [data-type='SINGLE_CHOICE'] > div {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .masthead {
     grid-template-columns: 1fr;
     min-height: 0;

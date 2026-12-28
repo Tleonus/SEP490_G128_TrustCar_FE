@@ -47,6 +47,10 @@
   font-size: 13px;
 }
 
+.addOther {
+  margin-top: 12px;
+}
+
 .cards,
 .tiles {
   display: grid;

@@ -10,6 +10,10 @@ export const liveValuationApi = {
   async getTemplate(templateKey) {
     return data(await api.get(`${root}/templates/${encodeURIComponent(templateKey)}`))
   },
+  /** @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F77 */
+  async listVehicleOptions({ signal } = {}) {
+    return data(await api.get(`${root}/vehicle-options`, { signal })).items
+  },
   async createAssessment(command) {
     return data(await api.post(root, command))
   },
