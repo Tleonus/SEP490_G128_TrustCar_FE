@@ -3,7 +3,7 @@ import { ErrorState } from '../../../components/common/StateBlock'
 import { useInspectionAccess } from '../hooks/useInspectionAccess'
 
 /**
- * Chỉ kiểm định viên (hoặc tài khoản có cả role INSPECTOR) mới mở được khu kiểm
+ * Chỉ kiểm định viên (hoặc tài khoản có cả role INSPECTOR_STAFF) mới mở được khu kiểm
  * định CPO. Menu bên trái đã ẩn mục này với nhân viên bán hàng và quản trị thuần;
  * guard này chặn nốt trường hợp gõ tay URL, để người dùng thấy thông báo rõ ràng
  * thay vì một trang trắng đầy lỗi 403 từ API.

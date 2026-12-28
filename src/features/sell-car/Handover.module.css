@@ -1,0 +1,123 @@
+.photoItems {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.photoItem {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--sell-border);
+  border-radius: 12px;
+}
+
+.photoItem strong {
+  color: var(--sell-text);
+  font-size: 14px;
+}
+
+.photoItem small {
+  color: var(--sell-muted);
+  font-size: 12px;
+}
+
+.photoItem[data-invalid='true'] {
+  border-color: var(--sell-error);
+}
+
+.photoItem:focus {
+  outline: 2px solid var(--sell-accent);
+  outline-offset: 2px;
+}
+
+.pages {
+  max-width: 460px;
+}
+
+.photoButtons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: auto;
+}
+
+/* Nút lớn, bằng nhau, để bấm bằng một tay khi đứng cạnh xe. */
+.options {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.options[data-count='5'] {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.options > :global(.ant-radio-button-wrapper) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding-inline: 4px;
+  font-size: 13px;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.moment {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Đủ chỗ cho cả ngày và giờ; điện thoại hẹp thì nút xuống dòng. */
+.moment > input {
+  flex: 1 1 215px;
+  width: auto;
+}
+
+.groupHint {
+  margin-bottom: 10px;
+}
+
+/* Chừa chỗ cho số đếm ký tự nằm dưới ô. */
+.long {
+  grid-column: 1 / -1;
+  margin-bottom: 14px;
+}
+
+.photoItem .difference,
+.difference {
+  color: var(--sell-error);
+}
+
+.comparison {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--sell-text);
+  font-size: 13px;
+}
+
+.comparison caption {
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 680;
+  text-align: left;
+}
+
+.comparison :is(th, td) {
+  padding: 8px 8px 8px 0;
+  border-bottom: 1px solid var(--sell-border);
+  overflow-wrap: anywhere;
+  text-align: left;
+  vertical-align: top;
+}
+
+.comparison :is(thead th, tbody th) {
+  color: var(--sell-muted);
+  font-weight: 500;
+}

@@ -9,10 +9,14 @@ import { useSavedCarsStore } from '../../features/saved-cars/store/useSavedCarsS
 import { hasUnseenAlert } from '../../features/saved-cars/utils/savedCars'
 import styles from './Header.module.css'
 import { useContactInfo } from '../../config/contactInfo'
+import { SELL_CAR_PATH } from '../../router/paths'
+import { DESK_ROLES, ROLES } from '../../constants/roles'
+import { hasAnyRole } from '../../utils/roles'
 
 const NAV_ITEMS = [
   { to: '/', label: 'Trang chủ' },
   { to: '/xe', label: 'Danh sách xe' },
+  { to: SELL_CAR_PATH, label: 'Bán xe' },
   { to: '/dich-vu', label: 'Dịch vụ' },
   { to: '/installment', label: 'Tính trả góp' },
   { to: '/tin-tuc', label: 'Tin tức' },
@@ -57,9 +61,8 @@ export default function Header() {
           { key: 'my-deposits', label: <Link to="/dat-coc-cua-toi">Đặt cọc của tôi</Link> },
         ]
       : []),
-    // Chỉ hiện "Quản trị" nếu user có role ADMIN hoặc SALES_STAFF.
-    // Dùng user.roleName (chuỗi thật từ backend) - user.role là object Role đã populate, không phải chuỗi.
-    ...(user?.roleName === 'ADMIN' || user?.roleName === 'SALES_STAFF'
+    // Chỉ hiện "Quản trị" nếu một trong các vai trò của user là MANAGER, SALES_STAFF hoặc DELIVERY_STAFF.
+    ...(hasAnyRole(user, [...DESK_ROLES, ROLES.DELIVERY_STAFF])
       ? [{ key: 'admin', label: <Link to="/admin">Trang quản trị</Link> }]
       : []),
     { type: 'divider' },

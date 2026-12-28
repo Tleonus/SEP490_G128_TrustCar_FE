@@ -24,7 +24,7 @@ import EditCarPage from '../pages/Admin/EditCarPage'
 import { LoadingState } from '../components/common/StateBlock'
 import PrivateRoute from './PrivateRoute'
 import LegacyRedirect from './LegacyRedirect'
-import { ADMIN_PATHS } from './paths'
+import { ADMIN_PATHS, SELL_CAR_PATH } from './paths'
 
 const AdminVehicleIntakePage = lazy(() => import('../pages/Admin/AdminVehicleIntakePage.jsx'))
 const AdminBaseSettingsPage = lazy(() => import('../pages/Admin/AdminBaseSettingsPage.jsx'))
@@ -42,9 +42,9 @@ const MyVisitsPage = lazy(() => import('../features/test-drive-booking/pages/MyV
 const StaffVisitsPage = lazy(() => import('../features/test-drive-booking/pages/StaffVisitsPage.jsx'))
 // KAN-25: hồ sơ cá nhân và cài đặt
 const ProfilePage = lazy(() => import('../features/user-profile-settings/pages/ProfilePage.jsx'))
-// KAN-40: nhật ký hoạt động hệ thống (chỉ ADMIN)
+// KAN-40: nhật ký hoạt động hệ thống (chỉ MANAGER)
 const AuditLogsPage = lazy(() => import('../features/audit-logs/pages/AuditLogsPage.jsx'))
-// KAN-93: quản lý nhân sự & gán nhiều vai trò (chỉ ADMIN)
+// KAN-93: quản lý nhân sự & gán nhiều vai trò (chỉ MANAGER)
 const UserManagementPage = lazy(() => import('../features/user-management/pages/UserManagementPage.jsx'))
 // KAN-61: trang tính trả góp (công khai)
 const InstallmentPage = lazy(() => import('../features/installment-calculator/pages/InstallmentPage.jsx'))
@@ -68,6 +68,8 @@ const AdminServicesPage = lazy(() => import('../features/services/pages/AdminSer
 const PublicBlogPage = lazy(() => import('../features/blog/pages/PublicBlogPage.jsx'))
 const BlogDetailPage = lazy(() => import('../features/blog/pages/BlogDetailPage.jsx'))
 const AdminBlogPage = lazy(() => import('../features/blog/pages/AdminBlogPage.jsx'))
+const LiveSellCarPage = lazy(() => import('../features/sell-car/LiveSellCarPage.jsx'))
+const SellRequestsPage = lazy(() => import('../features/sell-car/SellRequestsPage.jsx'))
 // Hộp thư chat tư vấn trực tuyến khách hàng <-> nhân viên showroom
 const AdminLiveChatPage = lazy(() => import('../features/live-chat/pages/AdminLiveChatPage.jsx'))
 
@@ -108,6 +110,7 @@ export default function AppRouter() {
         <Route path="/dat-coc/:id/that-bai" element={<Suspense fallback={<LoadingState />}><DepositCancelPage /></Suspense>} />
         <Route path="/dat-coc/that-bai" element={<Suspense fallback={<LoadingState />}><DepositCancelPage /></Suspense>} />
         <Route path="/lien-he" element={<ContactPage />} />
+        <Route path={SELL_CAR_PATH} element={<PrivateRoute><Suspense fallback={<LoadingState />}><LiveSellCarPage /></Suspense></PrivateRoute>} />
         {/* Blog / Tin tức công khai: ưu đãi showroom + tin xe cũ tổng hợp API */}
         <Route path="/tin-tuc" element={<Suspense fallback={<LoadingState />}><PublicBlogPage /></Suspense>} />
         <Route path="/tin-tuc/:slug" element={<Suspense fallback={<LoadingState />}><BlogDetailPage /></Suspense>} />
@@ -174,12 +177,15 @@ export default function AppRouter() {
         <Route path="dashboard" element={<LegacyRedirect to={ADMIN_PATHS.overview} />} />
         <Route path="inventory" element={<StaffRoute><AdminCarsPage /></StaffRoute>} />
         <Route path="cars/:id/edit" element={<StaffRoute><EditCarPage /></StaffRoute>} />
-        {/* Quản lý bán hàng & chốt đơn (KAN-18): ADMIN, SALES_STAFF */}
+        {/* Quản lý bán hàng & chốt đơn (KAN-18): MANAGER, SALES_STAFF */}
         <Route path="sales" element={<StaffRoute><Suspense fallback={<LoadingState />}><SalesCrmPage /></Suspense></StaffRoute>} />
-        {/* Hộp thư chat tư vấn trực tuyến (real-time Socket.IO): ADMIN, SALES_STAFF */}
+        {/* Hồ sơ bán xe: mọi vai trò nhân sự đọc được (AdminRoute đã chặn phần còn lại), trang tự ẩn nút theo vai trò. */}
+        <Route path="yeu-cau-ban" element={<Suspense fallback={<LoadingState />}><SellRequestsPage /></Suspense>} />
+        <Route path="yeu-cau-ban/:requestId" element={<Suspense fallback={<LoadingState />}><SellRequestsPage /></Suspense>} />
+        {/* Hộp thư chat tư vấn trực tuyến (real-time Socket.IO): MANAGER, SALES_STAFF */}
         <Route path="tu-van" element={<StaffRoute><Suspense fallback={<LoadingState />}><AdminLiveChatPage /></Suspense></StaffRoute>} />
-        {/* KAN-22: quản lý đặt cọc. BE cho ADMIN + SALES_STAFF đọc/xác nhận;
-            riêng hoàn cọc là ADMIN — nút đó AdminDepositsPage tự ẩn theo roleName. */}
+        {/* KAN-22: quản lý đặt cọc. BE cho MANAGER + SALES_STAFF đọc/xác nhận;
+            riêng hoàn cọc là MANAGER — nút đó AdminDepositsPage tự ẩn theo roleName. */}
         <Route path="deposits" element={<StaffRoute><Suspense fallback={<LoadingState />}><AdminDepositsPage /></Suspense></StaffRoute>} />
         <Route path="vehicle-intake" element={<StaffRoute><Suspense fallback={<LoadingState />}><AdminVehicleIntakePage /></Suspense></StaffRoute>} />
         <Route path="base-settings" element={<Suspense fallback={<LoadingState />}><AdminBaseSettingsPage /></Suspense>} />
@@ -202,7 +208,7 @@ export default function AppRouter() {
           element={<InspectionAccess><Suspense fallback={<LoadingState />}><InspectionTemplatesPage /></Suspense></InspectionAccess>}
         />
         <Route path="approval" element={<Navigate to={ADMIN_PATHS.cpoCertificates} replace />} />
-        {/* Nhật ký hoạt động (KAN-40): chỉ ADMIN. Backend vẫn kiểm quyền cuối cùng. */}
+        {/* Nhật ký hoạt động (KAN-40): chỉ MANAGER. Backend vẫn kiểm quyền cuối cùng. */}
         <Route
           path="nhat-ky"
           element={
@@ -211,7 +217,7 @@ export default function AppRouter() {
             </AdminOnlyRoute>
           }
         />
-        {/* Lãi suất trả góp (ngân hàng, lãi ưu đãi/thả nổi): chỉ ADMIN; BE PUT /settings/loan cũng chỉ ADMIN. */}
+        {/* Lãi suất trả góp (ngân hàng, lãi ưu đãi/thả nổi): chỉ MANAGER; BE PUT /settings/loan cũng chỉ MANAGER. */}
         <Route
           path="lai-suat-tra-gop"
           element={
@@ -220,7 +226,7 @@ export default function AppRouter() {
             </AdminOnlyRoute>
           }
         />
-        {/* Quản lý người dùng & gán nhiều vai trò (KAN-93): chỉ ADMIN. */}
+        {/* Quản lý người dùng & gán nhiều vai trò (KAN-93): chỉ MANAGER. */}
         <Route
           path="nguoi-dung"
           element={
@@ -239,18 +245,18 @@ export default function AppRouter() {
           path="chung-nhan/:carId"
           element={<CertificateAccess><Suspense fallback={<LoadingState />}><CpoCertificateDetailPage /></Suspense></CertificateAccess>}
         />
-        {/* Lịch lái thử: AdminRoute chỉ cho ADMIN, SALES_STAFF; BE kiểm quyền appointment:* */}
+        {/* Lịch lái thử: AdminRoute chỉ cho MANAGER, SALES_STAFF; BE kiểm quyền appointment:* */}
         <Route
           path="lich-lai-thu"
           element={<StaffRoute><Suspense fallback={<LoadingState />}><StaffVisitsPage /></Suspense></StaffRoute>}
         />
-        {/* KAN-96: CRUD dịch vụ showroom. Trong AdminRoute (ADMIN + SALES_STAFF đọc được).
+        {/* KAN-96: CRUD dịch vụ showroom. Trong AdminRoute (MANAGER + SALES_STAFF đọc được).
             Backend tự kiểm quyền service:write cho POST/PUT/DELETE, SALES_STAFF chỉ đọc. */}
         <Route
           path="dich-vu"
           element={<StaffRoute><Suspense fallback={<LoadingState />}><AdminServicesPage /></Suspense></StaffRoute>}
         />
-        {/* Quản lý Blog / Tin tức & đồng bộ API xe cũ (ADMIN + SALES_STAFF) */}
+        {/* Quản lý Blog / Tin tức & đồng bộ API xe cũ (MANAGER + SALES_STAFF) */}
         <Route
           path="tin-tuc"
           element={<StaffRoute><Suspense fallback={<LoadingState />}><AdminBlogPage /></Suspense></StaffRoute>}

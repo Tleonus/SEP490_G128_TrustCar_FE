@@ -8,7 +8,8 @@ import {
   lockStaffUser,
   unlockStaffUser,
 } from '../api/userManagementApi'
-import { buildRoleIdsPayload, validateAdminRemoval, validateRoleSelection } from '../utils/roleSelection'
+import { buildRoleIdsPayload, validateManagerRemoval, validateRoleSelection } from '../utils/roleSelection'
+import { staffActionError } from '../utils/staffActionError'
 
 /**
  * Trạng thái màn quản lý nhân sự (KAN-93). Tách khỏi component để trang chỉ lo
@@ -49,7 +50,7 @@ export function useStaffUsers() {
    * Cập nhật lại dòng trong danh sách bằng dữ liệu BE trả về — không tự suy đoán
    * để tránh lệch với role chính do BE chọn.
    *
-   * `reason` được chuyển tiếp cho BE khi thao tác thu hồi ADMIN; BE vẫn là nơi
+   * `reason` được chuyển tiếp cho BE khi thao tác thu hồi MANAGER; BE vẫn là nơi
    * quyết định cuối cùng (REASON_REQUIRED / LAST_ADMIN).
    */
   const saveRoles = useCallback(async (user, selectedNames, reason) => {
@@ -57,7 +58,7 @@ export function useStaffUsers() {
     if (invalid) { message.error(invalid); return false }
 
     const currentNames = user.roleNames?.length ? user.roleNames : (user.roleName ? [user.roleName] : [])
-    const reasonInvalid = validateAdminRemoval(currentNames, selectedNames, reason)
+    const reasonInvalid = validateManagerRemoval(currentNames, selectedNames, reason)
     if (reasonInvalid) { message.error(reasonInvalid); return false }
 
     const roleIds = buildRoleIdsPayload(selectedNames, user.roleName, roles)
@@ -77,7 +78,7 @@ export function useStaffUsers() {
       message.success('Đã cập nhật vai trò. Người dùng sẽ phải đăng nhập lại.')
       return true
     } catch (err) {
-      message.error(err?.response?.data?.message || 'Cập nhật vai trò thất bại.')
+      message.error(staffActionError(err, 'Cập nhật vai trò thất bại.'))
       return false
     } finally {
       setSavingId(null)
@@ -107,7 +108,7 @@ export function useStaffUsers() {
       load()
       return true
     } catch (err) {
-      message.error(err?.response?.data?.message || 'Thao tác thất bại.')
+      message.error(staffActionError(err, 'Thao tác thất bại.'))
       return false
     } finally {
       setSavingId(null)

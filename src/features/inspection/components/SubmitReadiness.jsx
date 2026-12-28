@@ -19,7 +19,7 @@ export default function SubmitReadiness({ violations = [], checklist = [], onJum
           {ready ? 'Sẵn sàng nộp' : violations.length + ' mục cần kiểm tra'}
         </span>
       </header>
-      {ready ? <p className={styles.cardDesc}>Sau khi nộp, biên bản được khóa để quản trị viên duyệt.</p> : (
+      {ready ? <p className={styles.cardDesc}>Sau khi nộp, biên bản được khóa để Quản lý duyệt.</p> : (
         <>
           <div className={styles.criteriaRow}>
             {checklist.filter(({ key }) => counts[key]).map(({ key, label }) => (

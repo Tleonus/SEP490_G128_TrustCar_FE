@@ -5,7 +5,7 @@
  * - Backend hiện KHÔNG có bước Admin duyệt biên bản. POST /inspections/:id/submit
  *   tự chấm điểm và chuyển xe thẳng sang APPROVED_CPO (đạt) hoặc REJECTED (không đạt).
  *   PUT /inspections/:id/approve và PUT /inspections/:id/reject KHÔNG tồn tại.
- * - PUT /inspections/cars/:id/approve-sale (ADMIN) là endpoint thật: APPROVED_CPO → AVAILABLE.
+ * - PUT /inspections/cars/:id/approve-sale (MANAGER) là endpoint thật: APPROVED_CPO → AVAILABLE.
  */
 
 /** Trạng thái xe của từng tab. */

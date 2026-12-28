@@ -1,6 +1,7 @@
 // Người phụ trách lượt lái thử và điểm danh: quyền, thông báo lỗi, câu tóm tắt kết quả.
 
 import { hasAnyRole } from '../../../utils/roles'
+import { ROLES } from '../../../constants/roles'
 
 const MESSAGE_BY_CODE = {
   APPOINTMENT_STAFF_BUSY: 'Nhân viên này đang phụ trách lượt khác cùng khung giờ.',
@@ -22,8 +23,8 @@ export function staffingErrorMessage(error) {
   return MESSAGE_BY_CODE[code] ?? (status === 403 ? 'Bạn không có quyền làm việc này.' : 'Thông tin chưa hợp lệ, vui lòng thử lại.')
 }
 
-/** ADMIN luôn điểm danh được; nhân viên khác cần ADMIN bật quyền (`canTakeAttendance`). */
-export const canTakeAttendance = (user) => hasAnyRole(user, ['ADMIN']) || user?.canTakeAttendance === true
+/** MANAGER luôn điểm danh được; nhân viên khác cần MANAGER bật quyền (`canTakeAttendance`). */
+export const canTakeAttendance = (user) => hasAnyRole(user, [ROLES.MANAGER]) || user?.canTakeAttendance === true
 
 /** Câu báo sau khi đánh dấu: lượt đã chuyển người và lượt đang thiếu người. */
 export function restaffSummary({ reassigned = [], unassigned = [] } = {}) {

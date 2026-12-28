@@ -4,9 +4,9 @@ import { assigneeText, canTakeAttendance, restaffSummary, staffingErrorMessage }
 const axiosError = (status, code) => ({ response: { status, data: { code } } })
 
 describe('staffing helpers', () => {
-  it('quyền điểm danh: ADMIN hoặc nhân viên được bật cờ', () => {
-    expect(canTakeAttendance({ roleName: 'ADMIN' })).toBe(true)
-    expect(canTakeAttendance({ roleNames: ['SALES_STAFF', 'ADMIN'] })).toBe(true)
+  it('quyền điểm danh: MANAGER hoặc nhân viên được bật cờ', () => {
+    expect(canTakeAttendance({ roleName: 'MANAGER' })).toBe(true)
+    expect(canTakeAttendance({ roleNames: ['SALES_STAFF', 'MANAGER'] })).toBe(true)
     expect(canTakeAttendance({ roleName: 'SALES_STAFF', canTakeAttendance: true })).toBe(true)
     expect(canTakeAttendance({ roleName: 'SALES_STAFF' })).toBe(false)
     expect(canTakeAttendance(null)).toBe(false)

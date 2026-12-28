@@ -13,6 +13,7 @@ import {
   googleSignIn as googleSignInApi,
   logout as logoutApi,
 } from '../services/authService'
+import { hasOnlyUnknownRoles } from '../utils/roles'
 
 function extractSession(responseData) {
   const payload = responseData?.data ?? responseData
@@ -21,6 +22,13 @@ function extractSession(responseData) {
     refreshToken: payload?.refreshToken,
     user: payload?.user,
   }
+}
+
+// Phiên lưu từ trước khi đổi tên vai trò (vd ADMIN) không dùng được nữa: xóa trước khi dựng store.
+if (hasOnlyUnknownRoles(getUser())) {
+  clearToken()
+  clearRefreshToken()
+  clearUser()
 }
 
 export const useAuthStore = create((set) => ({

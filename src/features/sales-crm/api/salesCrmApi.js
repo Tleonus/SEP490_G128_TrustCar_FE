@@ -3,7 +3,7 @@ import api from '../../../services/api'
 // Endpoint dùng cho Quản lý bán hàng (KAN-18). Đường dẫn tương đối theo API_BASE_URL (/api/v1).
 //
 // Đã có ở BE (TrustCar-BE-Develop):
-//  - GET   /manage/cars, /manage/cars/:id      quyền car:read (ADMIN, SALES_STAFF)
+//  - GET   /manage/cars, /manage/cars/:id      quyền car:read (MANAGER, SALES_STAFF)
 //  - PATCH /manage/cars/:id/status             quyền car:status_change, body { status, reason? }
 //    State machine GBR-05: AVAILABLE → RESERVED → SOLD (không cho AVAILABLE → SOLD trực tiếp).
 //

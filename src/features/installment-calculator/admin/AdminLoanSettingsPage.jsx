@@ -59,7 +59,7 @@ function useLoanForm() {
 
 
 /**
- * Màn hình admin "Lãi suất trả góp" (/admin/lai-suat-tra-gop, chỉ ADMIN):
+ * Màn hình admin "Lãi suất trả góp" (/admin/lai-suat-tra-gop, chỉ MANAGER):
  *  - Quy định chung: trả trước tối thiểu, các mức trả trước và các thời hạn vay khách chọn được trên trang tính;
  *  - Ngân hàng: danh sách bên trái, bấm một ngân hàng → sửa bên phải; "Thêm ngân hàng" mở popup chọn trong danh sách
  *    ngân hàng tại Việt Nam.

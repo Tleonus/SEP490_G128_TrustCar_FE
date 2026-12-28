@@ -271,7 +271,7 @@
   cursor: pointer;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1024px) {
   .nav {
     display: none;
   }
@@ -366,7 +366,16 @@
   white-space: nowrap;
 }
 
-@media (max-width: 1120px) {
+@media (max-width: 1240px) {
+  .nav {
+    gap: 3px;
+    padding-inline: 5px;
+  }
+
+  .navLink {
+    padding-inline: 9px;
+  }
+
   .hotline {
     min-width: 38px;
     padding: 4px;

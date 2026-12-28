@@ -5,6 +5,8 @@ import {
 } from 'antd'
 import { ReloadOutlined } from '@ant-design/icons'
 import { useAuthStore } from '../../../store/useAuthStore'
+import { ROLES } from '../../../constants/roles'
+import { hasAnyRole } from '../../../utils/roles'
 import {
   cancelDeposit, completeDeposit, confirmDepositPayment, fetchDeposit, fetchDepositsForStaff, refundDeposit,
 } from '../api/depositApi'
@@ -55,13 +57,13 @@ const ACTIONS = {
 }
 
 /**
- * Quản lý đặt cọc cho ADMIN / SALES_STAFF: /admin/deposits
+ * Quản lý đặt cọc cho MANAGER / SALES_STAFF: /admin/deposits
  * BE kiểm quyền cuối cùng; trang chặn sớm người không phải nhân viên.
  */
 export default function AdminDepositsPage() {
   const user = useAuthStore((s) => s.user)
-  const isStaff = STAFF_ROLES.includes(user?.roleName)
-  const isAdmin = user?.roleName === 'ADMIN'
+  const isStaff = hasAnyRole(user, STAFF_ROLES)
+  const isAdmin = hasAnyRole(user, [ROLES.MANAGER])
 
   const [items, setItems] = useState([])
   const [total, setTotal] = useState(0)
