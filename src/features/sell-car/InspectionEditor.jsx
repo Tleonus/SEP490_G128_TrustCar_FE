@@ -9,7 +9,10 @@ import {
 } from './inspectionRules'
 import { Field, PriceInput, Section } from './SellCarCommon'
 import { staffSellRequestApi } from './sellRequestApi'
-import { formatRange, MAX_TEXT_LENGTH } from './sellRequestRules'
+import DetailLayout from './DetailLayout'
+import { isScored } from './scoreRules'
+import ScoreSummary from './ScoreSummary'
+import { formatRange, MAX_TEXT_LENGTH, quotePrice } from './sellRequestRules'
 import { useInspectionPhotos } from './useInspectionPhotos'
 import { focusField, useLeaveWarning } from './useLeaveWarning'
 import styles from './Inspection.module.css'
@@ -19,10 +22,11 @@ const INSPECTION_PHOTOS = { add: staffSellRequestApi.addInspectionPhoto, remove:
 const LEAVE_TEXT = 'Nội dung thẩm định chưa lưu sẽ mất. Vẫn rời trang?'
 
 /** @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F34 */
-function PriceReference({ quote, suggestion }) {
+function PriceReference({ quote, suggestion, desiredPriceVnd }) {
   return (
     <p className={styles.reference}>
-      Giá tham khảo đã gửi khách: <strong>{quote ? formatRange(quote.range) : 'không có'}</strong>.
+      Giá khách mong muốn: <strong>{desiredPriceVnd == null ? 'chưa nhập' : formatPrice(desiredPriceVnd)}</strong>.
+      {' '}Giá lần 1 đã gửi khách: <strong>{quote ? quotePrice(quote) : 'không có'}</strong>.
       {suggestion && <> Giá gợi ý của hệ thống: <strong>{formatRange(suggestion.range)}</strong>.</>}
     </p>
   )
@@ -41,18 +45,21 @@ function MileageWarning({ mileage, declared }) {
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F33
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F34
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F35
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F112
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F124
  */
 export default function InspectionEditor({ request, revising = false, busy, disabled, onSave, onOffer, onReturn, onCancel, onPhotoSaved, onConflict }) {
   const [input, setInput] = useState(() => initialInspection(request))
   const [errors, setErrors] = useState(null)
   const [confirming, setConfirming] = useState(false)
   const uploads = useInspectionPhotos(request, { api: INSPECTION_PHOTOS, onSaved: onPhotoSaved, onConflict })
-  const { version, vehicle, inspection, suggestion, quotes } = request
+  const { version, vehicle, inspection, suggestion, quotes, desiredPriceVnd } = request
+  const reference = <PriceReference quote={quotes.at(-1)} suggestion={suggestion} desiredPriceVnd={desiredPriceVnd} />
   const locked = disabled || uploads.busy
   const waitingPhotos = uploads.pending.length > 0
   const conclusion = revising ? 'PASS' : input.conclusion
   const unsaved = hasUnsavedInspection(input, request)
-  const started = input.mileage !== null || input.items.some(({ result }) => result)
+  const started = input.mileage !== null || input.items.some(isScored)
   let saveState = ''
   if (!revising && unsaved) saveState = 'Có nội dung chưa lưu'
   else if (!revising && started) saveState = 'Đã lưu nháp'
@@ -74,7 +81,38 @@ export default function InspectionEditor({ request, revising = false, busy, disa
   return (
     <Section title={revising ? 'Sửa giá mua' : 'Thẩm định lần 2'} icon={<ToolOutlined />}
       description={revising ? 'Khách phải trả lời lại theo giá mới. Ảnh đã gửi được giữ nguyên.' : 'Khách chỉ thấy phần này sau khi bạn gửi giá mua.'}>
-      <div className={shared.stack}>
+      <DetailLayout side={<div className={styles.sideBox}>
+        <ScoreSummary items={input.items} />
+        <Field id={inspectionFieldId('note')} label="Ghi chú kết luận cho khách (không bắt buộc)">
+          <Input.TextArea id={inspectionFieldId('note')} rows={3} maxLength={MAX_TEXT_LENGTH} value={input.note} disabled={disabled}
+            onChange={(event) => change({ note: event.target.value })} />
+        </Field>
+        {!revising && <div className={shared.field}>
+          <strong id="inspection-conclusion">Kết luận cả xe</strong>
+          <small>Đạt thì nhập giá mua. Không đạt thì trả xe kèm lý do.</small>
+          <Radio.Group className={styles.choices} optionType="button" buttonStyle="solid" size="large" options={INSPECTION_RESULTS} aria-labelledby="inspection-conclusion"
+            value={input.conclusion} disabled={disabled} onChange={(event) => change({ conclusion: event.target.value })} />
+        </div>}
+        {conclusion === 'PASS' && <div>
+          {reference}
+          <Field id={inspectionFieldId('priceVnd')} label="Giá mua" required error={errors?.priceVnd}>
+            <PriceInput id={inspectionFieldId('priceVnd')} value={input.priceVnd} disabled={disabled} invalid={Boolean(errors?.priceVnd)}
+              onChange={(priceVnd) => change({ priceVnd })} />
+          </Field>
+        </div>}
+        {errors && <Alert showIcon type="error" title="Còn thông tin chưa đủ để gửi giá mua. Xem các ô được đánh dấu." />}
+        {waitingPhotos && !uploads.busy && <Alert showIcon type="warning" title="Có ảnh chưa gửi được. Thử lại hoặc bỏ ảnh đó trước khi gửi giá mua." />}
+        <div className={styles.sideActions}>
+          <span className={styles.saveState} role="status">{saveState}</span>
+          <div className={shared.endActions}>
+            {revising ? <Button disabled={disabled} onClick={onCancel}>Đóng</Button> : <Button icon={<SaveOutlined />} loading={busy === 'inspection'}
+              disabled={locked && busy !== 'inspection'} onClick={() => onSave(inspectionCommand(input, version))}>Lưu nháp</Button>}
+            {conclusion === 'PASS' && <Button type="primary" icon={<SendOutlined />} loading={busy === 'offer'}
+              disabled={(locked || waitingPhotos) && busy !== 'offer'} onClick={checkOffer}>{revising ? 'Gửi giá mới' : 'Gửi giá mua'}</Button>}
+            {conclusion === 'FAIL' && <Button danger type="primary" disabled={locked} onClick={onReturn}>Trả xe</Button>}
+          </div>
+        </div>
+      </div>}>
         <div className={`${shared.stack} ${styles.mileage}`}>
           <Field id={inspectionFieldId('mileage')} label="Số km trên đồng hồ" required error={errors?.mileage}>
             <InputNumber id={inspectionFieldId('mileage')} size="large" className={shared.fullWidth} min={0} precision={0} controls={false}
@@ -93,41 +131,12 @@ export default function InspectionEditor({ request, revising = false, busy, disa
             ))}
           </ul>
         </div>
-        <Field id={inspectionFieldId('note')} label="Ghi chú kết luận cho khách (không bắt buộc)">
-          <Input.TextArea id={inspectionFieldId('note')} rows={3} maxLength={MAX_TEXT_LENGTH} value={input.note} disabled={disabled}
-            onChange={(event) => change({ note: event.target.value })} />
-        </Field>
-        {!revising && <div className={shared.field}>
-          <strong id="inspection-conclusion">Kết luận cả xe</strong>
-          <small>Đạt thì nhập giá mua. Không đạt thì trả xe kèm lý do.</small>
-          <Radio.Group className={styles.choices} optionType="button" buttonStyle="solid" size="large" options={INSPECTION_RESULTS} aria-labelledby="inspection-conclusion"
-            value={input.conclusion} disabled={disabled} onChange={(event) => change({ conclusion: event.target.value })} />
-        </div>}
-        {conclusion === 'PASS' && <div>
-          <PriceReference quote={quotes.at(-1)} suggestion={suggestion} />
-          <Field id={inspectionFieldId('priceVnd')} label="Giá mua" required error={errors?.priceVnd}>
-            <PriceInput id={inspectionFieldId('priceVnd')} value={input.priceVnd} disabled={disabled} invalid={Boolean(errors?.priceVnd)}
-              onChange={(priceVnd) => change({ priceVnd })} />
-          </Field>
-        </div>}
-        {errors && <Alert showIcon type="error" title="Còn thông tin chưa đủ để gửi giá mua. Xem các ô được đánh dấu." />}
-        {waitingPhotos && !uploads.busy && <Alert showIcon type="warning" title="Có ảnh chưa gửi được. Thử lại hoặc bỏ ảnh đó trước khi gửi giá mua." />}
-      </div>
-      <div className={shared.actions}>
-        <span className={styles.saveState} role="status">{saveState}</span>
-        <div className={shared.endActions}>
-          {revising ? <Button disabled={disabled} onClick={onCancel}>Đóng</Button> : <Button icon={<SaveOutlined />} loading={busy === 'inspection'}
-            disabled={locked && busy !== 'inspection'} onClick={() => onSave(inspectionCommand(input, version))}>Lưu nháp</Button>}
-          {conclusion === 'PASS' && <Button type="primary" icon={<SendOutlined />} loading={busy === 'offer'}
-            disabled={(locked || waitingPhotos) && busy !== 'offer'} onClick={checkOffer}>{revising ? 'Gửi giá mới' : 'Gửi giá mua'}</Button>}
-          {conclusion === 'FAIL' && <Button danger type="primary" disabled={locked} onClick={onReturn}>Trả xe</Button>}
-        </div>
-      </div>
+      </DetailLayout>
       <Modal open={confirming} title="Gửi giá mua cho khách?" okText="Gửi cho khách" cancelText="Xem lại"
         onCancel={() => setConfirming(false)} onOk={() => { setConfirming(false); onOffer(offerCommand(input, version)) }}>
         {confirming && <>
-          <p>Khách sẽ thấy giá mua <strong>{formatPrice(input.priceVnd)}</strong>, kết quả {input.items.length} mục, ảnh và ghi chú của bạn.</p>
-          <PriceReference quote={quotes.at(-1)} suggestion={suggestion} />
+          <p>Khách sẽ thấy giá mua <strong>{formatPrice(input.priceVnd)}</strong>, điểm của {input.items.length} bộ phận, ảnh và ghi chú của bạn.</p>
+          {reference}
           <MileageWarning mileage={input.mileage} declared={vehicle?.mileage} />
         </>}
       </Modal>

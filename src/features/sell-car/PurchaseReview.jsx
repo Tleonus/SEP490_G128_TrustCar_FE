@@ -6,7 +6,9 @@ import { InspectionResults } from './InspectionItem'
 import { choiceLabel } from './inspectionRules'
 import { Section, Timestamp } from './SellCarCommon'
 import { staffSellRequestApi } from './sellRequestApi'
-import { checklistResultLabel, formatRange } from './sellRequestRules'
+import { isConcern, scoreText, verdictOf } from './scoreRules'
+import ScoreSummary from './ScoreSummary'
+import { formatRange, quotePrice } from './sellRequestRules'
 import styles from './Inspection.module.css'
 import shared from './SellCar.module.css'
 
@@ -19,7 +21,8 @@ function Facts({ request, offer }) {
   const quote = quotes.at(-1)
   const facts = [
     ['Giá mua', <strong key="price">{formatPrice(offer.priceVnd)}</strong>],
-    ['Giá tham khảo lần 1', quote ? formatRange(quote.range) : 'Không có'],
+    ['Giá tham khảo lần 1', quote ? quotePrice(quote) : 'Không có'],
+    ...(quote?.averageScore == null ? [] : [['Điểm trung bình lần 1', `${scoreText(quote.averageScore)}/10`]]),
     ['Giá gợi ý của hệ thống', suggestion ? formatRange(suggestion.range) : 'Không có'],
     ['Giá khách mong muốn', desiredPriceVnd == null ? 'Chưa nhập' : formatPrice(desiredPriceVnd)],
     ['Số km', `${formatMileage(offer.mileage)}, khách khai ${vehicle.mileage == null ? 'thiếu' : formatMileage(vehicle.mileage)}`],
@@ -32,17 +35,17 @@ function Facts({ request, offer }) {
 
 /** Chỉ các mục cần chú ý của cả hai lần; danh sách đủ nằm sau nút xem thêm. */
 function Concerns({ quote, offer }) {
-  const first = (quote?.checklist ?? []).filter(({ result }) => result !== 'PASS')
-  const second = offer.items.filter(({ result }) => result === 'FAIL')
+  const first = (quote?.checklist ?? []).filter(isConcern)
+  const second = offer.items.filter(isConcern)
   return (
     <div className={styles.concerns}>
       <div>
-        <h3>Lần 1, mục chưa đạt</h3>
-        {first.length ? <ul>{first.map((item) => <li key={item.id}><strong>{item.label}</strong>: {checklistResultLabel(item.result)}{item.note && `. ${item.note}`}</li>)}</ul> : <p>Không có.</p>}
+        <h3>Lần 1, bộ phận cần chú ý</h3>
+        {first.length ? <ul>{first.map((item) => <li key={item.id}><strong>{item.label}</strong>: {verdictOf(item).label}{item.note && `. ${item.note}`}</li>)}</ul> : <p>Không có.</p>}
       </div>
       <div>
-        <h3>Lần 2, mục không đạt</h3>
-        {second.length ? <ul>{second.map((item) => <li key={item.id}><strong>{item.label}</strong>: {item.note}</li>)}</ul> : <p>Không có.</p>}
+        <h3>Lần 2, bộ phận cần chú ý</h3>
+        {second.length ? <ul>{second.map((item) => <li key={item.id}><strong>{item.label}</strong>: {verdictOf(item).label}{item.note && `. ${item.note}`}</li>)}</ul> : <p>Không có.</p>}
       </div>
     </div>
   )
@@ -91,6 +94,7 @@ export default function PurchaseReview({ request, can, busy, disabled, onRevise,
           description="Bạn có thể sửa giá để khách trả lời lại, gửi lại cho Manager, hoặc trả xe." />}
         {status === 'PURCHASE_REVIEW' && !can.decidePurchase && <Alert showIcon type="info" title="Đang chờ Manager duyệt mua." />}
         {ownOffer && <Alert showIcon type="info" title="Bạn đã lập đề nghị mua này. Cần Manager khác duyệt." />}
+        <ScoreSummary items={offer.items} title="Điểm trung bình lần 2" />
         <Facts request={request} offer={offer} />
         <Concerns quote={quotes.at(-1)} offer={offer} />
         {offer.note && <p className={shared.longText}>Ghi chú cho khách: {offer.note}</p>}

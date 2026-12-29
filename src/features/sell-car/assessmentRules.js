@@ -1,7 +1,7 @@
 /** Quy tắc của phiếu tự đánh giá: trường nào hiện, chọn từ kho xe, mục còn thiếu. Hàm thuần, không gọi API. */
 
 export const VEHICLE_TYPE = 'vehicle_type'
-export const GROUP = Object.freeze({ VEHICLE: 'VEHICLE', SELF: 'SELF', SELF_OTHER: 'SELF_OTHER', PHOTO_OTHER: 'PHOTO_OTHER' })
+export const GROUP = Object.freeze({ VEHICLE: 'VEHICLE', SELF: 'SELF', SELF_OTHER: 'SELF_OTHER', PHOTO: 'PHOTO', PHOTO_OTHER: 'PHOTO_OTHER' })
 /** Các ô chọn theo kho xe, đi theo thứ tự lọc. */
 export const STOCK_FIELDS = Object.freeze(['make', 'model', 'variant'])
 export const YEAR = 'year'
@@ -102,6 +102,14 @@ export function placesOf(fields, group) {
   return [...places.values()].map((place) => ({ ...place, id: place.name.id }))
 }
 
+/**
+ * Ô ghi chú của một mục ảnh.
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F109
+ */
+export const photoNoteOf = (fields, photoId) => fields.find(({ group, part, about }) => (
+  part === 'note' && about === photoId && (group === GROUP.PHOTO || group === GROUP.PHOTO_OTHER)
+))
+
 const partsOf = ({ name, note, photos }) => [name, note, photos].filter(Boolean).map(({ id }) => id)
 export const hasContent = (place, answers) => partsOf(place).some((id) => !isBlank(answers[id]))
 export const isOpen = (place, answers, opened) => opened.includes(place.id) || hasContent(place, answers)
@@ -148,12 +156,13 @@ export function rejectedIds(error, fields) {
   return body.errors.map(({ field }) => String(field ?? '').replace(/^answers\./, '')).filter((id) => known.has(id))
 }
 
-/** Chuỗi trắng và mục đã xóa hết ảnh coi như bỏ trống; giá trị null xóa câu trả lời đã lưu. */
+/** Chuỗi trắng, mục đã xóa hết ảnh và ghi chú của mục đó coi như bỏ trống; giá trị null xóa câu trả lời đã lưu. */
 export function answersToSave(fields, answers) {
   const known = new Set(fields.map(({ id }) => id))
+  const orphans = new Set(fields.filter(({ id, type }) => type === 'IMAGE' && isBlank(answers[id])).map(({ id }) => photoNoteOf(fields, id)?.id))
   return Object.fromEntries(Object.entries(answers).filter(([id]) => known.has(id))
     .map(([id, value]) => {
-      if (isBlank(value)) return [id, null]
+      if (isBlank(value) || orphans.has(id)) return [id, null]
       return [id, typeof value === 'string' ? value.trim() : value]
     }))
 }
@@ -177,6 +186,6 @@ export function groupAnswers(fields, answers) {
     otherCriteria: placesOf(fields, GROUP.SELF_OTHER).filter((place) => shown(place.name, answers))
       .map((place) => ({ ...rated(place), label: shown(place.name, answers) })),
     photos: fields.filter((field) => field.type === 'IMAGE' && !isBlank(answers[field.id]))
-      .map((field) => ({ id: field.id, label: names.get(field.id) ?? field.label, photoIds: answers[field.id] })),
+      .map((field) => ({ id: field.id, label: names.get(field.id) ?? field.label, photoIds: answers[field.id], note: shown(photoNoteOf(fields, field.id), answers) })),
   }
 }

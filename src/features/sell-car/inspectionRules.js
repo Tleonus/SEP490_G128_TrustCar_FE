@@ -1,10 +1,12 @@
 import { mileageError, priceError } from './fieldRules'
+import { isScored, needsReason } from './scoreRules'
 
 /** Quy tắc của màn hình thẩm định lần 2 và phần khách trả lời giá mua. Hàm thuần, không gọi API. */
 
 export const MAX_ITEM_PHOTOS = 3
 export const MAX_INSPECTION_PHOTOS = 60
 
+/** Kết luận cả xe, do nhân viên chọn; từng bộ phận thì chấm điểm. */
 export const INSPECTION_RESULTS = Object.freeze([{ value: 'PASS', label: 'Đạt' }, { value: 'FAIL', label: 'Không đạt' }])
 
 /** @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F41 */
@@ -32,7 +34,7 @@ export function initialInspection({ inspection: { items, draft } }) {
     priceVnd: draft?.priceVnd ?? null,
     conclusion: draft?.conclusion ?? null,
     note: draft?.note ?? '',
-    items: items.map(({ id }) => ({ id, result: saved.get(id)?.result ?? null, note: saved.get(id)?.note ?? '' })),
+    items: items.map(({ id }) => ({ id, score: saved.get(id)?.score ?? null, note: saved.get(id)?.note ?? '' })),
   }
 }
 
@@ -40,7 +42,7 @@ const textOrNull = (value) => value.trim() || null
 
 export const offerCommand = ({ mileage, priceVnd, note, items }, version) => ({
   version, mileage, priceVnd, note: textOrNull(note),
-  items: items.map(({ id, result, note: itemNote }) => ({ id, result, note: textOrNull(itemNote) })),
+  items: items.map(({ id, score, note: itemNote }) => ({ id, score, note: textOrNull(itemNote) })),
 })
 export const inspectionCommand = (input, version) => ({ ...offerCommand(input, version), conclusion: input.conclusion })
 
@@ -57,9 +59,9 @@ export const lowerThanDeclared = (mileage, declared) => Number.isFinite(mileage)
 
 export const inspectionFieldId = (name) => `inspection-${name}`
 
-function itemError({ result, note }) {
-  if (!result) return 'Chọn Đạt hoặc Không đạt.'
-  return result === 'FAIL' && !note.trim() ? 'Ghi rõ chỗ không đạt.' : ''
+function itemError(item) {
+  if (!isScored(item)) return 'Chọn điểm từ 1 đến 10.'
+  return needsReason(item) && !item.note.trim() ? 'Dưới 5 điểm thì ghi rõ lý do.' : ''
 }
 
 /**
@@ -80,7 +82,7 @@ export function findOfferErrors({ mileage, priceVnd, items }) {
   return name ? { ...errors, first: inspectionFieldId(name === 'items' ? `item-${failures[0][0]}` : name) } : null
 }
 
-export const inspectionProgress = (items) => `Đã có kết quả ${items.filter(({ result }) => result).length}/${items.length} mục`
+export const inspectionProgress = (items) => `Đã chấm ${items.filter(isScored).length}/${items.length} mục`
 
 export const photosOfItem = (photos, itemId) => (photos ?? []).filter((photo) => photo.itemId === itemId)
 

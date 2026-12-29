@@ -1,9 +1,11 @@
 import { useState } from 'react'
-import { Button, Image, Input, Radio } from 'antd'
+import { Button, Image, Input } from 'antd'
 import { DeleteOutlined } from '@ant-design/icons'
 import { reviewItemId } from './photoReviewRules'
 import { StaffPhoto } from './StaffPhotos'
-import { CHECKLIST_RESULTS, MAX_TEXT_LENGTH } from './sellRequestRules'
+import ScorePicker from './ScorePicker'
+import { needsReason } from './scoreRules'
+import { MAX_TEXT_LENGTH } from './sellRequestRules'
 import styles from './PhotoReview.module.css'
 import shared from './SellCar.module.css'
 
@@ -25,12 +27,13 @@ function ReviewPhotos({ requestId, label, photoIds }) {
   )
 }
 
-function Reference({ lookFor, reported, declared }) {
+function Reference({ lookFor, reported, declared, customerNote }) {
   return (
     <>
       <p className={styles.caption}>Điểm cần nhìn</p>
       <ul className={styles.lookFor}>{lookFor.map((text) => <li key={text}>{text}</li>)}</ul>
-      {(reported.length > 0 || declared) && <dl className={styles.reported}>
+      {(reported.length > 0 || declared || customerNote) && <dl className={styles.reported}>
+        {customerNote && <div><dt>Ghi chú ảnh của khách</dt><dd>{customerNote}</dd></div>}
         {declared && <div><dt>Khách khai</dt><dd>{declared}</dd></div>}
         {reported.map(({ label, result, note }) => (
           <div key={label}><dt>Khách ghi về “{label}”</dt><dd>{[result, note].filter(Boolean).join('. ')}</dd></div>
@@ -48,6 +51,8 @@ function Reference({ lookFor, reported, declared }) {
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F93
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F94
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F96
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F112
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F125
  */
 export default function PhotoReviewItem({ item, photo, declared, requestId, error, disabled, onChange, onRemove }) {
   const fieldId = reviewItemId(item.id)
@@ -60,12 +65,11 @@ export default function PhotoReviewItem({ item, photo, declared, requestId, erro
           <h3 id={`${fieldId}-label`}>{item.label}</h3>
           {onRemove && <Button type="text" icon={<DeleteOutlined />} aria-label={`Bỏ mục ${item.label}`} disabled={disabled} onClick={onRemove} />}
         </div>
-        {photo && <Reference lookFor={photo.lookFor} reported={photo.reported} declared={declared} />}
-        <Radio.Group className={styles.choices} optionType="button" size="large" options={CHECKLIST_RESULTS} data-result={item.result}
-          aria-label={`Kết quả: ${item.label}`} value={item.result} disabled={disabled} onChange={(event) => onChange({ result: event.target.value })} />
+        {photo && <Reference lookFor={photo.lookFor} reported={photo.reported} declared={declared} customerNote={photo.customerNote} />}
+        <ScorePicker label={item.label} value={item} allowVisit disabled={disabled} onChange={onChange} />
         <Input.TextArea aria-label={`Ghi chú: ${item.label}`} autoSize={{ minRows: 1, maxRows: 6 }} maxLength={MAX_TEXT_LENGTH} value={item.note}
-          placeholder={item.result === 'FAIL' ? 'Ghi rõ vì sao không đạt, khách sẽ đọc được' : 'Ghi chú cho khách (không bắt buộc)'} disabled={disabled}
-          status={error && item.result === 'FAIL' ? 'error' : undefined} onChange={(event) => onChange({ note: event.target.value })} />
+          placeholder={needsReason(item) ? 'Ghi rõ vì sao dưới 5 điểm, khách sẽ đọc được' : 'Ghi chú cho khách (không bắt buộc)'} disabled={disabled}
+          status={error && needsReason(item) ? 'error' : undefined} onChange={(event) => onChange({ note: event.target.value })} />
         {error && <small id={`${fieldId}-error`} className={shared.errorText}>{error}</small>}
       </div>
     </li>

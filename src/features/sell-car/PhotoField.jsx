@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { CameraOutlined, DeleteOutlined, PictureOutlined, ReloadOutlined } from '@ant-design/icons'
 import { Button, Image, Tag } from 'antd'
+import { FormField } from './DynamicField'
 import { liveValuationApi } from './liveValuationApi'
 import PhotoIllustration from './PhotoIllustration'
 import { PHOTO_TYPES, photoIdsOf, roomFor } from './photoRules'
@@ -64,13 +65,15 @@ function PendingPhoto({ item, alt, disabled, onRetry, onDismiss }) {
 
 /**
  * Một ô ảnh: hướng dẫn và hình minh họa luôn hiện, ảnh đã chọn nằm ngay cạnh để khách tự so.
+ * `note` là ô ghi chú, chỉ hiện khi mục đã có ảnh.
  * `action` thay nhãn bắt buộc hoặc tự chọn; `children` là ô nhập thêm của mục đó.
  *
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F22
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F23
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F24
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F109
  */
-export default function PhotoField({ field, answers, uploads, assessmentId, missing, disabled, touch, action, children }) {
+export default function PhotoField({ field, answers, uploads, assessmentId, missing, disabled, touch, note, onNote, action, children }) {
   const camera = useRef(null)
   const gallery = useRef(null)
   const replacing = useRef(null)
@@ -123,6 +126,7 @@ export default function PhotoField({ field, answers, uploads, assessmentId, miss
         ))}
       </ul>
       {error && <p id={names.error} className={styles.error}>{error}</p>}
+      {note && ids.length > 0 && <FormField field={note} label="Ghi chú cho ảnh này (không bắt buộc)" value={answers[note.id]} disabled={disabled} onChange={onNote} />}
       <div className={styles.cardActions}>
         {touch && <Button type={required && !ids.length ? 'primary' : 'default'} icon={<CameraOutlined />} disabled={disabled || !room}
           onClick={() => open(camera)} aria-label={`Chụp ảnh ${label}`}>Chụp ảnh</Button>}

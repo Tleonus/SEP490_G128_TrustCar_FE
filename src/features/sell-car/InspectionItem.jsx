@@ -1,20 +1,18 @@
 import { useCallback, useRef, useState } from 'react'
-import { Button, Image, Input, Radio, Tag } from 'antd'
+import { Button, Image, Input } from 'antd'
 import { CameraOutlined, DeleteOutlined, FormOutlined, PictureOutlined, ReloadOutlined } from '@ant-design/icons'
-import { INSPECTION_RESULTS, inspectionFieldId, MAX_ITEM_PHOTOS, photoRoom, photosOfItem } from './inspectionRules'
+import { inspectionFieldId, MAX_ITEM_PHOTOS, photoRoom, photosOfItem } from './inspectionRules'
 import { PHOTO_TYPES } from './photoRules'
 import { Photo } from './SellCarCommon'
-import { checklistResultLabel, MAX_TEXT_LENGTH } from './sellRequestRules'
+import ScorePicker from './ScorePicker'
+import { byConcern, needsReason, verdictOf } from './scoreRules'
+import { ScoreTag } from './ScoreSummary'
+import { MAX_TEXT_LENGTH } from './sellRequestRules'
 import { useLoad } from './useLoad'
 import styles from './Inspection.module.css'
 import shared from './SellCar.module.css'
 
 const ACCEPT = PHOTO_TYPES.join(',')
-const toneOf = (result) => ({ PASS: 'pass', FAIL: 'fail' })[result]
-
-function ResultTag({ result }) {
-  return <Tag className={shared.status} data-status={toneOf(result)}>{checklistResultLabel(result)}</Tag>
-}
 
 /** Ảnh chỉ đọc được qua API có đăng nhập. `read` là hàm của phía khách hoặc phía nhân viên. */
 function InspectionPhoto({ read, requestId, photoId, label }) {
@@ -24,16 +22,16 @@ function InspectionPhoto({ read, requestId, photoId, label }) {
   return <Photo photo={data && { file: data }} label={label} />
 }
 
-/** Kết quả đã chốt: mục không đạt có ghi chú, ảnh nằm ngay dưới từng mục. */
+/** Kết quả đã chốt: bộ phận cần chú ý lên đầu, ảnh nằm ngay dưới từng mục. */
 export function InspectionResults({ items, photos, requestId, read }) {
   return (
     <Image.PreviewGroup>
       <ul className={styles.results}>
-        {items.map((item) => {
+        {byConcern(items).map((item) => {
           const own = photosOfItem(photos, item.id)
           return (
             <li key={item.id}>
-              <div className={styles.resultHead}><span>{item.label}</span><ResultTag result={item.result} /></div>
+              <div className={styles.resultHead}><span>{item.label}</span><ScoreTag item={item} /></div>
               {item.note && <p className={shared.longText}>{item.note}</p>}
               {own.length > 0 && <div className={styles.thumbs}>
                 {own.map(({ id }, index) => (
@@ -93,17 +91,18 @@ export function ItemPhotos({ item, photos, requestId, read, uploads, disabled })
 }
 
 /**
- * Một mục kiểm tra: kết quả lần 1 ở cạnh, hai nút lớn để bấm khi đứng bên xe, ghi chú và ảnh mở khi cần.
+ * Một mục kiểm tra: điểm lần 1 ở cạnh, các nút điểm đủ lớn để bấm khi đứng bên xe, ghi chú và ảnh mở khi cần.
  * Không có `uploads` nghĩa là ảnh đã gửi khách và không đổi được nữa.
  *
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F33
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F97
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F112
  */
 export default function InspectionItem({ item, value, error, photos, requestId, read, uploads, disabled, onChange }) {
   const picker = useRef(null)
   const [noteOpen, setNoteOpen] = useState(false)
   const fieldId = inspectionFieldId(`item-${item.id}`)
-  const showNote = noteOpen || value.result === 'FAIL' || Boolean(value.note)
+  const showNote = noteOpen || needsReason(value) || Boolean(value.note)
   const room = uploads ? photoRoom(photos, uploads.pending, item.id) : 0
 
   function choose(event) {
@@ -118,14 +117,13 @@ export default function InspectionItem({ item, value, error, photos, requestId, 
       aria-describedby={error ? `${fieldId}-error` : undefined}>
       <div className={styles.itemHead}>
         <strong id={`${fieldId}-label`}>{item.label}</strong>
-        <small>Lần 1: {item.firstResult ? checklistResultLabel(item.firstResult) : 'không kiểm tra'}</small>
+        <small>Lần 1: {item.firstResult ? verdictOf({ score: item.firstScore, result: item.firstResult }).label : 'không kiểm tra'}</small>
       </div>
       {item.firstNote && <p className={shared.longText}>Ghi chú lần 1: {item.firstNote}</p>}
-      <Radio.Group className={styles.choices} optionType="button" buttonStyle="solid" size="large" options={INSPECTION_RESULTS}
-        aria-label={`Kết quả: ${item.label}`} value={value.result} disabled={disabled} onChange={(event) => onChange({ result: event.target.value })} />
+      <ScorePicker label={item.label} value={value} disabled={disabled} onChange={onChange} />
       {showNote && <Input.TextArea aria-label={`Ghi chú: ${item.label}`} autoSize={{ minRows: 2, maxRows: 6 }} maxLength={MAX_TEXT_LENGTH}
-        placeholder={value.result === 'FAIL' ? 'Ghi rõ chỗ không đạt, khách sẽ đọc được' : 'Ghi chú cho mục này'} value={value.note} disabled={disabled}
-        status={error && value.result === 'FAIL' ? 'error' : undefined} onChange={(event) => onChange({ note: event.target.value })} />}
+        placeholder={needsReason(value) ? 'Ghi rõ vì sao dưới 5 điểm, khách sẽ đọc được' : 'Ghi chú cho mục này'} value={value.note} disabled={disabled}
+        status={error && needsReason(value) ? 'error' : undefined} onChange={(event) => onChange({ note: event.target.value })} />}
       {error && <small id={`${fieldId}-error`} className={shared.errorText}>{error}</small>}
       {uploads && <ItemPhotos item={item} photos={photos} requestId={requestId} read={read} uploads={uploads} disabled={disabled} />}
       {uploads?.errors[item.id] && <small className={shared.errorText} role="alert">{uploads.errors[item.id]}</small>}

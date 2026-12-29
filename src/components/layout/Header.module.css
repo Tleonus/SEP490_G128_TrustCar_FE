@@ -271,7 +271,7 @@
   cursor: pointer;
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 1060px) {
   .nav {
     display: none;
   }
@@ -366,7 +366,7 @@
   white-space: nowrap;
 }
 
-@media (max-width: 1360px) {
+@media (max-width: 1390px) {
   .nav {
     gap: 3px;
     padding-inline: 5px;
@@ -424,11 +424,13 @@
     height: 42px;
   }
 
+  /* Nhường chỗ cho chuông thông báo; tên vẫn có trong trang thông tin cá nhân. */
   .userName {
-    max-width: 64px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    display: none;
+  }
+
+  .userInfo {
+    padding: 3px;
   }
 }
 
@@ -441,9 +443,15 @@
   .loginText {
     display: none;
   }
+}
 
-  .userName {
-    max-width: 32px;
+@media (max-width: 350px) {
+  .actions {
+    gap: 3px;
+  }
+
+  .hotline {
+    display: none;
   }
 }
 
