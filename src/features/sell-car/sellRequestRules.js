@@ -1,6 +1,7 @@
 import { countReviewed, findItemErrors, reviewChecklist } from './photoReviewRules'
 import { ROLES } from '../../constants/roles'
 import { hasAnyRole, rolesOf } from '../../utils/roles'
+import { priceError } from './fieldRules'
 
 /** Câu chữ, nút và kiểm tra dữ liệu của hồ sơ bán xe. Hàm thuần, không gọi API. */
 
@@ -201,11 +202,10 @@ export const reviewCommand = ({ checklist, note, minVnd, maxVnd }, version) => (
   version, checklist: checklist.map((item) => ({ ...item, note: item.note.trim() || null })), note: note.trim() || null, range: { minVnd, maxVnd },
 })
 
-const isPrice = (value) => Number.isSafeInteger(value) && value > 0
-
 /**
  * Lỗi phải sửa trước khi gửi kết quả cho khách; rỗng là gửi được.
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F15
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F99
  */
 export function findQuoteErrors({ checklist, minVnd, maxVnd }) {
   const errors = {}
@@ -215,9 +215,11 @@ export function findQuoteErrors({ checklist, minVnd, maxVnd }) {
   if (!checklist.length) errors.checklist = 'Thêm ít nhất một mục kiểm tra.'
   else if (unanswered) errors.checklist = `Còn ${unanswered} mục chưa có kết quả.`
   else if (unexplained) errors.checklist = `Còn ${unexplained} mục không đạt chưa có ghi chú.`
-  if (!isPrice(minVnd)) errors.minVnd = 'Nhập giá thấp nhất, là số nguyên lớn hơn 0.'
-  if (!isPrice(maxVnd)) errors.maxVnd = 'Nhập giá cao nhất, là số nguyên lớn hơn 0.'
-  else if (isPrice(minVnd) && minVnd > maxVnd) errors.maxVnd = 'Giá cao nhất phải từ giá thấp nhất trở lên.'
+  const wrongMin = priceError(minVnd, 'giá thấp nhất')
+  const wrongMax = priceError(maxVnd, 'giá cao nhất')
+  if (wrongMin) errors.minVnd = wrongMin
+  if (wrongMax) errors.maxVnd = wrongMax
+  else if (!wrongMin && minVnd > maxVnd) errors.maxVnd = 'Giá cao nhất phải từ giá thấp nhất trở lên.'
   return { ...errors, ...(Object.keys(items).length ? { items } : {}) }
 }
 

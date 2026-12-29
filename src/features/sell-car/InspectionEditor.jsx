@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { Alert, Button, Input, InputNumber, Modal, Radio } from 'antd'
 import { SaveOutlined, SendOutlined, ToolOutlined } from '@ant-design/icons'
-import { formatPrice } from '../../utils/format'
+import { formatMileage, formatPrice } from '../../utils/format'
 import InspectionItem from './InspectionItem'
 import {
   findOfferErrors, hasUnsavedInspection, initialInspection, INSPECTION_RESULTS, inspectionCommand, inspectionFieldId,
-  inspectionProgress, MAX_MILEAGE, offerCommand,
+  inspectionProgress, lowerThanDeclared, offerCommand,
 } from './inspectionRules'
 import { Field, PriceInput, Section } from './SellCarCommon'
 import { staffSellRequestApi } from './sellRequestApi'
@@ -28,6 +28,12 @@ function PriceReference({ quote, suggestion }) {
   )
 }
 
+/** @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F102 */
+function MileageWarning({ mileage, declared }) {
+  if (!lowerThanDeclared(mileage, declared)) return null
+  return <Alert showIcon type="warning" title={`Thấp hơn số khách khai (${formatMileage(declared)}). Xem lại đồng hồ và hỏi khách.`} />
+}
+
 /**
  * Thẩm định lần 2 tại showroom, và sửa giá mua sau khi đã gửi (`revising`). Nội dung đang nhập được giữ khi lưu
  * lỗi, mất mạng hoặc hồ sơ được tải lại.
@@ -41,7 +47,7 @@ export default function InspectionEditor({ request, revising = false, busy, disa
   const [errors, setErrors] = useState(null)
   const [confirming, setConfirming] = useState(false)
   const uploads = useInspectionPhotos(request, { api: INSPECTION_PHOTOS, onSaved: onPhotoSaved, onConflict })
-  const { version, inspection, suggestion, quotes } = request
+  const { version, vehicle, inspection, suggestion, quotes } = request
   const locked = disabled || uploads.busy
   const waitingPhotos = uploads.pending.length > 0
   const conclusion = revising ? 'PASS' : input.conclusion
@@ -69,12 +75,13 @@ export default function InspectionEditor({ request, revising = false, busy, disa
     <Section title={revising ? 'Sửa giá mua' : 'Thẩm định lần 2'} icon={<ToolOutlined />}
       description={revising ? 'Khách phải trả lời lại theo giá mới. Ảnh đã gửi được giữ nguyên.' : 'Khách chỉ thấy phần này sau khi bạn gửi giá mua.'}>
       <div className={shared.stack}>
-        <div className={styles.mileage}>
+        <div className={`${shared.stack} ${styles.mileage}`}>
           <Field id={inspectionFieldId('mileage')} label="Số km trên đồng hồ" required error={errors?.mileage}>
-            <InputNumber id={inspectionFieldId('mileage')} size="large" className={shared.fullWidth} min={0} max={MAX_MILEAGE} precision={0} controls={false}
+            <InputNumber id={inspectionFieldId('mileage')} size="large" className={shared.fullWidth} min={0} precision={0} controls={false}
               suffix="km" inputMode="numeric" value={input.mileage} disabled={disabled} status={errors?.mileage ? 'error' : undefined}
               aria-invalid={Boolean(errors?.mileage)} onChange={(mileage) => change({ mileage })} />
           </Field>
+          <MileageWarning mileage={input.mileage} declared={vehicle?.mileage} />
         </div>
         <div>
           <p className={styles.progress} role="status">{inspectionProgress(input.items)}</p>
@@ -121,6 +128,7 @@ export default function InspectionEditor({ request, revising = false, busy, disa
         {confirming && <>
           <p>Khách sẽ thấy giá mua <strong>{formatPrice(input.priceVnd)}</strong>, kết quả {input.items.length} mục, ảnh và ghi chú của bạn.</p>
           <PriceReference quote={quotes.at(-1)} suggestion={suggestion} />
+          <MileageWarning mileage={input.mileage} declared={vehicle?.mileage} />
         </>}
       </Modal>
     </Section>

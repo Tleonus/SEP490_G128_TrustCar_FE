@@ -2,6 +2,7 @@ import { ROLES } from '../../constants/roles'
 import { formatMileage } from '../../utils/format'
 import { hasAnyRole, rolesOf } from '../../utils/roles'
 import { contractErrorText } from './contractRules'
+import { mileageError, VEHICLE_ID_RULES } from './fieldRules'
 import { errorCode } from './sellRequestRules'
 
 /** Quy tắc của biên bản nhận xe ký gửi. Hàm thuần, không gọi API. Backend kiểm tra lại cùng giới hạn. */
@@ -20,7 +21,6 @@ const FUEL_LEVELS = [
 ]
 const PAPER_KINDS = [{ value: 'ORIGINAL', label: 'Bản gốc' }, { value: 'COPY', label: 'Bản sao' }, { value: 'NONE', label: 'Không nhận' }]
 const KEY_COUNTS = [1, 2, 3, 4, 5].map((value) => ({ value, label: String(value) }))
-const MAX_MILEAGE = 2000000
 
 const upper = (value) => value.trim().replace(/\s+/g, ' ').toUpperCase()
 const readOffCar = { group: 'car', clean: upper }
@@ -114,16 +114,34 @@ export function contractDifference(name, value, comparison) {
 
 function fieldError(field, value) {
   if (field.optional) return ''
-  if (field.number) return Number.isSafeInteger(value) && value >= 0 && value <= MAX_MILEAGE ? '' : `Nhập ${field.label.toLowerCase()} hợp lệ.`
+  if (field.number) return mileageError(value)
   if (field.options) return value == null ? `Chọn ${field.label.toLowerCase()}.` : ''
   return value.trim() ? '' : `Nhập ${field.label.toLowerCase()}.`
+}
+
+/**
+ * Biển số, số khung, số máy đã nhập nhưng sai dạng. Hợp đồng cũ có thể đã ký với số lạ; xe mang đúng số đó thì nhận.
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F99
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F101
+ */
+export function findShapeErrors(input, comparison = []) {
+  const signed = new Map(comparison.map(({ field, contract }) => [field, contract]))
+  const errors = {}
+  for (const [name, rule] of Object.entries(VEHICLE_ID_RULES)) {
+    const value = input[name]
+    if (!value.trim() || (signed.has(name) && plainId(value) === plainId(signed.get(name)))) continue
+    const message = rule(value)
+    if (message) errors[name] = message
+  }
+  return errors
 }
 
 export const signedOnOf = ({ signedOn, contract }) => signedOn ?? contract?.signature?.signedOn
 
 /** Nội dung còn thiếu trước khi in hoặc gửi, hoặc null. `first` là ô cần đưa tới. */
-export function findHandoverErrors(input, { now, signedOn } = {}) {
-  const errors = Object.fromEntries(HANDOVER_FIELDS.map((field) => [field.name, fieldError(field, input[field.name])]).filter(([, message]) => message))
+export function findHandoverErrors(input, { now, signedOn, comparison } = {}) {
+  const missing = Object.fromEntries(HANDOVER_FIELDS.map((field) => [field.name, fieldError(field, input[field.name])]).filter(([, message]) => message))
+  const errors = { ...missing, ...findShapeErrors(input, comparison) }
   if (!errors.receivedAt) {
     if (now && input.receivedAt > toLocalInput(now)) errors.receivedAt = 'Thời điểm nhận xe không được ở tương lai.'
     else if (signedOn && input.receivedAt.slice(0, 10) < signedOn) errors.receivedAt = 'Thời điểm nhận xe phải từ ngày ký hợp đồng.'
@@ -173,9 +191,18 @@ export function handoverActions(request, user) {
   }
 }
 
-const labelOf = (name) => [...HANDOVER_FIELDS.map((field) => ({ id: field.name, label: field.label })), ...PHOTO_ITEMS, PAGE_ITEM].find(({ id }) => id === name)?.label
+/** Ô của các bước khác trong hồ sơ, theo tên backend trả về. */
+const OTHER_LABELS = [
+  ['minVnd', 'Giá thấp nhất'], ['maxVnd', 'Giá cao nhất'], ['checklist', 'Kết quả từng mục'], ['items', 'Kết quả từng mục'], ['priceVnd', 'Giá mua'],
+  ['conclusion', 'Kết luận cả xe'], ['note', 'Ghi chú'], ['signedOn', 'Ngày ký'], ['receivedOn', 'Ngày nhận tiền'], ['method', 'Hình thức'],
+  ['reference', 'Mã giao dịch'],
+].map(([id, label]) => ({ id, label }))
+const labelOf = (name) => [...OTHER_LABELS, ...HANDOVER_FIELDS.map((field) => ({ id: field.name, label: field.label })), ...PHOTO_ITEMS, PAGE_ITEM].find(({ id }) => id === name)?.label
 
-/** Backend nêu tên mục sai hoặc thiếu; người dùng cần đọc được tên đó. */
+/**
+ * Backend nêu tên mục sai hoặc thiếu; người dùng cần đọc được tên đó.
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F103
+ */
 export function staffErrorText(error) {
   const names = error?.response?.data?.errors
   const labels = Array.isArray(names) ? names.map(labelOf).filter(Boolean).join(', ') : ''

@@ -118,13 +118,14 @@ describe('nhân viên', () => {
 
   test('chỉ ra đúng chỗ cần sửa trước khi gửi kết quả', () => {
     const done = { id: 'a', label: 'A', result: 'PASS' }
-    expect(findQuoteErrors({ checklist: [done], minVnd: 1, maxVnd: 1 })).toEqual({})
-    expect(findQuoteErrors({ checklist: [], minVnd: 1, maxVnd: 2 })).toEqual({ checklist: expect.any(String) })
-    expect(findQuoteErrors({ checklist: [done, { id: 'b', label: 'B', result: null }], minVnd: 1, maxVnd: 2 }))
+    expect(findQuoteErrors({ checklist: [done], minVnd: 1e7, maxVnd: 1e7 })).toEqual({})
+    expect(findQuoteErrors({ checklist: [], minVnd: 1e7, maxVnd: 2e8 })).toEqual({ checklist: expect.any(String) })
+    expect(findQuoteErrors({ checklist: [done, { id: 'b', label: 'B', result: null }], minVnd: 1e7, maxVnd: 2e8 }))
       .toEqual({ checklist: 'Còn 1 mục chưa có kết quả.', items: { b: expect.any(String) } })
-    expect(findQuoteErrors({ checklist: [{ ...done, result: 'FAIL', note: ' ' }], minVnd: 1, maxVnd: 2 }).checklist).toBe('Còn 1 mục không đạt chưa có ghi chú.')
+    expect(findQuoteErrors({ checklist: [{ ...done, result: 'FAIL', note: ' ' }], minVnd: 1e7, maxVnd: 2e8 }).checklist).toBe('Còn 1 mục không đạt chưa có ghi chú.')
     expect(Object.keys(findQuoteErrors({ checklist: [done], minVnd: null, maxVnd: 1.5 }))).toEqual(['minVnd', 'maxVnd'])
-    expect(findQuoteErrors({ checklist: [done], minVnd: 3, maxVnd: 2 })).toEqual({ maxVnd: expect.stringContaining('từ giá thấp nhất') })
+    expect(findQuoteErrors({ checklist: [done], minVnd: 3e8, maxVnd: 2e8 })).toEqual({ maxVnd: expect.stringContaining('từ giá thấp nhất') })
+    expect(findQuoteErrors({ checklist: [done], minVnd: 520, maxVnd: 2e8 })).toEqual({ minVnd: expect.stringContaining('số 0') })
   })
 })
 

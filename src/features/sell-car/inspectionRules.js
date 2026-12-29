@@ -1,8 +1,9 @@
+import { mileageError, priceError } from './fieldRules'
+
 /** Quy tắc của màn hình thẩm định lần 2 và phần khách trả lời giá mua. Hàm thuần, không gọi API. */
 
 export const MAX_ITEM_PHOTOS = 3
 export const MAX_INSPECTION_PHOTOS = 60
-export const MAX_MILEAGE = 5000000
 
 export const INSPECTION_RESULTS = Object.freeze([{ value: 'PASS', label: 'Đạt' }, { value: 'FAIL', label: 'Không đạt' }])
 
@@ -48,8 +49,11 @@ export const hasUnsavedInspection = (input, request) => (
   JSON.stringify(inspectionCommand(input)) !== JSON.stringify(inspectionCommand(initialInspection(request)))
 )
 
-const isPrice = (value) => Number.isSafeInteger(value) && value > 0
-const isMileage = (value) => Number.isSafeInteger(value) && value >= 0 && value <= MAX_MILEAGE
+/**
+ * Khách có thể khai nhầm nên chỉ nhắc nhân viên, không chặn.
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F102
+ */
+export const lowerThanDeclared = (mileage, declared) => Number.isFinite(mileage) && Number.isFinite(declared) && mileage < declared
 
 export const inspectionFieldId = (name) => `inspection-${name}`
 
@@ -61,13 +65,16 @@ function itemError({ result, note }) {
 /**
  * Chỗ còn thiếu trước khi gửi giá mua, theo thứ tự trên màn hình. `first` là ô cần đưa tới.
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F35
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F99
  */
 export function findOfferErrors({ mileage, priceVnd, items }) {
   const failures = items.map((item) => [item.id, itemError(item)]).filter(([, message]) => message)
+  const wrongMileage = mileage == null ? 'Nhập số km trên đồng hồ xe.' : mileageError(mileage)
+  const wrongPrice = priceError(priceVnd, 'giá mua')
   const errors = {
-    ...(isMileage(mileage) ? {} : { mileage: 'Nhập số km trên đồng hồ xe.' }),
+    ...(wrongMileage ? { mileage: wrongMileage } : {}),
     ...(failures.length ? { items: Object.fromEntries(failures) } : {}),
-    ...(isPrice(priceVnd) ? {} : { priceVnd: 'Nhập giá mua, là số nguyên lớn hơn 0.' }),
+    ...(wrongPrice ? { priceVnd: wrongPrice } : {}),
   }
   const [name] = Object.keys(errors)
   return name ? { ...errors, first: inspectionFieldId(name === 'items' ? `item-${failures[0][0]}` : name) } : null

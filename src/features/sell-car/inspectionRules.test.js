@@ -1,13 +1,13 @@
 import { describe, expect, test } from 'vitest'
 import {
-  choiceLabel, findOfferErrors, hasUnsavedInspection, initialInspection, inspectionCommand, inspectionProgress, offerCommand,
+  choiceLabel, findOfferErrors, hasUnsavedInspection, initialInspection, inspectionCommand, inspectionProgress, lowerThanDeclared, offerCommand,
   photoRoom, photosOfItem,
 } from './inspectionRules'
 
 const items = [{ id: 'engine', label: 'Động cơ', firstResult: 'PASS' }, { id: 'brake', label: 'Phanh', firstResult: null }]
 const empty = { items: items.map(({ id }) => ({ id, result: null, note: null })), mileage: null, priceVnd: null, conclusion: null, note: null }
 const complete = {
-  mileage: 0, priceVnd: 1, conclusion: 'PASS', note: ' tốt ',
+  mileage: 0, priceVnd: 520000000, conclusion: 'PASS', note: ' tốt ',
   items: [{ id: 'engine', result: 'PASS', note: '' }, { id: 'brake', result: 'FAIL', note: 'Mòn má phanh' }],
 }
 
@@ -39,6 +39,7 @@ describe('chặn gửi giá mua', () => {
   test.each([
     [{ mileage: null }, 'inspection-mileage'], [{ mileage: 1.5 }, 'inspection-mileage'], [{ mileage: -1 }, 'inspection-mileage'],
     [{ priceVnd: null }, 'inspection-priceVnd'], [{ priceVnd: 0 }, 'inspection-priceVnd'],
+    [{ priceVnd: 520 }, 'inspection-priceVnd'], [{ mileage: 3000000 }, 'inspection-mileage'],
     [{ items: [complete.items[0], { id: 'brake', result: null, note: '' }] }, 'inspection-item-brake'],
     [{ items: [complete.items[0], { id: 'brake', result: 'FAIL', note: ' ' }], priceVnd: null }, 'inspection-item-brake'],
   ])('%j thì đưa tới %s', (change, first) => {
@@ -50,6 +51,10 @@ describe('chặn gửi giá mua', () => {
     expect(Object.keys(errors.items)).toEqual(['engine', 'brake'])
   })
 })
+
+test.each([[30000, 42000, true], [42000, 42000, false], [50000, 42000, false], [null, 42000, false], [30000, null, false], [30000, undefined, false]])(
+  'nhập %j, khách khai %j: cảnh báo %s', (mileage, declared, warned) => expect(lowerThanDeclared(mileage, declared)).toBe(warned),
+)
 
 test('tiến độ, ảnh từng mục và chỗ còn lại', () => {
   expect(inspectionProgress([{ result: 'PASS' }, { result: null }])).toBe('Đã có kết quả 1/2 mục')
