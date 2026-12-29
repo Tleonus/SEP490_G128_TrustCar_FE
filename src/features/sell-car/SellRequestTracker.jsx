@@ -66,7 +66,7 @@ function QuotePanel({ quote, children }) {
           <h3 className={live.panelTitle}>Kết quả từng mục</h3>
           <ul className={live.resultList}>
             {quote.checklist.map((item) => (
-              <li key={item.id}><span>{item.label}</span><Tag className={styles.status} data-status={item.result === 'PASS' ? 'pass' : item.result === 'FAIL' ? 'fail' : undefined}>{checklistResultLabel(item.result)}</Tag></li>
+              <li key={item.id}><span>{item.label}</span><Tag className={styles.status} data-status={item.result === 'PASS' ? 'pass' : item.result === 'FAIL' ? 'fail' : undefined}>{checklistResultLabel(item.result)}</Tag>{item.note && <p>{item.note}</p>}</li>
             ))}
           </ul>
         </div>

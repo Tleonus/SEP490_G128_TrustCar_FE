@@ -201,6 +201,14 @@
   overflow-wrap: anywhere;
 }
 
+.resultList li > p {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--sell-muted);
+  font-size: 13px;
+  white-space: pre-wrap;
+}
+
 .resultList li + li,
 .milestones li + li {
   border-top: 1px solid var(--sell-border);

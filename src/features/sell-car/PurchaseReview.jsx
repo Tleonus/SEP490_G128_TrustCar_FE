@@ -38,7 +38,7 @@ function Concerns({ quote, offer }) {
     <div className={styles.concerns}>
       <div>
         <h3>Lần 1, mục chưa đạt</h3>
-        {first.length ? <ul>{first.map((item) => <li key={item.id}><strong>{item.label}</strong>: {checklistResultLabel(item.result)}</li>)}</ul> : <p>Không có.</p>}
+        {first.length ? <ul>{first.map((item) => <li key={item.id}><strong>{item.label}</strong>: {checklistResultLabel(item.result)}{item.note && `. ${item.note}`}</li>)}</ul> : <p>Không có.</p>}
       </div>
       <div>
         <h3>Lần 2, mục không đạt</h3>

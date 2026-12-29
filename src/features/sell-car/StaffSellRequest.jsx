@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Alert, Button, Skeleton, Tag } from 'antd'
+import { Alert, Button, Skeleton } from 'antd'
 import {
   CameraOutlined, CarOutlined, DollarOutlined, FileDoneOutlined, HistoryOutlined, PhoneOutlined, UserSwitchOutlined,
 } from '@ant-design/icons'
@@ -26,6 +26,7 @@ import { useLoad } from './useLoad'
 import VisitArrival from './VisitArrival'
 import styles from './SellCar.module.css'
 import form from './AssessmentForm.module.css'
+import review from './PhotoReview.module.css'
 
 /** Các câu này hiện ngay cạnh nút, để không cắt ngang người đang nhập. */
 const QUIET_NOTICES = ['Đã lưu nháp thẩm định lần 2.', 'Đã lưu nháp hợp đồng.', HANDOVER_SAVED]
@@ -37,7 +38,7 @@ const [DRAFT_SAVED] = QUIET_NOTICES
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F11
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F86
  */
-function CustomerSubmission({ request }) {
+function CustomerSubmission({ request, photosShown }) {
   const { id, vehicle, customerName, contactPhone, desiredPriceVnd, receivedAt, assessment } = request
   return (
     <>
@@ -56,9 +57,9 @@ function CustomerSubmission({ request }) {
           <RatedList items={assessment.otherCriteria} skipped="Khách không đánh giá" />
         </>}
       </Section>}
-      <Section title="Ảnh xe" icon={<CameraOutlined />}>
+      {!photosShown && <Section title="Ảnh xe" icon={<CameraOutlined />}>
         <StaffPhotos requestId={id} evidence={assessment.evidence} notSent={assessment.photosNotSent} />
-      </Section>
+      </Section>}
       <Section title="Thông tin liên hệ" icon={<PhoneOutlined />}>
         <dl className={styles.definitionGrid}>
           <div><dt>Khách hàng</dt><dd>{customerName || 'Chưa có tên'}</dd></div>
@@ -71,6 +72,17 @@ function CustomerSubmission({ request }) {
   )
 }
 
+/** @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F97 */
+function ChecklistResults({ items }) {
+  return (
+    <dl className={styles.costs}>
+      {items.map((item) => (
+        <div key={item.id}><dt>{item.label}</dt><dd>{checklistResultLabel(item.result)}</dd>{item.note && <dd className={review.itemNote}>{item.note}</dd>}</div>
+      ))}
+    </dl>
+  )
+}
+
 function Quotes({ quotes }) {
   return (
     <Section title="Giá đã gửi khách" icon={<DollarOutlined />}>
@@ -78,9 +90,7 @@ function Quotes({ quotes }) {
         <details className={styles.quote} key={quote.version} open={index === 0}>
           <summary>Lần {quote.version}: {formatRange(quote.range)}</summary>
           <p>{quote.quotedBy?.name || 'Nhân viên'} gửi lúc <Timestamp value={quote.quotedAt} /></p>
-          <dl className={styles.costs}>
-            {quote.checklist.map((item) => <div key={item.id}><dt>{item.label}</dt><dd>{checklistResultLabel(item.result)}</dd></div>)}
-          </dl>
+          <ChecklistResults items={quote.checklist} />
           {quote.note && <p className={styles.longText}>{quote.note}</p>}
         </details>
       ))}
@@ -207,18 +217,16 @@ export default function StaffSellRequest({ requestId, user }) {
         onConflict={() => setConflict(true)} onFailure={setFailure} />}
       {!brief && canContract.show && <ContractPanel request={request} can={canContract} busy={busy} disabled={locked} run={run} onOpen={open} onSaved={setData}
         onConflict={() => setConflict(true)} onFailure={setFailure} />}
+      {can.quote && <ReviewEditor key={editorKey} request={request} can={can} busy={busy} disabled={locked}
+        onSave={(command) => run('save', () => staffSellRequestApi.saveReview(requestId, command), 'Đã lưu nháp.')}
+        onQuote={(command) => run('quote', () => staffSellRequestApi.quote(requestId, command), 'Đã gửi kết quả cho khách.')}
+        onReject={() => open('reject')} />}
       {!brief && <div className={styles.adminDetail}>
-        <div className={styles.stack}><CustomerSubmission request={request} /></div>
+        <div className={styles.stack}><CustomerSubmission request={request} photosShown={can.review && request.assessment.photoReview?.length > 0} /></div>
         <div className={styles.stack}>
-          {can.quote && <ReviewEditor key={editorKey} request={request} can={can} busy={busy} disabled={locked}
-            onSave={(command) => run('save', () => staffSellRequestApi.saveReview(requestId, command), 'Đã lưu nháp.')}
-            onQuote={(command) => run('quote', () => staffSellRequestApi.quote(requestId, command), 'Đã gửi kết quả cho khách.')}
-            onReject={() => open('reject')} />}
           {!can.quote && <Section title="Giá gợi ý của hệ thống" icon={<DollarOutlined />}>
             <p>{request.suggestion ? <strong>{formatRange(request.suggestion.range)}</strong> : 'Không có giá gợi ý cho hồ sơ này.'}</p>
-            {request.draft?.checklist.length > 0 && <dl className={styles.costs}>
-              {request.draft.checklist.map((item) => <div key={item.id}><dt>{item.label}</dt><dd><Tag>{checklistResultLabel(item.result)}</Tag></dd></div>)}
-            </dl>}
+            {request.draft?.checklist.length > 0 && <ChecklistResults items={request.draft.checklist} />}
           </Section>}
           {quotes.length > 0 && <Quotes quotes={quotes} />}
           <History entries={request.history} />

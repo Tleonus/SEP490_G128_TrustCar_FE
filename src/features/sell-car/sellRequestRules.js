@@ -1,3 +1,4 @@
+import { countReviewed, findItemErrors, reviewChecklist } from './photoReviewRules'
 import { ROLES } from '../../constants/roles'
 import { hasAnyRole, rolesOf } from '../../utils/roles'
 
@@ -186,10 +187,10 @@ export function staffActions({ status, assignee, purchase, offers = [] }, user) 
 }
 
 /** Bản nháp đang làm, hoặc báo giá gần nhất khi nhân viên muốn gửi lại giá. */
-export function initialReview({ draft, quotes = [] }) {
+export function initialReview({ draft, quotes = [], assessment }) {
   const source = draft ?? quotes.at(-1)
   return {
-    checklist: (source?.checklist ?? []).map((item) => ({ ...item })),
+    checklist: reviewChecklist(assessment?.photoReview, source?.checklist),
     note: source?.note ?? '',
     minVnd: source?.range?.minVnd ?? null,
     maxVnd: source?.range?.maxVnd ?? null,
@@ -197,7 +198,7 @@ export function initialReview({ draft, quotes = [] }) {
 }
 
 export const reviewCommand = ({ checklist, note, minVnd, maxVnd }, version) => ({
-  version, checklist, note: note.trim() || null, range: { minVnd, maxVnd },
+  version, checklist: checklist.map((item) => ({ ...item, note: item.note.trim() || null })), note: note.trim() || null, range: { minVnd, maxVnd },
 })
 
 const isPrice = (value) => Number.isSafeInteger(value) && value > 0
@@ -208,13 +209,16 @@ const isPrice = (value) => Number.isSafeInteger(value) && value > 0
  */
 export function findQuoteErrors({ checklist, minVnd, maxVnd }) {
   const errors = {}
-  const items = checklist.filter(({ result }) => !result).map(({ id }) => id)
+  const items = findItemErrors(checklist)
+  const unanswered = checklist.length - countReviewed(checklist)
+  const unexplained = Object.keys(items).length - unanswered
   if (!checklist.length) errors.checklist = 'Thêm ít nhất một mục kiểm tra.'
-  else if (items.length) errors.checklist = `Còn ${items.length} mục chưa có kết quả.`
+  else if (unanswered) errors.checklist = `Còn ${unanswered} mục chưa có kết quả.`
+  else if (unexplained) errors.checklist = `Còn ${unexplained} mục không đạt chưa có ghi chú.`
   if (!isPrice(minVnd)) errors.minVnd = 'Nhập giá thấp nhất, là số nguyên lớn hơn 0.'
   if (!isPrice(maxVnd)) errors.maxVnd = 'Nhập giá cao nhất, là số nguyên lớn hơn 0.'
   else if (isPrice(minVnd) && minVnd > maxVnd) errors.maxVnd = 'Giá cao nhất phải từ giá thấp nhất trở lên.'
-  return { ...errors, ...(items.length ? { items } : {}) }
+  return { ...errors, ...(Object.keys(items).length ? { items } : {}) }
 }
 
 const ERROR_TEXT = {

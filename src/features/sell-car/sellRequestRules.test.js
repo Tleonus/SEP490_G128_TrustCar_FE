@@ -108,9 +108,11 @@ describe('nhân viên', () => {
   test('nháp được ưu tiên hơn báo giá gần nhất, không có gì thì để trống', () => {
     const draft = { checklist: [{ id: 'a', label: 'A', result: null }], note: null, range: { minVnd: 1, maxVnd: null } }
     const quote = { checklist: [], note: 'cũ', range: { minVnd: 5, maxVnd: 6 } }
-    expect(initialReview({ draft, quotes: [quote] })).toEqual({ checklist: draft.checklist, note: '', minVnd: 1, maxVnd: null })
+    expect(initialReview({ draft, quotes: [quote] })).toEqual({ checklist: [{ ...draft.checklist[0], note: '' }], note: '', minVnd: 1, maxVnd: null })
     expect(initialReview({ draft: null, quotes: [quote] })).toEqual({ checklist: [], note: 'cũ', minVnd: 5, maxVnd: 6 })
     expect(initialReview({ draft: null })).toEqual({ checklist: [], note: '', minVnd: null, maxVnd: null })
+    expect(reviewCommand({ checklist: [{ id: 'a', note: ' Lệch màu ' }, { id: 'b', note: '' }], note: '', minVnd: 1, maxVnd: 2 }, 1).checklist)
+      .toEqual([{ id: 'a', note: 'Lệch màu' }, { id: 'b', note: null }])
     expect(reviewCommand({ checklist: [], note: ' ', minVnd: 1, maxVnd: 2 }, 3)).toEqual({ version: 3, checklist: [], note: null, range: { minVnd: 1, maxVnd: 2 } })
   })
 
@@ -119,7 +121,8 @@ describe('nhân viên', () => {
     expect(findQuoteErrors({ checklist: [done], minVnd: 1, maxVnd: 1 })).toEqual({})
     expect(findQuoteErrors({ checklist: [], minVnd: 1, maxVnd: 2 })).toEqual({ checklist: expect.any(String) })
     expect(findQuoteErrors({ checklist: [done, { id: 'b', label: 'B', result: null }], minVnd: 1, maxVnd: 2 }))
-      .toEqual({ checklist: 'Còn 1 mục chưa có kết quả.', items: ['b'] })
+      .toEqual({ checklist: 'Còn 1 mục chưa có kết quả.', items: { b: expect.any(String) } })
+    expect(findQuoteErrors({ checklist: [{ ...done, result: 'FAIL', note: ' ' }], minVnd: 1, maxVnd: 2 }).checklist).toBe('Còn 1 mục không đạt chưa có ghi chú.')
     expect(Object.keys(findQuoteErrors({ checklist: [done], minVnd: null, maxVnd: 1.5 }))).toEqual(['minVnd', 'maxVnd'])
     expect(findQuoteErrors({ checklist: [done], minVnd: 3, maxVnd: 2 })).toEqual({ maxVnd: expect.stringContaining('từ giá thấp nhất') })
   })

@@ -97,6 +97,7 @@ export function ItemPhotos({ item, photos, requestId, read, uploads, disabled })
  * Không có `uploads` nghĩa là ảnh đã gửi khách và không đổi được nữa.
  *
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F33
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F97
  */
 export default function InspectionItem({ item, value, error, photos, requestId, read, uploads, disabled, onChange }) {
   const picker = useRef(null)
@@ -119,6 +120,7 @@ export default function InspectionItem({ item, value, error, photos, requestId, 
         <strong id={`${fieldId}-label`}>{item.label}</strong>
         <small>Lần 1: {item.firstResult ? checklistResultLabel(item.firstResult) : 'không kiểm tra'}</small>
       </div>
+      {item.firstNote && <p className={shared.longText}>Ghi chú lần 1: {item.firstNote}</p>}
       <Radio.Group className={styles.choices} optionType="button" buttonStyle="solid" size="large" options={INSPECTION_RESULTS}
         aria-label={`Kết quả: ${item.label}`} value={value.result} disabled={disabled} onChange={(event) => onChange({ result: event.target.value })} />
       {showNote && <Input.TextArea aria-label={`Ghi chú: ${item.label}`} autoSize={{ minRows: 2, maxRows: 6 }} maxLength={MAX_TEXT_LENGTH}

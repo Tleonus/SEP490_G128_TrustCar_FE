@@ -1,0 +1,217 @@
+.progress {
+  display: grid;
+  grid-template-columns: auto minmax(0, 260px);
+  align-items: center;
+  gap: 14px;
+  font-size: 13px;
+}
+
+.items {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--sell-border);
+  border-radius: 12px;
+  scroll-margin: calc(var(--header-height) + 16px) 0 40px;
+}
+
+.item[data-photo='true'] {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+
+.item[data-invalid='true'] {
+  border-color: var(--sell-error);
+}
+
+.item:focus-visible,
+.item[data-invalid='true']:focus {
+  outline: 2px solid var(--sell-error);
+  outline-offset: 2px;
+}
+
+/* Ảnh đang xem chiếm cả hàng đầu, các ảnh còn lại nằm thành ô nhỏ bên dưới. */
+.photos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.photo {
+  position: relative;
+  order: 1;
+  width: 68px;
+}
+
+.photo[data-current='true'] {
+  order: 0;
+  width: 100%;
+}
+
+.photo > span,
+.photo :global(.ant-image) {
+  display: grid;
+  width: 100%;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  border-radius: 8px;
+  background: var(--sell-subtle);
+}
+
+/* Không cắt ảnh lớn, vì chỗ cần xem có thể nằm sát mép. */
+.photo[data-current='true'] img {
+  object-fit: contain;
+}
+
+.pick {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--sell-border);
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.pick:hover {
+  border-color: var(--sell-accent);
+}
+
+.pick:focus-visible {
+  outline: 2px solid var(--sell-accent);
+  outline-offset: 2px;
+}
+
+.position {
+  order: 2;
+  color: var(--sell-muted);
+  font-size: 12px;
+}
+
+.verdict {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.head h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 680;
+  overflow-wrap: anywhere;
+}
+
+.caption {
+  margin: 0;
+  color: var(--sell-muted);
+  font-size: 13px;
+}
+
+.lookFor {
+  margin: -6px 0 0;
+  padding-left: 18px;
+  font-size: 14px;
+  line-height: 1.55;
+  list-style: disc;
+}
+
+.reported {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--sell-soft-accent);
+  font-size: 13px;
+}
+
+.reported dt {
+  color: var(--sell-muted);
+}
+
+.reported dd {
+  margin: 0;
+  color: var(--sell-text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.choices {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.choices > :global(.ant-radio-button-wrapper) {
+  display: grid;
+  height: auto;
+  min-height: 44px;
+  padding: 6px;
+  place-items: center;
+  font-size: 14px;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.choices[data-result='PASS'] > :global(.ant-radio-button-wrapper-checked) {
+  border-color: var(--sell-success);
+  color: var(--sell-success);
+  background: color-mix(in srgb, var(--sell-success) 9%, var(--sell-surface));
+  font-weight: 650;
+}
+
+.choices[data-result='FAIL'] > :global(.ant-radio-button-wrapper-checked) {
+  border-color: var(--sell-error);
+  color: var(--sell-error);
+  background: color-mix(in srgb, var(--sell-error) 9%, var(--sell-surface));
+  font-weight: 650;
+}
+
+.choices[data-result='NEEDS_VISIT'] > :global(.ant-radio-button-wrapper-checked) {
+  border-color: var(--sell-warning);
+  color: var(--sell-warning);
+  background: color-mix(in srgb, var(--sell-warning) 9%, var(--sell-surface));
+  font-weight: 650;
+}
+
+.others h3 {
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 680;
+}
+
+.itemNote {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--sell-muted);
+  font-weight: 400;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 760px) {
+  .item {
+    padding: 12px;
+  }
+
+  .item[data-photo='true'] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+}
