@@ -8,8 +8,12 @@ import live from './LiveSellCar.module.css'
 
 const EMPTY = { items: [], nextCursor: null, loading: true, error: false }
 
-/** Các phiếu khách đã nộp, để mở lại phiếu chưa gửi được cho showroom. Chỉ dựng khi khách mở. */
-export default function AssessmentHistory({ onClose, onPick, onNew }) {
+/**
+ * Các phiếu khách đã nộp, để mở lại phiếu chưa gửi được cho showroom. Chỉ dựng khi khách mở.
+ *
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F127
+ */
+export default function AssessmentHistory({ onClose, onPick, onNew, onOpenRequest }) {
   const [page, setPage] = useState(EMPTY)
   const [cursor, setCursor] = useState({ value: undefined, attempt: 0 })
   const latest = useRef(0)
@@ -36,14 +40,16 @@ export default function AssessmentHistory({ onClose, onPick, onNew }) {
       {page.loading && page.items.length === 0 && <Skeleton active paragraph={{ rows: 2 }} />}
       {!page.loading && !page.error && page.items.length === 0 && <p>Bạn chưa nộp phiếu nào.</p>}
       {page.items.length > 0 && <ul className={live.historyList}>
-        {page.items.map(({ id, vehicle = {}, submittedAt }) => (
+        {page.items.map(({ id, vehicle = {}, submittedAt, openRequest }) => (
           <li className={live.historyRow} key={id}>
             <div>
               <strong>{vehicleTitle(vehicle)}</strong>
               <span>{vehicleFacts(vehicle)}</span>
-              <span>Nộp <Timestamp value={submittedAt} /></span>
+              <span>Nộp <Timestamp value={submittedAt} />{openRequest && ` · Đã gửi showroom, hồ sơ ${openRequest.code}`}</span>
             </div>
-            <Button onClick={() => onPick(id)} aria-label={`Mở phiếu ${vehicleTitle(vehicle)}`}>Mở phiếu</Button>
+            {openRequest
+              ? <Button onClick={() => onOpenRequest(openRequest.id)} aria-label={`Xem hồ sơ ${openRequest.code}`}>Xem hồ sơ</Button>
+              : <Button onClick={() => onPick(id)} aria-label={`Mở phiếu ${vehicleTitle(vehicle)}`}>Mở phiếu</Button>}
           </li>
         ))}
       </ul>}

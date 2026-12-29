@@ -99,7 +99,7 @@ export function NewRequest({ owner, phone, onSent, onTrack }) {
         <Button icon={<HistoryOutlined />} onClick={() => setHistoryOpen(true)} disabled={busy}>Phiếu đã nộp</Button>
         {started && <Button icon={<PlusOutlined />} onClick={() => request('')} disabled={busy}>Làm phiếu mới</Button>}
       </div>
-      {historyOpen && <AssessmentHistory onClose={() => setHistoryOpen(false)} onPick={request} onNew={() => request('')} />}
+      {historyOpen && <AssessmentHistory onClose={() => setHistoryOpen(false)} onPick={request} onNew={() => request('')} onOpenRequest={onSent} />}
       <Modal title="Bạn đang có phiếu chưa nộp" open={Boolean(pending)} okText="Bỏ phiếu này" cancelText="Ở lại"
         onCancel={() => setPending(null)} onOk={() => switchTo(pending.id)}>
         <p>Phiếu đang làm sẽ không mở lại được nếu bạn chuyển. Chọn Ở lại để làm tiếp.</p>

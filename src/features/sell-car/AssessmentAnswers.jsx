@@ -91,7 +91,7 @@ export default function AssessmentSummary({ assessment, assessmentId, template, 
   return (
     <div className={common.stack}>
       {result?.score == null ? <Section title="Đã nộp phiếu" icon={<SafetyCertificateOutlined />} className={common.resultPanel}
-        description="Nội dung đã được chốt nên không sửa ở đây. Chỉ còn bước gửi cho showroom.">
+        description="Phiếu này chưa gửi cho showroom. Sau khi gửi, bạn sửa được ở tab Hồ sơ đã gửi cho tới khi showroom tiếp nhận.">
         {assessment.submittedAt && <p>Nộp lúc <Timestamp value={assessment.submittedAt} /></p>}
       </Section> : <Section title="Kết quả kiểm định sơ bộ" icon={<SafetyCertificateOutlined />} className={common.resultPanel}>
         <div className={common.resultMeta}>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Alert, Button, Empty, Input, Modal, Pagination, Skeleton } from 'antd'
-import { ArrowLeftOutlined, CalendarOutlined, EditOutlined, CarOutlined, FileDoneOutlined, HistoryOutlined } from '@ant-design/icons'
+import { ArrowLeftOutlined, CalendarOutlined, EditOutlined, CarOutlined, FileDoneOutlined, HistoryOutlined, LockOutlined } from '@ant-design/icons'
 import { Link } from 'react-router-dom'
 import { formatPrice } from '../../utils/format'
 import AppraisalRules from './AppraisalRules'
@@ -16,7 +16,7 @@ import ScoreSummary, { ScoreList } from './ScoreSummary'
 import { Field, Section, StatusTag, Timestamp } from './SellCarCommon'
 import { customerSellRequestApi } from './sellRequestApi'
 import {
-  actionLabel, customerActions, customerNextStep, isReappraising, MAX_TEXT_LENGTH,
+  actionLabel, canEditRequest, customerActions, customerNextStep, isReappraising, MAX_TEXT_LENGTH,
   needsFreshCopy, priceChanged, QUOTE_NOTICE, quotePrice, reappraisalsLeft, sellRequestErrorText, vehicleFacts, vehicleTitle,
 } from './sellRequestRules'
 import { useLoad } from './useLoad'
@@ -29,7 +29,8 @@ function LoadError({ error, onRetry }) {
   return <Alert showIcon type="error" title={sellRequestErrorText(error)} action={<Button size="small" onClick={onRetry}>Thử lại</Button>} />
 }
 
-function RequestList({ onSelect, onStart }) {
+/** @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F128 */
+function RequestList({ onSelect, onStart, onEdit }) {
   const [page, setPage] = useState(1)
   const load = useCallback((options) => customerSellRequestApi.list({ page, ...options }), [page])
   const { loading, data, error, reload } = useLoad(load)
@@ -48,7 +49,10 @@ function RequestList({ onSelect, onStart }) {
               <span>{item.code} · Gửi <Timestamp value={item.receivedAt} /></span>
               <span><StatusTag status={item.status} /></span>
             </div>
-            <Button onClick={() => onSelect(item.id)} aria-label={`Xem hồ sơ ${item.code}`}>Xem hồ sơ</Button>
+            <div className={live.rowActions}>
+              {canEditRequest(item) && <Button icon={<EditOutlined />} onClick={() => onEdit(item.id)} aria-label={`Sửa hồ sơ ${item.code}`}>Sửa hồ sơ</Button>}
+              <Button onClick={() => onSelect(item.id)} aria-label={`Xem hồ sơ ${item.code}`}>Xem hồ sơ</Button>
+            </div>
           </li>
         ))}
       </ul>}
@@ -138,6 +142,7 @@ function RequestFacts({ request }) {
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F118
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F119
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F123
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F128
  */
 function RequestDetail({ id, onBack, onEdit }) {
   const load = useCallback((options) => customerSellRequestApi.get(id, options), [id])
@@ -203,8 +208,10 @@ function RequestDetail({ id, onBack, onEdit }) {
       <DetailLayout side={side}>
         {can.edit && <Section title="Cần sửa thông tin hoặc ảnh?" icon={<EditOutlined />}
           description="Bạn sửa được cho tới khi showroom tiếp nhận. Hồ sơ giữ nguyên cho đến khi bạn gửi bản sửa.">
-          <Button type="primary" icon={<EditOutlined />} disabled={locked} onClick={onEdit}>Sửa hồ sơ</Button>
+          <Button type="primary" icon={<EditOutlined />} disabled={locked} onClick={() => onEdit(id)}>Sửa hồ sơ</Button>
         </Section>}
+        {status === 'IN_REVIEW' && !again && <Section title="Hồ sơ đã khóa sửa" icon={<LockOutlined />}
+          description={<>Showroom đã tiếp nhận và đang thẩm định theo nội dung bạn gửi. Nếu có thông tin sai, hãy <Link to="/lien-he">liên hệ showroom</Link>.</>} />}
         {visit && status === 'VISIT_SCHEDULED' && <Section title="Lịch mang xe đến" icon={<CalendarOutlined />}>
           <p className={live.visitTime}>{formatVisit(visit.scheduledAt)}</p>
           {can.reschedule && <Button disabled={locked} onClick={() => open('visit')}>Đổi ngày</Button>}
@@ -251,5 +258,5 @@ function RequestDetail({ id, onBack, onEdit }) {
 export default function SellRequestTracker({ requestId, onSelect, onStart, onEdit }) {
   return requestId
     ? <RequestDetail key={requestId} id={requestId} onBack={() => onSelect(null)} onEdit={onEdit} />
-    : <RequestList onSelect={onSelect} onStart={onStart} />
+    : <RequestList onSelect={onSelect} onStart={onStart} onEdit={onEdit} />
 }

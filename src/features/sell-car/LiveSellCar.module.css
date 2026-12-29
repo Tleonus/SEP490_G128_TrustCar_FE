@@ -248,6 +248,12 @@
   overflow-wrap: anywhere;
 }
 
+.historyRow > .rowActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .historyRow > div > span {
   font-size: 13px;
 }

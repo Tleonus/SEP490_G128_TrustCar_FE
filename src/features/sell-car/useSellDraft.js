@@ -20,7 +20,9 @@ async function openSaved(owner) {
   const id = readDraftId(owner)
   if (!id) return withTemplate(null)
   try {
-    return await withTemplate(await liveValuationApi.getAssessment(id))
+    const record = await liveValuationApi.getAssessment(id)
+    // Showroom đã nhận phiếu này; khách xem và sửa ở tab Hồ sơ đã gửi.
+    return withTemplate(record.openRequest ? null : record)
   } catch (failure) {
     if (failure?.response?.status !== 404) throw failure
     return withTemplate(null)
@@ -54,6 +56,7 @@ const submittedOf = (record) => (record?.status !== 'SUBMITTED' ? null
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F106
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F108
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F115
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F127
  */
 export function useSellDraft({ owner, revisionOf = null }) {
   const [load, setLoad] = useState({ status: 'loading' })

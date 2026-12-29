@@ -140,6 +140,9 @@ const STOPPABLE_STATUSES = [
 ]
 const SIGNED_STATUSES = ['CONTRACT_SIGNED', 'AWAITING_HANDOVER', 'HANDOVER_REVIEW', 'CONSIGNMENT_ACTIVE']
 
+/** Khách chỉ sửa được khi showroom chưa tiếp nhận. */
+export const canEditRequest = ({ status }) => status === 'SUBMITTED'
+
 /**
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F08
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F09
@@ -151,7 +154,7 @@ const SIGNED_STATUSES = ['CONTRACT_SIGNED', 'AWAITING_HANDOVER', 'HANDOVER_REVIE
  */
 export function customerActions({ status, visit, reappraisal }, now) {
   return {
-    edit: status === 'SUBMITTED',
+    edit: canEditRequest({ status }),
     reappraise: status === 'QUOTED' && reappraisalsLeft(reappraisal) > 0,
     accept: status === 'QUOTED',
     reschedule: status === 'VISIT_MISSED'

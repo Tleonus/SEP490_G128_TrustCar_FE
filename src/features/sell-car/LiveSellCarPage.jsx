@@ -45,7 +45,7 @@ function Content({ owner, phone }) {
       <Tabs tracking={tracking} onSelect={(next) => show(next ? { [PARAM.VIEW]: LIST } : {})} />
       {editing && <EditRequest key={requestId} owner={owner} requestId={requestId} onLeave={() => openRequest(requestId)} />}
       {tracking && !editing && <SellRequestTracker requestId={requestId} onSelect={openRequest} onStart={() => show({})}
-        onEdit={() => show({ [PARAM.REQUEST]: requestId, [PARAM.EDIT]: '1' })} />}
+        onEdit={(id) => show({ [PARAM.REQUEST]: id, [PARAM.EDIT]: '1' })} />}
       {!tracking && <NewRequest owner={owner} phone={phone} onSent={openRequest} onTrack={() => openRequest(null)} />}
     </>
   )
