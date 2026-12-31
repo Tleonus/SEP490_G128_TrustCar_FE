@@ -2,13 +2,15 @@ import { useState } from 'react'
 import { Alert, Button, Modal } from 'antd'
 import { AuditOutlined, SendOutlined } from '@ant-design/icons'
 import { formatMileage, formatPrice } from '../../utils/format'
+import DecisionProof from './DecisionProof'
+import { isShowroomAnswer, ownWork, staffChoice } from './decisionRules'
 import { InspectionResults } from './InspectionItem'
-import { choiceLabel } from './inspectionRules'
 import { Section, Timestamp } from './SellCarCommon'
-import { staffSellRequestApi } from './sellRequestApi'
+import { decisionApi, staffSellRequestApi } from './sellRequestApi'
 import { isConcern, scoreText, verdictOf } from './scoreRules'
 import ScoreSummary from './ScoreSummary'
 import { formatRange, quotePrice } from './sellRequestRules'
+import { formatDate } from './visitTime'
 import styles from './Inspection.module.css'
 import shared from './SellCar.module.css'
 
@@ -27,7 +29,9 @@ function Facts({ request, offer }) {
     ['Giá khách mong muốn', desiredPriceVnd == null ? 'Chưa nhập' : formatPrice(desiredPriceVnd)],
     ['Số km', `${formatMileage(offer.mileage)}, khách khai ${vehicle.mileage == null ? 'thiếu' : formatMileage(vehicle.mileage)}`],
     ['Người lập giá', <>{offer.offeredBy?.name || 'Chưa có tên'}, lần {offer.version}, <Timestamp value={offer.offeredAt} /></>],
-    ...(decision ? [['Khách trả lời', <>{choiceLabel(decision.choice)}, <Timestamp value={decision.at} /></>]] : []),
+    ...(offer.validUntil && !decision ? [['Giữ giá đến hết', <>{formatDate(offer.validUntil)}{offer.expired && ', đã hết hạn'}</>]] : []),
+    ...(decision ? [['Khách trả lời', <>{staffChoice(decision.choice)?.label ?? 'Đã trả lời'}, <Timestamp value={decision.at} /></>]] : []),
+    ...(decision ? [['Nơi trả lời', isShowroomAnswer(decision) ? `Ký phiếu tại showroom, ${decision.recordedBy?.name || 'nhân viên'} ghi` : 'Khách tự bấm trên web']] : []),
     ...(purchase?.status === 'APPROVED' ? [['Người duyệt mua', <>{purchase.decidedBy?.name || 'Chưa có tên'}, <Timestamp value={purchase.decidedAt} /></>]] : []),
   ]
   return <dl className={shared.definitionGrid}>{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
@@ -78,14 +82,16 @@ function DraftResults({ request }) {
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F36
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F37
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F38
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F137
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F138
  */
-export default function PurchaseReview({ request, can, busy, disabled, onRevise, onSend, onApprove, onReject, onReturn }) {
+export default function PurchaseReview({ request, can, userId, showSlips, busy, disabled, onRevise, onSend, onApprove, onReject, onReturn, onCancelDecision }) {
   const [confirming, setConfirming] = useState(false)
-  const { status, offers, quotes, purchase } = request
+  const { status, offers, quotes, purchase, decision } = request
   const offer = offers.at(-1)
   if (!offer) return <DraftResults request={request} />
   const refused = status === 'SALE_AGREED' && purchase?.status === 'REJECTED'
-  const ownOffer = can.decidePurchase && !can.approvePurchase
+  const own = can.decidePurchase && ownWork(request, userId)
 
   return (
     <Section title={TITLES[status] ?? 'Giá mua lần gần nhất'} icon={<AuditOutlined />}>
@@ -93,9 +99,14 @@ export default function PurchaseReview({ request, can, busy, disabled, onRevise,
         {refused && <Alert showIcon type="warning" title={`Manager đã từ chối kết quả: ${purchase.reason}`}
           description="Bạn có thể sửa giá để khách trả lời lại, gửi lại cho Manager, hoặc trả xe." />}
         {status === 'PURCHASE_REVIEW' && !can.decidePurchase && <Alert showIcon type="info" title="Đang chờ Manager duyệt mua." />}
-        {ownOffer && <Alert showIcon type="info" title="Bạn đã lập đề nghị mua này. Cần Manager khác duyệt." />}
+        {own && <Alert showIcon type="info" title={own} />}
         <ScoreSummary items={offer.items} title="Điểm trung bình lần 2" />
         <Facts request={request} offer={offer} />
+        {isShowroomAnswer(decision) && (showSlips || can.cancelDecision) && <div>
+          <h3>Phiếu khách đã ký</h3>
+          {showSlips && <DecisionProof requestId={request.id} slipIds={decision.slipIds} read={decisionApi.readSlip} />}
+          {can.cancelDecision && <Button danger disabled={disabled} onClick={onCancelDecision}>Hủy câu trả lời đã ghi</Button>}
+        </div>}
         <Concerns quote={quotes.at(-1)} offer={offer} />
         {offer.note && <p className={shared.longText}>Ghi chú cho khách: {offer.note}</p>}
         <FullResults request={request} items={offer.items} />

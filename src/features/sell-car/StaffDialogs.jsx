@@ -4,7 +4,7 @@ import { fetchStaffUsers } from '../user-management/api/userManagementApi'
 import { CONTRACT_ROLES } from './contractRules'
 import { carWasReceived, HANDOVER_ROLES } from './handoverRules'
 import { Field } from './SellCarCommon'
-import { contractApi, handoverApi, staffSellRequestApi } from './sellRequestApi'
+import { contractApi, decisionApi, handoverApi, staffSellRequestApi } from './sellRequestApi'
 import { HANDLER_ROLES, MAX_TEXT_LENGTH } from './sellRequestRules'
 import { useLoad } from './useLoad'
 import styles from './SellCar.module.css'
@@ -23,6 +23,11 @@ const REASON_DIALOGS = {
     title: 'Từ chối kết quả thẩm định?', okText: 'Từ chối kết quả',
     text: 'Chỉ nhân viên thấy lý do này. Hồ sơ về lại người phụ trách để sửa giá, gửi lại hoặc trả xe.',
     call: staffSellRequestApi.rejectPurchase, done: 'Đã trả kết quả về người phụ trách.',
+  },
+  cancelDecision: {
+    title: 'Hủy câu trả lời đã ghi?', okText: 'Hủy câu trả lời',
+    text: 'Dùng khi nhân viên ghi sai. Hồ sơ quay về chờ khách trả lời giá mua và khách được báo. Ảnh phiếu cũ vẫn giữ trong lịch sử, lý do chỉ nhân viên thấy.',
+    call: decisionApi.cancel, done: 'Đã hủy câu trả lời. Hồ sơ đang chờ khách trả lời lại.',
   },
   rejectContract: {
     title: 'Trả lại hợp đồng để sửa?', okText: 'Trả lại hợp đồng',

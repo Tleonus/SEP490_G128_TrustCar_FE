@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import {
-  actionLabel, canHandleSellRequests, customerActions, customerNextStep, estimateAnswers, findQuoteErrors, formatRange,
+  actionLabel, canHandleSellRequests, canReadSlips, customerActions, customerNextStep, estimateAnswers, findQuoteErrors, formatRange,
   initialReview, isContactPhone, isReappraising, needsFreshCopy, priceChanged, priceGap, quotePrice, reasonError, reviewCommand, SELL_REQUEST_STATUS, sellRequestErrorText, staffActions, statusView,
   stalePriceKeys, submissionFor, vehicleFacts, vehicleTitle,
 } from './sellRequestRules'
@@ -101,7 +101,7 @@ describe('nhân viên', () => {
   test('người nhận xử lý được hồ sơ của mình', () => {
     expect(byStatus(inspector, mine)).toEqual({
       SUBMITTED: ['claim'], IN_REVIEW: ['review', 'quote', 'reject'], QUOTED: ['quote'], VISIT_SCHEDULED: ['recordVisit'], REJECTED: [], WITHDRAWN: [],
-      VISIT_MISSED: [], INSPECTING: ['inspect', 'returnCar'], OFFERED: ['revise'], SALE_AGREED: ['revise', 'sendPurchase'], PURCHASE_REVIEW: [],
+      VISIT_MISSED: [], INSPECTING: ['inspect', 'returnCar'], OFFERED: ['recordDecision', 'revise'], SALE_AGREED: ['revise', 'sendPurchase'], PURCHASE_REVIEW: [],
       PURCHASE_APPROVED: [], CONSIGNMENT_REQUESTED: [], RETURNED: [], ...contractStatuses,
     })
   })
@@ -114,7 +114,7 @@ describe('nhân viên', () => {
     expect(byStatus(user('m1', 'MANAGER'), { id: 'i2' })).toEqual({
       SUBMITTED: ['claim'], IN_REVIEW: ['review', 'quote', 'reject', 'reassign'], QUOTED: ['quote', 'reassign'],
       VISIT_SCHEDULED: ['reassign', 'recordVisit'], REJECTED: [], WITHDRAWN: [], VISIT_MISSED: ['reassign'],
-      INSPECTING: ['reassign', 'inspect', 'returnCar'], OFFERED: ['reassign', 'revise'], SALE_AGREED: ['reassign', 'revise', 'sendPurchase'],
+      INSPECTING: ['reassign', 'inspect', 'returnCar'], OFFERED: ['reassign', 'recordDecision', 'revise'], SALE_AGREED: ['reassign', 'revise', 'sendPurchase'],
       PURCHASE_REVIEW: ['reassign', 'decidePurchase', 'approvePurchase'], PURCHASE_APPROVED: [], CONSIGNMENT_REQUESTED: ['reassign'], RETURNED: [], ...contractStatuses,
     })
   })
@@ -128,6 +128,19 @@ describe('nhân viên', () => {
     const request = { status: 'PURCHASE_REVIEW', assignee: mine, offers: [{ offeredBy: { id: 'm2' } }, { offeredBy: { id: 'm1' } }] }
     expect(only(staffActions(request, user('m1', 'MANAGER')))).toEqual(['reassign', 'decidePurchase'])
     expect(staffActions(request, user('m2', 'MANAGER')).approvePurchase).toBe(true)
+  })
+
+  test('Manager ghi câu trả lời thay khách thì không tự duyệt, nhưng hủy được khi chưa gửi duyệt', () => {
+    const decision = { channel: 'SHOWROOM', choice: 'SELL', recordedBy: { id: 'm1' } }
+    const at = (status, account) => only(staffActions({ status, assignee: mine, decision }, account))
+    expect(at('PURCHASE_REVIEW', user('m1', 'MANAGER'))).toEqual(['reassign', 'decidePurchase'])
+    expect(at('SALE_AGREED', user('m1', 'MANAGER'))).toContain('cancelDecision')
+    expect(at('SALE_AGREED', inspector)).not.toContain('cancelDecision')
+  })
+
+  test('chỉ người phụ trách và Manager mở được ảnh phiếu', () => {
+    const slips = (account) => canReadSlips({ assignee: mine }, account)
+    expect([slips(inspector), slips(user('m1', 'MANAGER')), slips(user('i2', 'INSPECTOR_STAFF')), slips(user('i1', 'SALES_STAFF'))]).toEqual([true, true, false, false])
   })
 
   test('trạng thái chưa biết thì không có nút nào', () => {

@@ -1,6 +1,7 @@
 import { countReviewed, findItemErrors, reviewChecklist } from './photoReviewRules'
 import { ROLES } from '../../constants/roles'
 import { hasAnyRole, rolesOf } from '../../utils/roles'
+import { isDecisionCancellable, ownWork } from './decisionRules'
 import { priceError } from './fieldRules'
 
 /** Câu chữ, nút và kiểm tra dữ liệu của hồ sơ bán xe. Hàm thuần, không gọi API. */
@@ -60,11 +61,13 @@ const ACTION_LABELS = {
   ARRIVE: 'Khách mang xe đến',
   MISS_VISIT: 'Khách không đến theo hẹn',
   SAVE_INSPECTION: 'Lưu nháp thẩm định lần 2',
+  DELAY_INSPECTION: 'Hẹn lại ngày có kết quả lần 2',
   OFFER: 'Gửi giá mua',
   RETURN_CAR: 'Showroom trả xe',
   SELL: 'Khách đồng ý bán',
   CONSIGN: 'Khách chọn ký gửi',
   DECLINE_OFFER: 'Khách không bán, nhận lại xe',
+  CANCEL_DECISION: 'Showroom hủy câu trả lời ghi tại showroom',
   SEND_PURCHASE: 'Gửi Manager duyệt mua',
   APPROVE_PURCHASE: 'Showroom duyệt mua xe',
   REJECT_PURCHASE: 'Manager từ chối kết quả',
@@ -92,7 +95,7 @@ const NEXT_STEPS = {
   SUBMITTED: 'Showroom sẽ tiếp nhận và thẩm định thông tin xe. Trong lúc chờ, bạn vẫn sửa được hồ sơ.',
   IN_REVIEW: 'Nhân viên kiểm định đang xem hồ sơ. Kết quả sẽ hiện tại đây.',
   QUOTED: 'Xem kết quả, sau đó đồng ý và chọn ngày mang xe đến, yêu cầu thẩm định lại, hoặc dừng hồ sơ.',
-  VISIT_SCHEDULED: 'Mang xe đến showroom đúng giờ hẹn để kiểm tra trực tiếp.',
+  VISIT_SCHEDULED: 'Mang xe đến showroom đúng giờ hẹn. Buổi kiểm tra khoảng 2 giờ, bạn có kết quả và giá mua ngay trong ngày.',
   REJECTED: 'Hồ sơ đã kết thúc. Bạn có thể gửi hồ sơ khác khi thông tin xe thay đổi.',
   WITHDRAWN: 'Bạn đã dừng hồ sơ này.',
   VISIT_MISSED: 'Bạn đã lỡ hẹn. Hãy chọn lại ngày mang xe đến.',
@@ -115,9 +118,11 @@ const NEXT_STEPS = {
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F43
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F54
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F70
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F131
  */
-export const customerNextStep = (status, { atShowroom = false, again = false } = {}) => (
-  again ? 'Showroom đang thẩm định lại theo yêu cầu của bạn. Kết quả mới sẽ hiện tại đây.' :
+export const customerNextStep = (status, { atShowroom = false, again = false, expired = false } = {}) => (
+  expired ? 'Giá mua đã hết hạn giữ. Nếu vẫn muốn bán, hãy liên hệ showroom để nhận giá mới. Bạn vẫn chọn ký gửi hoặc nhận lại xe được.' :
+    again ? 'Showroom đang thẩm định lại theo yêu cầu của bạn. Kết quả mới sẽ hiện tại đây.' :
     status === 'CONSIGNMENT_ACTIVE' && atShowroom ? 'Xe đang ở showroom và showroom đang tìm người mua.'
     : NEXT_STEPS[status] ?? 'Showroom đang xử lý hồ sơ của bạn.'
 )
@@ -178,8 +183,12 @@ const INSPECTOR_STATUSES = [
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F36
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F37
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F38
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F133
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F137
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F138
  */
-export function staffActions({ status, assignee, purchase, offers = [] }, user) {
+export function staffActions(request, user) {
+  const { status, assignee, purchase } = request
   const manager = rolesOf(user).includes(ROLES.MANAGER)
   const userId = String(user?._id ?? user?.id ?? '')
   const handler = manager || (canHandleSellRequests(user) && Boolean(userId) && assignee?.id === userId)
@@ -191,12 +200,20 @@ export function staffActions({ status, assignee, purchase, offers = [] }, user) 
     reassign: manager && INSPECTOR_STATUSES.includes(status),
     recordVisit: handler && status === 'VISIT_SCHEDULED',
     inspect: handler && status === 'INSPECTING',
+    recordDecision: handler && status === 'OFFERED',
+    cancelDecision: manager && isDecisionCancellable(request),
     revise: handler && ['OFFERED', 'SALE_AGREED'].includes(status),
     returnCar: handler && (status === 'INSPECTING' || (status === 'SALE_AGREED' && purchase?.status === 'REJECTED')),
     sendPurchase: handler && status === 'SALE_AGREED',
     decidePurchase: manager && status === 'PURCHASE_REVIEW',
-    approvePurchase: manager && status === 'PURCHASE_REVIEW' && offers.at(-1)?.offeredBy?.id !== userId,
+    approvePurchase: manager && status === 'PURCHASE_REVIEW' && !ownWork(request, userId),
   }
+}
+
+/** Phiếu có chữ ký của khách, nên nhân viên khác chỉ biết là đã ghi, không mở được ảnh. */
+export function canReadSlips({ assignee }, user) {
+  const userId = String(user?._id ?? user?.id ?? '')
+  return rolesOf(user).includes(ROLES.MANAGER) || (canHandleSellRequests(user) && Boolean(userId) && assignee?.id === userId)
 }
 
 /** Bản nháp đang làm, hoặc báo giá gần nhất khi nhân viên muốn gửi lại giá. */
@@ -246,6 +263,8 @@ const ERROR_TEXT = {
   REAPPRAISAL_LIMIT_REACHED: 'Hồ sơ này đã dùng hết lượt thẩm định lại. Hãy liên hệ showroom nếu cần trao đổi thêm.',
   QUOTE_VERSION_CHANGED: 'Showroom vừa cập nhật giá tham khảo. Vui lòng xem lại trước khi trả lời.',
   OFFER_VERSION_CHANGED: 'Showroom vừa cập nhật giá mua. Vui lòng xem lại rồi chọn lại.',
+  OFFER_EXPIRED: 'Giá mua đã hết hạn giữ. Cần có giá mới trước khi đồng ý bán.',
+  DECISION_SLIP_REQUIRED: 'Cần ảnh phiếu khách đã ký trước khi ghi câu trả lời.',
   VISIT_TIME_MISMATCH: 'Chưa tới thời điểm xác nhận. Vui lòng kiểm tra lại lịch hẹn.',
   SELF_APPROVAL_NOT_ALLOWED: 'Bạn là người lập nên không tự duyệt được. Cần Manager khác duyệt.',
   CONTRACT_PAGES_REQUIRED: 'Cần tải ảnh bản đã ký trước khi xác nhận.',
@@ -270,6 +289,7 @@ export function sellRequestErrorText(error) {
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F42
  */
 export const priceChanged = (error) => ['QUOTE_VERSION_CHANGED', 'OFFER_VERSION_CHANGED'].includes(errorCode(error))
+export const offerExpired = (error) => errorCode(error) === 'OFFER_EXPIRED'
 export const needsFreshCopy = (error) => (
   priceChanged(error) || ['SELL_REQUEST_STATE_CONFLICT', 'SELL_REQUEST_ALREADY_CLAIMED', 'REAPPRAISAL_LIMIT_REACHED', 'CONTRACT_ALREADY_SIGNED'].includes(errorCode(error))
 )
