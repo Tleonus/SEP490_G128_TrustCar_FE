@@ -1,15 +1,20 @@
 import api from '../../services/api'
 import { PAGE_ITEM } from './handoverRules'
+import { cachedPhoto } from './photoCache'
 
-/** Contract `sell-requests` 1.4.0. Envelope backend: { success, message, data, meta? }. */
+/** Contract `sell-requests` 2.0.0. Envelope backend: { success, message, data, meta? }. */
 const CUSTOMER_ROOT = '/customer/sell-requests'
 const STAFF_ROOT = '/staff/sell-requests'
 
 const itemPath = (root, id, action) => [root, encodeURIComponent(id), action].filter(Boolean).join('/')
 const dataOf = ({ data }) => data?.data
-const imageOf = async (root, id, path, { signal } = {}) => (
-  await api.get(itemPath(root, id, path), { responseType: 'blob', signal })
-).data
+/** `size` là 'thumb' hoặc 'view'; bỏ trống để lấy ảnh gốc. */
+const imageOf = (root, id, path, { signal, size } = {}) => {
+  const url = itemPath(root, id, path)
+  return cachedPhoto(`${url}#${size ?? ''}`, async () => (
+    await api.get(url, { params: { size }, responseType: 'blob', signal })
+  ).data)
+}
 const photoPath = (photoId) => ['inspection/photos', photoId && encodeURIComponent(photoId)].filter(Boolean).join('/')
 const handoverPath = (list, fileId) => ['handover', list, fileId && encodeURIComponent(fileId)].filter(Boolean).join('/')
 const pageOf = ({ data }) => ({ items: data?.data ?? [], meta: data?.meta ?? null })
@@ -18,6 +23,10 @@ export const customerSellRequestApi = {
   submit: async (command) => dataOf(await api.post(CUSTOMER_ROOT, command)),
   list: async ({ page, signal }) => pageOf(await api.get(CUSTOMER_ROOT, { params: { page }, signal })),
   get: async (id, { signal } = {}) => dataOf(await api.get(itemPath(CUSTOMER_ROOT, id), { signal })),
+  /** Bản sao phiếu để sửa khi showroom chưa tiếp nhận; `restart` lấy lại đúng nội dung đã gửi. */
+  openRevision: async (id, command) => dataOf(await api.post(itemPath(CUSTOMER_ROOT, id, 'revision'), command)),
+  edit: async (id, command) => dataOf(await api.put(itemPath(CUSTOMER_ROOT, id), command)),
+  reappraise: async (id, command) => dataOf(await api.post(itemPath(CUSTOMER_ROOT, id, 'reappraisal'), command)),
   accept: async (id, command) => dataOf(await api.post(itemPath(CUSTOMER_ROOT, id, 'accept'), command)),
   reschedule: async (id, command) => dataOf(await api.patch(itemPath(CUSTOMER_ROOT, id, 'visit'), command)),
   withdraw: async (id, command) => dataOf(await api.post(itemPath(CUSTOMER_ROOT, id, 'withdraw'), command)),

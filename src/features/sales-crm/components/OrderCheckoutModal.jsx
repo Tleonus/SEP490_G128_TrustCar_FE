@@ -20,6 +20,7 @@ import {
 import { CAR_STATUS_COLOR, CAR_STATUS_LABEL, labelOf } from '../../../utils/constants'
 import { formatPrice } from '../../../utils/format'
 import styles from '../styles/OrderCheckoutModal.module.css'
+import { cdnImage, ImageWidth } from '../../../utils/cdnImage'
 
 /**
  * Modal chốt đơn bán xe (KAN-18).
@@ -312,7 +313,7 @@ function CheckoutForm({ context, onClose, onSuccess, onBusyChange }) {
             {selectedCar ? (
               <div className={`${styles.carCard} ${carBlocked ? styles.carCardBlocked : ''}`}>
                 {selectedCar.image ? (
-                  <img src={selectedCar.image} alt={selectedCar.title} className={styles.carThumb} />
+                  <img src={cdnImage(selectedCar.image, ImageWidth.SMALL)} alt={selectedCar.title} className={styles.carThumb} />
                 ) : (
                   <div className={styles.carThumbPlaceholder} aria-hidden="true"><CarOutlined /></div>
                 )}

@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'vitest'
 import {
-  carWasReceived, contractDifference, findHandoverErrors, findMissingFile, HANDOVER_FIELDS, handoverActions, handoverContent, handoverText,
+  carWasReceived, contractDifference, findHandoverErrors, findMissingFile, findShapeErrors, HANDOVER_FIELDS, handoverActions, handoverContent, handoverText,
   hasUnsavedHandover, initialHandover, PAGE_ITEM, PHOTO_ITEMS, receivedParts, roomFor, staffErrorText, toLocalInput,
 } from './handoverRules'
 
 const now = Date.parse('2026-12-30T03:00:00.000Z')
 const content = {
-  receivedAt: '2026-12-30T02:30:00.000Z', plate: '30A-000.01', vin: 'TESTVIN', engineNumber: 'TESTENGINE', mileage: 42100, keyCount: 2, fuel: 'HALF',
+  receivedAt: '2026-12-30T02:30:00.000Z', plate: '30A-000.01', vin: 'TESTVN00000000001', engineNumber: 'TESTENGINE01', mileage: 42100, keyCount: 2, fuel: 'HALF',
   registrationPaper: 'ORIGINAL', inspectionPaper: 'COPY', insurancePaper: 'NONE', condition: 'Xước nhẹ cản trước', accessories: null,
 }
 const requestWith = (draft) => ({ handover: { draft } })
@@ -40,12 +40,19 @@ describe('nội dung', () => {
 
   test.each([
     [{ receivedAt: '2026-12-30T10:01' }, 'receivedAt'], [{ receivedAt: '2026-12-28T23:59' }, 'receivedAt'], [{ mileage: 2000001 }, 'mileage'],
-    [{ mileage: null }, 'mileage'], [{ vin: ' ' }, 'vin'], [{ fuel: null }, 'fuel'],
+    [{ mileage: null }, 'mileage'], [{ vin: ' ' }, 'vin'], [{ vin: '123' }, 'vin'], [{ plate: 'ABC' }, 'plate'], [{ engineNumber: '.' }, 'engineNumber'], [{ fuel: null }, 'fuel'],
   ])('%j sai ở ô %s', (change, name) => {
     expect(Object.keys(findHandoverErrors({ ...input, ...change }, { now, signedOn: '2026-12-29' }))).toEqual([name, 'first'])
   })
 
   test('đủ thì in và gửi được', () => expect(findHandoverErrors(input, { now, signedOn: '2026-12-30' })).toBeNull())
+
+  test('nhận số lạ khi trùng hợp đồng đã ký', () => {
+    const comparison = [{ field: 'vin', contract: 'SK-123' }, { field: 'plate', contract: '30A-000.01' }, { field: 'engineNumber', contract: 'TESTENGINE01' }]
+    expect(findHandoverErrors({ ...input, vin: 'sk 123' }, { now, comparison })).toBeNull()
+    expect(findHandoverErrors({ ...input, vin: 'SK-124' }, { now, comparison }).first).toBe('handover-vin')
+    expect(findShapeErrors({ ...input, vin: '', plate: '' }, comparison)).toEqual({})
+  })
 
   test('chữ hiện ra đọc được', () => {
     expect(['registrationPaper', 'fuel', 'accessories', 'mileage', 'receivedAt'].map((name) => handoverText(name, content[name])))
@@ -122,6 +129,8 @@ test('nêu tên mục backend báo sai', () => {
   const failure = (code, errors) => ({ response: { status: 422, data: { code, errors } } })
   expect(staffErrorText(failure('VALIDATION_ERROR', ['keyCount']))).toBe('Cần kiểm tra lại: Số chìa khóa.')
   expect(staffErrorText(failure('VALIDATION_ERROR', ['feeVnd']))).toContain('Cần kiểm tra lại')
+  expect(staffErrorText(failure('VALIDATION_ERROR', ['priceVnd']))).toBe('Cần kiểm tra lại: Giá mua.')
+  expect(staffErrorText(failure('VALIDATION_ERROR', ['signedOn', 'receivedOn']))).toBe('Cần kiểm tra lại: Ngày ký, Ngày nhận tiền.')
   expect(staffErrorText(failure('HANDOVER_PHOTOS_REQUIRED', ['KEYS', 'SIGNED_PAGES']))).toBe('Còn thiếu ảnh: chìa khóa, bản ký.')
   expect(staffErrorText(failure('HANDOVER_MISMATCH', ['vin']))).toBe('Biên bản khác hợp đồng ở: Số khung.')
 })

@@ -4,7 +4,6 @@
   background: var(--sell-soft-accent);
 }
 
-.preparation h3,
 .groupTitle {
   margin: 0;
   font-size: 15px;
@@ -23,19 +22,16 @@
   list-style: disc;
 }
 
-/* Tiến độ luôn thấy khi khách cuộn qua 18 ô ảnh. */
-.progress {
-  position: sticky;
-  z-index: 2;
-  top: var(--header-height);
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 14px;
-  margin: 16px 0 6px;
-  padding: 10px 0;
-  background: var(--sell-surface);
+.preparation summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.count {
+  margin: 14px 0 0;
   font-size: 13px;
+  font-weight: 600;
 }
 
 .groupTitle {
@@ -47,6 +43,10 @@
   font-size: 13px;
 }
 
+.addOther {
+  margin-top: 12px;
+}
+
 .cards,
 .tiles {
   display: grid;
@@ -56,7 +56,7 @@
 }
 
 .cards {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
   gap: 14px;
   margin-top: 12px;
 }
@@ -271,4 +271,11 @@
   flex: none;
   margin: 0;
   color: var(--sell-muted);
+}
+
+.photoNote {
+  margin: 6px 0 0;
+  font-size: 13px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }

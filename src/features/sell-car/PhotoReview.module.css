@@ -1,0 +1,208 @@
+.items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--sell-border);
+  border-radius: 12px;
+  scroll-margin: calc(var(--header-height) + 16px) 0 40px;
+}
+
+.item[data-photo='true'] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 14px;
+}
+
+.item[data-invalid='true'] {
+  border-color: var(--sell-error);
+}
+
+.item:focus-visible,
+.item[data-invalid='true']:focus {
+  outline: 2px solid var(--sell-error);
+  outline-offset: 2px;
+}
+
+/* Ảnh đang xem chiếm cả hàng đầu, các ảnh còn lại nằm thành ô nhỏ bên dưới. */
+.photos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.photo {
+  position: relative;
+  order: 1;
+  width: 68px;
+}
+
+.photo[data-current='true'] {
+  order: 0;
+  width: 100%;
+}
+
+.photo > span,
+.photo :global(.ant-image) {
+  display: grid;
+  width: 100%;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  border-radius: 8px;
+  background: var(--sell-subtle);
+}
+
+/* Cao tối đa 280 px để điểm và ghi chú nằm trong cùng một màn hình; bấm vào ảnh để phóng to. */
+.photo[data-current='true'] > span,
+.photo[data-current='true'] :global(.ant-image) {
+  height: min(280px, 60vw);
+  aspect-ratio: auto;
+}
+
+/* Không cắt ảnh lớn, vì chỗ cần xem có thể nằm sát mép. */
+.photo[data-current='true'] img {
+  object-fit: contain;
+}
+
+.pick {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--sell-border);
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.pick:hover {
+  border-color: var(--sell-accent);
+}
+
+.pick:focus-visible {
+  outline: 2px solid var(--sell-accent);
+  outline-offset: 2px;
+}
+
+.position {
+  order: 2;
+  color: var(--sell-muted);
+  font-size: 12px;
+}
+
+.verdict {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.head h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 680;
+  overflow-wrap: anywhere;
+}
+
+.caption {
+  margin: 0;
+  color: var(--sell-muted);
+  font-size: 13px;
+}
+
+.lookFor {
+  margin: -6px 0 0;
+  padding-left: 18px;
+  font-size: 14px;
+  line-height: 1.55;
+  list-style: disc;
+}
+
+.reported {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--sell-soft-accent);
+  font-size: 13px;
+}
+
+.reported dt {
+  color: var(--sell-muted);
+}
+
+.reported dd {
+  margin: 0;
+  color: var(--sell-text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.others h3 {
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 680;
+}
+
+.references {
+  margin: 8px 0 0;
+  font-size: 13px;
+}
+
+.references div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 10px;
+  padding: 6px 0;
+}
+
+.references dt {
+  color: var(--sell-muted);
+}
+
+.references dd {
+  margin: 0;
+  color: var(--sell-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.previous summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.sideBox {
+  display: grid;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--sell-border);
+  border-radius: 12px;
+  background: var(--sell-soft-accent);
+}
+
+.sideActions {
+  display: grid;
+  gap: 8px;
+}
+
+@media (max-width: 760px) {
+  .item {
+    padding: 12px;
+  }
+}

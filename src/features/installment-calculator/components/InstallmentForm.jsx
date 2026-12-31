@@ -8,10 +8,11 @@ import RateFields from './RateFields'
 import { CashInput, PercentInput } from './DownPaymentInputs'
 import { formatPrice } from '../../../utils/format'
 import styles from '../styles/Installment.module.css'
+import { cdnImage, ImageWidth } from '../../../utils/cdnImage'
 
 const carLabel = (car) => (
   <span className={styles.carOption}>
-    {car.image ? <img src={car.image} alt="" loading="lazy" /> : <i aria-hidden="true" />}
+    {car.image ? <img src={cdnImage(car.image, ImageWidth.SMALL)} alt="" loading="lazy" /> : <i aria-hidden="true" />}
     <span>{car.name}</span>
     <strong>{formatPrice(car.price)}</strong>
   </span>

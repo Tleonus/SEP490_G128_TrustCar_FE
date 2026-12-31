@@ -5,52 +5,80 @@
   --valuation-line: color-mix(in srgb, var(--sell-accent) 20%, var(--sell-border));
 }
 
-.masthead {
-  grid-template-columns: minmax(0, 1fr) minmax(0, .72fr);
-  min-height: 185px;
-  margin-bottom: 16px;
+.head {
+  margin-bottom: 14px;
 }
 
-.masthead > div:first-child {
-  padding-block: clamp(22px, 3vw, 38px);
-}
-
-.masthead h1 {
-  max-width: 22ch;
+.head h1 {
+  margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(29px, 4vw, 47px);
-  letter-spacing: -.045em;
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 700;
+  line-height: 1.2;
 }
 
-.masthead p {
-  max-width: 48ch;
+.head p {
+  max-width: 68ch;
+  margin: 6px 0 0;
+  font-size: 14px;
 }
 
-.steps {
-  margin-bottom: 22px;
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--sell-border);
 }
 
-.stage {
-  scroll-margin-top: calc(var(--header-height, 72px) + 16px);
+.tabs button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: transparent;
+  color: var(--sell-muted);
+  font: 600 14px/1.4 var(--font-sans);
+  cursor: pointer;
 }
 
-
-.workspace {
-  gap: clamp(16px, 2vw, 26px);
+.tabs button:hover,
+.tabs button[aria-current] {
+  color: var(--sell-accent);
 }
 
-.templateField {
-  margin-bottom: 16px;
+.tabs button[aria-current] {
+  border-color: var(--sell-accent);
 }
 
-.vehicleGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+.tabs button:focus-visible {
+  outline: 2px solid var(--sell-accent);
+  outline-offset: -2px;
 }
 
-.vehicleGrid [data-field='variant'] {
-  grid-column: 1 / -1;
+.revisionBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  max-width: 880px;
+  margin: 0 auto 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--valuation-line);
+  border-radius: 10px;
+  background: var(--sell-soft-accent);
+}
+
+.revisionBar p {
+  margin: 0;
+  color: var(--sell-text);
+  font-size: 14px;
+}
+
+.limit {
+  flex: 1 1 260px;
+  font-size: 13px;
 }
 
 .fieldCell {
@@ -63,37 +91,7 @@
   width: 100%;
 }
 
-.checklist {
-  border-top: 1px solid var(--sell-border);
-}
-
-.checklist > .fieldCell {
-  padding-block: 13px;
-  border-bottom: 1px solid var(--sell-border);
-}
-
-.checklist > [data-type='SINGLE_CHOICE'] > div {
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 6px 16px;
-}
-
-.checklist :global(.ant-radio-group) {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-}
-
-.checklist :global(.ant-radio-wrapper) {
-  margin: 0;
-}
-
-.checklist small {
-  grid-column: 1 / -1;
-}
-
-.estimate,
-.vehicleSummary {
+.estimate {
   min-width: 0;
   overflow: hidden;
   border: 1px solid var(--valuation-line);
@@ -121,17 +119,6 @@
 .estimateHeading p {
   margin: 10px 0 0;
   color: var(--valuation-muted-on-navy);
-}
-
-.estimateHeading .amount {
-  color: var(--valuation-on-navy);
-  font-family: var(--font-display);
-  font-size: clamp(23px, 4.25vw, 46px);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.15;
-  letter-spacing: -.05em;
-  overflow-wrap: anywhere;
 }
 
 .estimateBody {
@@ -170,70 +157,18 @@
   margin-bottom: 8px;
 }
 
-.vehicleLead {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 17px 16px;
-}
-
-.vehicleLead h2 {
-  margin: 0;
-  font-size: 16px;
-  line-height: 1.4;
-  font-weight: 680;
-  overflow-wrap: anywhere;
-}
-
-.vehicleLead p {
-  margin: 4px 0 0;
-  font-size: 12px;
-  overflow-wrap: anywhere;
-}
-
-.statusLine {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 16px;
-  border-top: 1px solid var(--valuation-line);
-  background: var(--sell-soft-accent);
-  color: var(--sell-text);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.statusLine :global(.anticon),
-.privateNote :global(.anticon) {
-  color: var(--sell-accent);
-}
-
-.privateNote {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  padding-inline: 4px;
-}
-
-.privateNote p {
-  margin: 0;
-  font-size: 12px;
-}
-
 .panelTitle {
   margin: 0 0 8px;
   font-size: 15px;
   font-weight: 680;
 }
 
-.resultList,
 .milestones {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.resultList li,
 .milestones li {
   display: flex;
   flex-wrap: wrap;
@@ -244,7 +179,6 @@
   overflow-wrap: anywhere;
 }
 
-.resultList li + li,
 .milestones li + li {
   border-top: 1px solid var(--sell-border);
 }
@@ -275,14 +209,6 @@
   font-weight: 680;
 }
 
-.contactPanel > p {
-  margin-block: 0 14px;
-}
-
-.contactPanel > :last-child {
-  margin-block: 14px 0;
-}
-
 .historyToolbar,
 .historyActions {
   display: flex;
@@ -292,7 +218,8 @@
 }
 
 .historyToolbar {
-  margin-bottom: 12px;
+  max-width: 880px;
+  margin: 0 auto 12px;
 }
 
 .historyList {
@@ -321,21 +248,17 @@
   overflow-wrap: anywhere;
 }
 
+.historyRow > .rowActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .historyRow > div > span {
   font-size: 13px;
 }
 
 @media (max-width: 640px) {
-  .vehicleGrid,
-  .checklist > [data-type='SINGLE_CHOICE'] > div {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .masthead {
-    grid-template-columns: 1fr;
-    min-height: 0;
-  }
-
   .estimateBody {
     gap: 16px;
   }
@@ -343,9 +266,5 @@
   .estimateActions {
     flex-direction: column-reverse;
     align-items: stretch;
-  }
-
-  .vehicleLead {
-    padding-block: 14px;
   }
 }

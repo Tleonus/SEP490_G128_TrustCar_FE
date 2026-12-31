@@ -6,6 +6,7 @@ import { depositPolicyText, PAYMENT_PROVIDER, REFUND_POLICY_TEXT } from '../cons
 import { formatVnd } from '../utils/depositFormat'
 import PaymentProviderSelector from './PaymentProviderSelector'
 import styles from '../styles/Deposit.module.css'
+import { cdnImage, ImageWidth } from '../../../utils/cdnImage'
 
 const STEP = 1_000_000
 
@@ -61,7 +62,7 @@ export default function DepositConfirmModal({
       ]}
     >
       <div className={styles.modalCar}>
-        {cover?.url ? <img src={cover.url} alt={title} className={styles.modalCarImg} /> : <div className={styles.modalCarImg} />}
+        {cover?.url ? <img src={cdnImage(cover.url, ImageWidth.CARD)} alt={title} className={styles.modalCarImg} /> : <div className={styles.modalCarImg} />}
         <div className={styles.modalCarInfo}>
           <strong className={styles.modalCarTitle}>{title}</strong>
           {car.vehicleCode && <span className={styles.muted}>Mã xe: {car.vehicleCode}</span>}

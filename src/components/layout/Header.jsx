@@ -7,16 +7,18 @@ import { useThemeStore } from '../../store/useThemeStore'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useSavedCarsStore } from '../../features/saved-cars/store/useSavedCarsStore'
 import { hasUnseenAlert } from '../../features/saved-cars/utils/savedCars'
+import CustomerNotifications from './CustomerNotifications'
 import styles from './Header.module.css'
 import { useContactInfo } from '../../config/contactInfo'
 import { SELL_CAR_PATH } from '../../router/paths'
 import { DESK_ROLES, ROLES } from '../../constants/roles'
 import { hasAnyRole } from '../../utils/roles'
 
+/** @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F72 */
 const NAV_ITEMS = [
   { to: '/', label: 'Trang chủ' },
   { to: '/xe', label: 'Danh sách xe' },
-  { to: SELL_CAR_PATH, label: 'Bán xe' },
+  { to: SELL_CAR_PATH, label: 'Bán xe cho showroom' },
   { to: '/dich-vu', label: 'Dịch vụ' },
   { to: '/installment', label: 'Tính trả góp' },
   { to: '/tin-tuc', label: 'Tin tức' },
@@ -103,6 +105,7 @@ export default function Header() {
               <strong>{CONTACT_INFO.phoneDisplay}</strong>
             </span>
           </a>
+          {isAuthenticated && hasAnyRole(user, [ROLES.CUSTOMER]) && <CustomerNotifications key={user._id ?? user.id} />}
           <Link
             to="/xe-da-luu"
             className={`${styles.wishlistBtn} ${savedCount > 0 ? styles.wishlistActive : ''}`}

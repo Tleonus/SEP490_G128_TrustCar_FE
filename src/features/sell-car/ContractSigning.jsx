@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { Alert, Button, Input, Modal } from 'antd'
 import { CameraOutlined, CheckOutlined } from '@ant-design/icons'
-import { findSignatureError, formatDay, MAX_PAGES, PAGE_ITEM } from './contractRules'
+import { findSignatureError, firstSigningDay, formatDay, MAX_PAGES, PAGE_ITEM } from './contractRules'
 import { ItemPhotos } from './InspectionItem'
 import { PHOTO_TYPES } from './photoRules'
 import { Field } from './SellCarCommon'
@@ -39,6 +39,7 @@ export default function ContractSigning({ request, busy, disabled, onSaved, onCo
   const uploads = useInspectionPhotos(request, { api: PAGES_API, onSaved, onConflict })
   const { pages, versions } = request.contract
   const { version: contractVersion } = versions.at(-1)
+  const from = firstSigningDay(request.contract)
   const room = Math.max(0, MAX_PAGES - pages.length - uploads.pending.length)
   const waiting = uploads.pending.length > 0
   useLeaveWarning(waiting, LEAVE_TEXT)
@@ -51,7 +52,7 @@ export default function ContractSigning({ request, busy, disabled, onSaved, onCo
   }
 
   function check() {
-    const found = findSignatureError({ signedOn, pages: pages.length, today })
+    const found = findSignatureError({ signedOn, pages: pages.length, today, from })
     setError(found)
     if (!found) setConfirming(true)
   }
@@ -70,7 +71,7 @@ export default function ContractSigning({ request, busy, disabled, onSaved, onCo
       </div>
       <div className={`${styles.form} ${styles.pagePhotos}`}>
         <Field id="contract-signed-on" label="Ngày ký" required>
-          <Input id="contract-signed-on" type="date" size="large" max={today} value={signedOn} disabled={disabled}
+          <Input id="contract-signed-on" type="date" size="large" min={from} max={today} value={signedOn} disabled={disabled}
             onChange={(event) => { setSignedOn(event.target.value); setError('') }} />
         </Field>
         {error && <Alert showIcon type="error" title={error} />}

@@ -21,6 +21,7 @@ import {
   getOriginBadgeMeta,
 } from '../constants/blogConstants'
 import styles from '../styles/BlogDetailPage.module.css'
+import { cdnImage, ImageWidth } from '../../../utils/cdnImage'
 
 export default function BlogDetailPage() {
   const { slug } = useParams()
@@ -142,7 +143,7 @@ export default function BlogDetailPage() {
           {post.coverImage && (
             <div className={styles.coverWrap}>
               <img
-                src={post.coverImage || DEFAULT_BLOG_COVER}
+                src={cdnImage(post.coverImage, ImageWidth.LARGE) || DEFAULT_BLOG_COVER}
                 alt={post.title}
                 className={styles.cover}
               />
@@ -215,7 +216,7 @@ export default function BlogDetailPage() {
                     className={styles.carMiniCard}
                   >
                     <img
-                      src={img || DEFAULT_BLOG_COVER}
+                      src={cdnImage(img, ImageWidth.CARD) || DEFAULT_BLOG_COVER}
                       alt={getCarTitle(car)}
                       className={styles.carMiniImg}
                     />
@@ -241,7 +242,7 @@ export default function BlogDetailPage() {
               {related.map((item) => (
                 <Link key={item._id} to={`/tin-tuc/${item.slug}`} className={styles.relatedCard}>
                   <img
-                    src={item.coverImage || DEFAULT_BLOG_COVER}
+                    src={cdnImage(item.coverImage, ImageWidth.CARD) || DEFAULT_BLOG_COVER}
                     alt={item.title}
                     className={styles.relatedImg}
                   />

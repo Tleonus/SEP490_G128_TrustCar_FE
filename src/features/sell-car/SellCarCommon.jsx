@@ -1,6 +1,4 @@
-import { useEffect, useState } from 'react'
-import { CameraOutlined } from '@ant-design/icons'
-import { Alert, Button, Image, InputNumber, Tag } from 'antd'
+import { Alert, Button, InputNumber, Tag } from 'antd'
 import { statusView } from './sellRequestRules'
 import styles from './SellCar.module.css'
 
@@ -16,6 +14,17 @@ export function Timestamp({ value }) {
 export function StatusTag({ status, staff = false, atShowroom }) {
   const { label, tone } = statusView(status, { staff, atShowroom })
   return <Tag className={styles.status} data-status={tone}>{label}</Tag>
+}
+
+/**
+ * Hạn trả kết quả lần 1 và nhãn quá hạn, chỉ khi hồ sơ còn chờ kết quả.
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F119
+ */
+export function DueTag({ request }) {
+  const { status, reviewDueAt, overdue } = request
+  if (!reviewDueAt || !['SUBMITTED', 'IN_REVIEW'].includes(status)) return null
+  if (overdue) return <Tag className={styles.status} data-status="fail">Quá hạn từ <Timestamp value={reviewDueAt} /></Tag>
+  return <small>Hạn trả kết quả <Timestamp value={reviewDueAt} /></small>
 }
 
 export function Section({ title, description, icon, children, className = '' }) {
@@ -54,34 +63,13 @@ export function PriceInput({ id, value, disabled, invalid = false, onChange }) {
   )
 }
 
-function usePhotoUrl(photo) {
-  const blob = photo?.file
-  const [preview, setPreview] = useState(null)
-  useEffect(() => {
-    if (!blob) return undefined
-    const url = URL.createObjectURL(blob)
-    const frame = requestAnimationFrame(() => setPreview({ blob, url }))
-    return () => {
-      cancelAnimationFrame(frame)
-      URL.revokeObjectURL(url)
-    }
-  }, [blob])
-  return preview?.blob === blob ? preview?.url : undefined
-}
-
-export function Photo({ photo, label }) {
-  const url = usePhotoUrl(photo)
-  if (!url) return <span className={styles.photoPlaceholder}><CameraOutlined aria-hidden="true" /></span>
-  return <Image src={url} alt={label} width="100%" rootClassName={styles.zoomPhoto} />
-}
-
 /**
  * Phiếu nộp trước khi có quy định ảnh thì không sửa được, nên khách phải làm phiếu mới.
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F29
  */
 export function PhotosRequiredAlert({ waiting, onRestart }) {
   return (
-    <Alert showIcon type="warning" title="Phiếu này chưa đủ ảnh bắt buộc nên chưa gửi bán được"
+    <Alert showIcon type="warning" title="Phiếu này chưa đủ ảnh bắt buộc nên chưa gửi được"
       description="Showroom nay cần 10 ảnh bắt buộc để thẩm định. Phiếu đã nộp không sửa được, hãy làm phiếu mới và chụp ảnh theo hướng dẫn."
       action={<Button type="primary" disabled={waiting} onClick={onRestart}>Làm phiếu mới</Button>} />
   )

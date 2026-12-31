@@ -1,5 +1,7 @@
+import { countReviewed, findItemErrors, reviewChecklist } from './photoReviewRules'
 import { ROLES } from '../../constants/roles'
 import { hasAnyRole, rolesOf } from '../../utils/roles'
+import { priceError } from './fieldRules'
 
 /** Câu chữ, nút và kiểm tra dữ liệu của hồ sơ bán xe. Hàm thuần, không gọi API. */
 
@@ -43,17 +45,10 @@ export const MAX_CHECKLIST_ITEMS = 50
 export const MAX_TEXT_LENGTH = 1000
 export const HANDLER_ROLES = Object.freeze([ROLES.INSPECTOR_STAFF, ROLES.MANAGER])
 
-export const CHECKLIST_RESULTS = Object.freeze([
-  { value: 'PASS', label: 'Đạt' },
-  { value: 'FAIL', label: 'Không đạt' },
-  { value: 'NEEDS_VISIT', label: 'Cần xem trực tiếp' },
-])
-export const checklistResultLabel = (result) => (
-  CHECKLIST_RESULTS.find(({ value }) => value === result)?.label ?? 'Chưa có kết quả'
-)
-
 const ACTION_LABELS = {
   SUBMIT: 'Gửi hồ sơ',
+  EDIT: 'Khách sửa hồ sơ',
+  REQUEST_REAPPRAISAL: 'Khách yêu cầu thẩm định lại',
   CLAIM: 'Showroom tiếp nhận',
   SAVE_REVIEW: 'Lưu nháp thẩm định',
   QUOTE: 'Gửi giá tham khảo',
@@ -94,9 +89,9 @@ const ACTION_LABELS = {
 export const actionLabel = (action) => ACTION_LABELS[action] ?? 'Cập nhật hồ sơ'
 
 const NEXT_STEPS = {
-  SUBMITTED: 'Showroom sẽ tiếp nhận và thẩm định thông tin xe. Bạn chưa cần làm gì thêm.',
+  SUBMITTED: 'Showroom sẽ tiếp nhận và thẩm định thông tin xe. Trong lúc chờ, bạn vẫn sửa được hồ sơ.',
   IN_REVIEW: 'Nhân viên kiểm định đang xem hồ sơ. Kết quả sẽ hiện tại đây.',
-  QUOTED: 'Xem giá tham khảo, sau đó đồng ý và chọn ngày mang xe đến, hoặc dừng hồ sơ.',
+  QUOTED: 'Xem kết quả, sau đó đồng ý và chọn ngày mang xe đến, yêu cầu thẩm định lại, hoặc dừng hồ sơ.',
   VISIT_SCHEDULED: 'Mang xe đến showroom đúng giờ hẹn để kiểm tra trực tiếp.',
   REJECTED: 'Hồ sơ đã kết thúc. Bạn có thể gửi hồ sơ khác khi thông tin xe thay đổi.',
   WITHDRAWN: 'Bạn đã dừng hồ sơ này.',
@@ -121,10 +116,22 @@ const NEXT_STEPS = {
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F54
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F70
  */
-export const customerNextStep = (status, { atShowroom = false } = {}) => (
-  status === 'CONSIGNMENT_ACTIVE' && atShowroom ? 'Xe đang ở showroom và showroom đang tìm người mua.'
+export const customerNextStep = (status, { atShowroom = false, again = false } = {}) => (
+  again ? 'Showroom đang thẩm định lại theo yêu cầu của bạn. Kết quả mới sẽ hiện tại đây.' :
+    status === 'CONSIGNMENT_ACTIVE' && atShowroom ? 'Xe đang ở showroom và showroom đang tìm người mua.'
     : NEXT_STEPS[status] ?? 'Showroom đang xử lý hồ sơ của bạn.'
 )
+
+/** @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F117 */
+export const reappraisalsLeft = ({ used = 0, max = 0 } = {}) => Math.max(max - used, 0)
+export const isReappraising = ({ status, quote, quotes }) => status === 'IN_REVIEW' && Boolean(quote ?? quotes?.length)
+
+const REASON_LENGTH = { min: 10, max: 1000 }
+export function reasonError(value) {
+  const { length } = value.trim()
+  if (!length) return 'Nhập lý do bạn muốn thẩm định lại.'
+  return length < REASON_LENGTH.min ? `Ghi rõ hơn, ít nhất ${REASON_LENGTH.min} ký tự.` : ''
+}
 
 /** Khách tự dừng được; sau khi ký hợp đồng thì không. */
 const STOPPABLE_STATUSES = [
@@ -133,15 +140,22 @@ const STOPPABLE_STATUSES = [
 ]
 const SIGNED_STATUSES = ['CONTRACT_SIGNED', 'AWAITING_HANDOVER', 'HANDOVER_REVIEW', 'CONSIGNMENT_ACTIVE']
 
+/** Khách chỉ sửa được khi showroom chưa tiếp nhận. */
+export const canEditRequest = ({ status }) => status === 'SUBMITTED'
+
 /**
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F08
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F09
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F39
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F41
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F57
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F115
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F117
  */
-export function customerActions({ status, visit }, now) {
+export function customerActions({ status, visit, reappraisal }, now) {
   return {
+    edit: canEditRequest({ status }),
+    reappraise: status === 'QUOTED' && reappraisalsLeft(reappraisal) > 0,
     accept: status === 'QUOTED',
     reschedule: status === 'VISIT_MISSED'
       || (status === 'VISIT_SCHEDULED' && Boolean(visit) && now < Date.parse(visit.scheduledAt)),
@@ -186,35 +200,36 @@ export function staffActions({ status, assignee, purchase, offers = [] }, user) 
 }
 
 /** Bản nháp đang làm, hoặc báo giá gần nhất khi nhân viên muốn gửi lại giá. */
-export function initialReview({ draft, quotes = [] }) {
+export function initialReview({ draft, quotes = [], assessment }) {
   const source = draft ?? quotes.at(-1)
   return {
-    checklist: (source?.checklist ?? []).map((item) => ({ ...item })),
+    checklist: reviewChecklist(assessment?.photoReview, source?.checklist),
     note: source?.note ?? '',
-    minVnd: source?.range?.minVnd ?? null,
-    maxVnd: source?.range?.maxVnd ?? null,
+    priceVnd: source?.priceVnd ?? null,
   }
 }
 
-export const reviewCommand = ({ checklist, note, minVnd, maxVnd }, version) => ({
-  version, checklist, note: note.trim() || null, range: { minVnd, maxVnd },
+export const reviewCommand = ({ checklist, note, priceVnd }, version) => ({
+  version, checklist: checklist.map((item) => ({ ...item, note: item.note.trim() || null })), note: note.trim() || null, priceVnd,
 })
-
-const isPrice = (value) => Number.isSafeInteger(value) && value > 0
 
 /**
  * Lỗi phải sửa trước khi gửi kết quả cho khách; rỗng là gửi được.
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F15
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F99
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F114
  */
-export function findQuoteErrors({ checklist, minVnd, maxVnd }) {
+export function findQuoteErrors({ checklist, priceVnd }) {
   const errors = {}
-  const items = checklist.filter(({ result }) => !result).map(({ id }) => id)
+  const items = findItemErrors(checklist)
+  const unanswered = checklist.length - countReviewed(checklist)
+  const unexplained = Object.keys(items).length - unanswered
   if (!checklist.length) errors.checklist = 'Thêm ít nhất một mục kiểm tra.'
-  else if (items.length) errors.checklist = `Còn ${items.length} mục chưa có kết quả.`
-  if (!isPrice(minVnd)) errors.minVnd = 'Nhập giá thấp nhất, là số nguyên lớn hơn 0.'
-  if (!isPrice(maxVnd)) errors.maxVnd = 'Nhập giá cao nhất, là số nguyên lớn hơn 0.'
-  else if (isPrice(minVnd) && minVnd > maxVnd) errors.maxVnd = 'Giá cao nhất phải từ giá thấp nhất trở lên.'
-  return { ...errors, ...(items.length ? { items } : {}) }
+  else if (unanswered) errors.checklist = `Còn ${unanswered} mục chưa có điểm.`
+  else if (unexplained) errors.checklist = `Còn ${unexplained} mục dưới 5 điểm chưa có ghi chú.`
+  const wrongPrice = priceError(priceVnd, 'giá showroom mong muốn')
+  if (wrongPrice) errors.priceVnd = wrongPrice
+  return { ...errors, ...(Object.keys(items).length ? { items } : {}) }
 }
 
 const ERROR_TEXT = {
@@ -227,7 +242,9 @@ const ERROR_TEXT = {
   SELL_REQUEST_ALREADY_OPEN: 'Xe này đang có một hồ sơ chưa kết thúc. Mở mục Theo dõi hồ sơ để xem.',
   SELL_REQUEST_REFERENCE_CONFLICT: 'Lượt gửi này đã được dùng. Vui lòng gửi lại.',
   SELL_REQUEST_STATE_CONFLICT: 'Hồ sơ đã được thay đổi ở nơi khác. Tải lại để xem bản mới nhất.',
-  QUOTE_VERSION_CHANGED: 'Showroom vừa cập nhật giá tham khảo. Vui lòng xem lại trước khi đồng ý.',
+  SELL_REQUEST_ALREADY_CLAIMED: 'Showroom đã tiếp nhận hồ sơ nên không sửa được nữa.',
+  REAPPRAISAL_LIMIT_REACHED: 'Hồ sơ này đã dùng hết lượt thẩm định lại. Hãy liên hệ showroom nếu cần trao đổi thêm.',
+  QUOTE_VERSION_CHANGED: 'Showroom vừa cập nhật giá tham khảo. Vui lòng xem lại trước khi trả lời.',
   OFFER_VERSION_CHANGED: 'Showroom vừa cập nhật giá mua. Vui lòng xem lại rồi chọn lại.',
   VISIT_TIME_MISMATCH: 'Chưa tới thời điểm xác nhận. Vui lòng kiểm tra lại lịch hẹn.',
   SELF_APPROVAL_NOT_ALLOWED: 'Bạn là người lập nên không tự duyệt được. Cần Manager khác duyệt.',
@@ -254,7 +271,7 @@ export function sellRequestErrorText(error) {
  */
 export const priceChanged = (error) => ['QUOTE_VERSION_CHANGED', 'OFFER_VERSION_CHANGED'].includes(errorCode(error))
 export const needsFreshCopy = (error) => (
-  priceChanged(error) || ['SELL_REQUEST_STATE_CONFLICT', 'CONTRACT_ALREADY_SIGNED'].includes(errorCode(error))
+  priceChanged(error) || ['SELL_REQUEST_STATE_CONFLICT', 'SELL_REQUEST_ALREADY_CLAIMED', 'REAPPRAISAL_LIMIT_REACHED', 'CONTRACT_ALREADY_SIGNED'].includes(errorCode(error))
 )
 
 const PHONE_PATTERN = /^(?:0|\+84)[3-9]\d{8}$/
@@ -275,10 +292,36 @@ export function submissionFor(previous, content, makeId) {
  */
 export const stalePriceKeys = (keys) => keys.filter((key) => /^trustcar:cpo-assessment:.+:valuation$/.test(key))
 
+/**
+ * Câu trả lời để hệ thống tính giá gợi ý, lấy từ phiếu đã nộp; null khi thiếu dữ liệu bắt buộc.
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F02
+ */
+export function estimateAnswers(form) {
+  const fields = form?.fields ?? []
+  const answers = form?.answers ?? {}
+  const blank = (value) => value == null || (typeof value === 'string' && !value.trim())
+  if (!fields.length || fields.some(({ id, required }) => required && blank(answers[id]))) return null
+  if (form.status === 'BLOCKED' && form.reason !== 'VALUATION_INPUT_REQUIRED') return null
+  return Object.fromEntries(fields.filter(({ id }) => id in answers).map(({ id }) => [id, blank(answers[id]) ? null : answers[id]]))
+}
+
 const wholeNumber = new Intl.NumberFormat('vi-VN')
 export const formatRange = ({ minVnd, maxVnd }) => (
   minVnd === maxVnd ? `${wholeNumber.format(minVnd)}\u00a0₫` : `${wholeNumber.format(minVnd)} – ${wholeNumber.format(maxVnd)}\u00a0₫`
 )
+
+/**
+ * Kết quả mới có một giá; báo giá cũ vẫn hiện khoảng giá đã gửi.
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F111
+ */
+export const quotePrice = ({ priceVnd, range }) => (priceVnd == null ? formatRange(range) : `${wholeNumber.format(priceVnd)}\u00a0₫`)
+
+/** Mức chênh so với giá khách mong muốn; null khi thiếu một trong hai giá. */
+export function priceGap(desiredVnd, showroomVnd) {
+  if (!desiredVnd || showroomVnd == null) return null
+  const differenceVnd = showroomVnd - desiredVnd
+  return { differenceVnd, percent: Math.round((Math.abs(differenceVnd) * 1000) / desiredVnd) / 10 }
+}
 
 export const vehicleTitle = ({ make, model } = {}) => {
   if (!make || !model) return make || model || 'Xe chưa có tên'

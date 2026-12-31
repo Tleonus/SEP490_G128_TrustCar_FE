@@ -30,6 +30,7 @@
 }
 
 .adminShell {
+  --sticky-top: var(--admin-topbar-height);
   --sell-accent: #1d4ed8;
   --sell-background: #f1f5fb;
   --sell-surface: #fcfdff;
@@ -53,55 +54,6 @@
   line-height: 1.6;
 }
 
-.masthead {
-  display: grid;
-  grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);
-  overflow: hidden;
-  min-height: 240px;
-  margin-bottom: 22px;
-  background: var(--sell-surface);
-  border: 1px solid var(--sell-border);
-  border-radius: var(--sell-radius);
-  box-shadow: var(--sell-shadow);
-}
-
-.introCopy {
-  align-self: center;
-  min-width: 0;
-  padding: clamp(24px, 3.5vw, 52px);
-}
-
-.introCopy h1 {
-  max-width: 15ch;
-  margin-bottom: 12px;
-  font-size: clamp(32px, 4.4vw, 54px);
-  font-weight: 680;
-  line-height: 1.07;
-  letter-spacing: -0.055em;
-}
-
-.introCopy > p {
-  max-width: 37ch;
-  font-size: 15px;
-}
-
-.showroomPhoto {
-  position: relative;
-  overflow: hidden;
-  background: var(--sell-subtle);
-}
-
-.showroomPhoto img {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 56%;
-  filter: saturate(.7) contrast(1.03);
-}
-
 .intro {
   margin-bottom: 20px;
   padding-bottom: 20px;
@@ -120,64 +72,6 @@
   font-size: 14px;
 }
 
-.steps {
-  margin-bottom: 26px;
-  border-block-end: 1px solid var(--sell-border);
-  scroll-margin-top: calc(var(--header-height) + 16px);
-}
-
-.steps ol {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
-  padding: 0;
-  margin: 0;
-  list-style: none;
-}
-
-.steps button {
-  position: relative;
-  display: flex;
-  width: 100%;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 11px;
-  min-height: 51px;
-  padding: 7px 10px 12px;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--sell-text);
-  font: 600 14px/1.35 var(--font-sans);
-  text-align: start;
-  cursor: pointer;
-}
-
-.steps button::after {
-  position: absolute;
-  inset: auto 0 -1px;
-  height: 2px;
-  background: var(--sell-accent);
-  content: '';
-  transform: scaleX(0);
-  transform-origin: left;
-}
-
-.steps button[aria-current]::after {
-  transform: scaleX(1);
-}
-
-.steps button:disabled {
-  color: var(--sell-muted);
-  cursor: default;
-}
-
-.steps button[aria-current],
-.steps button:not(:disabled):hover {
-  color: var(--sell-accent);
-}
-
-.stepNumber,
 .sectionIcon {
   display: inline-grid;
   place-items: center;
@@ -190,37 +84,6 @@
   color: var(--sell-accent);
 }
 
-.stepNumber {
-  width: 29px;
-  height: 29px;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--sell-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.stepNumber[data-done='true'] {
-  color: var(--sell-accent);
-}
-
-.steps button[aria-current] .stepNumber {
-  border-color: transparent;
-  color: #f8faff;
-  background: #1d4ed8;
-}
-
-:global([data-theme='dark']) .shell .steps button[aria-current] .stepNumber {
-  color: #0b1f3a;
-  background: var(--sell-accent);
-}
-
-.workspace {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(255px, 308px);
-  align-items: start;
-  gap: 28px;
-}
-
 .stack {
   display: grid;
   align-content: start;
@@ -230,14 +93,6 @@
 
 .stack:focus {
   outline: none;
-}
-
-.sidebar {
-  position: sticky;
-  top: calc(var(--header-height) + 24px);
-  display: grid;
-  gap: 14px;
-  min-width: 0;
 }
 
 .panel {
@@ -272,8 +127,7 @@
 
 .fieldGrid,
 .definitionGrid,
-.metrics,
-.channels {
+.metrics {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 15px;
@@ -294,7 +148,7 @@
 
 .required,
 .errorText {
-  color: var(--sell-error);
+  color: var(--sell-error, var(--danger));
 }
 
 .errorText {
@@ -321,7 +175,6 @@
 }
 
 .criterion small,
-.channels small,
 .requestRow small {
   display: block;
   color: var(--sell-muted);
@@ -373,10 +226,6 @@
 
 .endActions {
   margin-left: auto;
-}
-
-.backButton {
-  justify-self: start;
 }
 
 .resultMeta,
@@ -519,31 +368,6 @@
   margin: 0;
 }
 
-.channels {
-  gap: 10px;
-}
-
-.channels a {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 9px;
-  padding: 11px;
-  border: 1px solid var(--sell-border);
-  border-radius: 10px;
-  min-width: 0;
-  font-size: 13px;
-}
-
-.channels a:hover {
-  color: var(--sell-accent);
-  border-color: var(--sell-accent);
-}
-
-.channels a > span:last-child {
-  color: var(--sell-accent);
-}
-
 .toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -681,22 +505,10 @@
   display: none;
 }
 
-.checklist,
 .history {
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.checklist li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 168px auto;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--sell-border);
-  font-size: 13px;
-  overflow-wrap: anywhere;
 }
 
 .addItem {
@@ -737,13 +549,6 @@
   overflow-wrap: anywhere;
 }
 
-.adminDetail {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: start;
-  gap: 18px;
-}
-
 .backLink {
   display: inline-flex;
   align-items: center;
@@ -759,8 +564,6 @@
   font-size: 12px;
 }
 
-.steps button:focus-visible,
-.channels a:focus-visible,
 .requestRow:focus-visible,
 .backLink:focus-visible {
   outline: 2px solid var(--sell-accent);
@@ -772,27 +575,15 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
-@keyframes showroomReveal {
-  from { opacity: .78; transform: scale(1.025); }
-  to { opacity: 1; transform: scale(1); }
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  .introCopy,
-  .intro,
-  .stage {
+  .intro {
     animation: sellReveal 280ms cubic-bezier(.2, .75, .25, 1) both;
-  }
-
-  .showroomPhoto img {
-    animation: showroomReveal 520ms cubic-bezier(.2, .75, .25, 1) both;
   }
 
   .resultPanel {
     animation: sellReveal 240ms cubic-bezier(.2, .75, .25, 1) both;
   }
 
-  .steps button::after,
   .requestTime > span {
     transition: transform 180ms cubic-bezier(.2, .75, .25, 1);
   }
@@ -813,10 +604,6 @@
 }
 
 @container (max-width: 760px) {
-  .adminDetail {
-    grid-template-columns: 1fr;
-  }
-
   .tableHead {
     display: none;
   }
@@ -833,75 +620,15 @@
 }
 
 @container (max-width: 460px) {
-  .checklist li {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .checklist li > span {
-    grid-column: 1 / -1;
-  }
-
   .requestThumb {
     flex-basis: 42px;
     height: 34px;
   }
 }
 
-@media (max-width: 900px) {
-  .workspace {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .sidebar {
-    position: static;
-  }
-}
-
 @media (max-width: 640px) {
   .shell {
     padding: 20px 14px 56px;
-  }
-
-  .masthead {
-    grid-template-columns: 1fr;
-    margin-bottom: 18px;
-  }
-
-  .introCopy {
-    padding: 22px 19px;
-  }
-
-  .introCopy h1 {
-    max-width: none;
-    font-size: clamp(28px, 8vw, 34px);
-  }
-
-  .introCopy > p {
-    font-size: 13px;
-  }
-
-  .showroomPhoto {
-    aspect-ratio: 3 / 1;
-  }
-
-  .showroomPhoto img {
-    object-position: 50% 43%;
-  }
-
-  .steps {
-    margin-bottom: 18px;
-  }
-
-  .steps ol {
-    gap: 7px;
-  }
-
-  .steps button {
-    flex-direction: column;
-    gap: 6px;
-    padding-inline: 2px;
-    font-size: 11px;
-    text-align: center;
   }
 
   .sectionHeading {
@@ -913,7 +640,6 @@
     flex-direction: column;
   }
 
-  .channels,
   .fieldGrid {
     grid-template-columns: 1fr;
   }
@@ -926,4 +652,51 @@
   .endActions {
     margin-left: 0;
   }
+}
+
+.contactLinks {
+  display: grid;
+}
+
+.contactLinks a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  font-size: 13px;
+}
+
+.contactLinks a + a {
+  border-top: 1px solid var(--sell-border);
+}
+
+.contactLinks a:hover {
+  color: var(--sell-accent);
+}
+
+.contactLinks a > span:first-child {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.contactLinks small {
+  color: var(--sell-muted);
+}
+
+.contactMore {
+  margin: 10px 0 0;
+  font-size: 13px;
+}
+
+.contactMore a {
+  color: var(--sell-accent);
+}
+
+.rowAction {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 11px 12px;
 }

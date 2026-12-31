@@ -12,6 +12,10 @@
  */
 
 import axios from 'axios'
+import { shrinkOrKeep } from '../../../utils/shrinkImage'
+
+/** Đủ nét để xem vết xước khi phóng to. */
+const EVIDENCE_SHRINK = { maxEdge: 2048, quality: 0.82 }
 
 const CLOUDINARY_ENDPOINT = (cloudName) => `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`
 
@@ -56,7 +60,7 @@ export async function uploadEvidencePhoto(file, signature, { onProgress, signal 
   }
 
   const form = new FormData()
-  form.append('file', file)
+  form.append('file', await shrinkOrKeep(file, EVIDENCE_SHRINK))
   form.append('api_key', signature.apiKey)
   form.append('timestamp', String(signature.timestamp))
   form.append('signature', signature.signature)

@@ -6,6 +6,7 @@ import { BODY_TYPE_LABEL, FUEL_TYPE_LABEL, TRANSMISSION_LABEL, labelOf } from '.
 import styles from './CarCard.module.css'
 import CompareCardFrame from '../../features/vehicle-compare/components/CompareCardFrame'
 import SaveCarButton from '../../features/saved-cars/components/SaveCarButton'
+import { cdnImage, cdnSrcSet, ImageWidth } from '../../utils/cdnImage'
 
 export default function CarCard({ car }) {
   const carId = car.vehicleCode || car.stock_code || car._id || car.id
@@ -20,7 +21,7 @@ export default function CarCard({ car }) {
     <CompareCardFrame car={car}>
       <Link to={`/xe/${encodeURIComponent(carId)}`} className={styles.card}>
         <div className={styles.imgWrap}>
-          {imageUrl && <img src={imageUrl} alt={title} className={styles.img} />}
+          {imageUrl && <img src={cdnImage(imageUrl, ImageWidth.CARD)} srcSet={cdnSrcSet(imageUrl, ImageWidth.CARD)} alt={title} loading="lazy" decoding="async" className={styles.img} />}
           {bodyType && <span className={styles.badge}>{labelOf(BODY_TYPE_LABEL, bodyType.toUpperCase())}</span>}
           {car.cpoCertificateId && (
             <span className={styles.cpoBadge} title={`Chứng nhận ${car.cpoCertificateId}`}>

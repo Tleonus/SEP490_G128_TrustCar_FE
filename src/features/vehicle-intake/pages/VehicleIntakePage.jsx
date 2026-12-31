@@ -5,6 +5,9 @@ import Icon from '../components/VehicleIntakeIcon.jsx';
 import { initialVehicleIntake } from '../constants/vehicleIntakeConstants.js';
 import { validateVehicleIntake } from '../utils/vehicleIntakeValidation.js';
 import { saveVehicleIntake } from '../api/vehicleIntakeApi.js';
+import { uploadIntakeImages } from '../utils/intakeImages.js';
+import { uploadCarImages } from '../../car-images/api/carImageApi.js';
+import { carImageErrorMessage } from '../../car-images/utils/carImageErrors.js';
 import styles from '../styles/VehicleIntake.module.css';
 
 export default function VehicleIntakePage({ onSave = saveVehicleIntake, onSaved }) {
@@ -65,9 +68,23 @@ export default function VehicleIntakePage({ onSave = saveVehicleIntake, onSaved 
     try {
       const result = await onSave(payload);
       const vehicleCode = result?.car?.vehicleCode;
+      const carId = result?.carId || result?.car?._id || result?.car?.id;
+      if (!carId && (onSaved || images.length > 0)) throw new Error('Thiếu mã định danh xe.');
+
+      const { remaining, error: imageError } = await uploadIntakeImages(carId, images, uploadCarImages);
+      const sent = images.filter((image) => !remaining.includes(image));
+      sent.forEach((image) => URL.revokeObjectURL(image.url));
+      // So theo tệp, vì người dùng có thể thêm ảnh hoặc đổi sao trong lúc đang gửi.
+      setImages((current) => current.filter((image) => !sent.some(({ file }) => file === image.file)));
+      if (imageError) {
+        setNotice({
+          type: 'error',
+          text: `Đã lưu hồ sơ xe, nhưng còn ${remaining.length} ảnh chưa tải lên được. ${carImageErrorMessage(imageError, 'Hệ thống chưa nhận ảnh.')} Bấm lưu lần nữa để gửi lại các ảnh này.`,
+        });
+        return;
+      }
+
       if (onSaved) {
-        const carId = result?.carId || result?.car?._id || result?.car?.id;
-        if (!carId) throw new Error('Thiếu mã định danh xe.');
         onSaved(carId);
         return;
       }

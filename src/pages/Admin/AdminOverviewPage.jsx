@@ -15,6 +15,7 @@ import { getCarTitle, getCoverImage } from '../../utils/car'
 import { formatDate, formatMileage, formatPrice } from '../../utils/format'
 import { CAR_STATUS_COLOR, CAR_STATUS_LABEL, labelOf } from '../../utils/constants'
 import styles from './AdminOverviewPage.module.css'
+import { cdnImage, ImageWidth } from '../../utils/cdnImage'
 
 // Keep requests bounded and stable; counts come from pagination metadata.
 const ALL_CARS_FILTERS = { page: 1, limit: 1 }
@@ -65,7 +66,7 @@ function RecentVehicle({ car }) {
         {image ? (
           <img
             className={styles.vehicleImage}
-            src={image}
+            src={cdnImage(image, ImageWidth.SMALL)}
             alt={title}
             width="88"
             height="64"

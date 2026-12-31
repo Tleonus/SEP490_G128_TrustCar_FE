@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { LeftOutlined, PictureOutlined, RightOutlined } from '@ant-design/icons'
 import PhotoLightbox from './PhotoLightbox'
 import styles from '../gallery.module.css'
+import { cdnImage, ImageWidth } from '../../../utils/cdnImage'
 
 /**
  * Ảnh xe ở đầu bảng thông số: ảnh lớn có nút trước / sau và số thứ tự, dải ảnh nhỏ bên dưới.
@@ -31,7 +32,7 @@ export default function PhotoGallery({ photos, title }) {
     <div className={styles.gallery}>
       <div className={styles.stage}>
         <button type="button" className={styles.main} onClick={() => setZoom(true)} aria-label="Phóng to ảnh">
-          <img src={photos[index]} alt={`${title} – ảnh ${index + 1}`} />
+          <img src={cdnImage(photos[index], ImageWidth.MEDIUM)} alt={`${title} – ảnh ${index + 1}`} />
         </button>
         {count > 1 && (
           <>
@@ -46,7 +47,7 @@ export default function PhotoGallery({ photos, title }) {
           {photos.map((src, i) => (
             <button key={src} type="button" className={i === index ? styles.thumbOn : styles.thumb} onClick={() => setIndex(i)}
               aria-label={`Ảnh ${i + 1}`}>
-              <img src={src} alt="" loading="lazy" />
+              <img src={cdnImage(src, ImageWidth.THUMB)} alt="" loading="lazy" />
             </button>
           ))}
         </div>

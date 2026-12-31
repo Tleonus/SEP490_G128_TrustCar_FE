@@ -10,6 +10,7 @@ import { TEMPLATE_LABELS } from '../data/inspectionForm'
 import { getInspectionCarTitle } from '../data/inspectionVehicle'
 import { CAR_STATUS_META } from '../constants/inspectionConstants'
 import styles from '../styles/InspectionDetailPage.module.css'
+import { cdnImage, ImageWidth } from '../../../utils/cdnImage'
 
 export default function InspectionCarSummary({ car, templateKey, children }) {
   if (!car) return null
@@ -22,7 +23,7 @@ export default function InspectionCarSummary({ car, templateKey, children }) {
   return (
     <section className={styles.summary} aria-labelledby="car-summary-title">
       {image && <div className={styles.summaryMedia}>
-        <img src={image} alt={title} className={styles.summaryImage} />
+        <img src={cdnImage(image, ImageWidth.CARD)} alt={title} className={styles.summaryImage} />
       </div>}
 
       <div className={styles.summaryBody}>

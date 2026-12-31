@@ -3,6 +3,7 @@ import { CheckCircleFilled, CloseCircleFilled, InfoCircleOutlined } from '@ant-d
 import EvidencePhoto from './EvidencePhoto'
 import { REPORT_LEVEL } from '../constants/cpoCertificateConstants'
 import styles from '../styles/CpoCertificateDetailPage.module.css'
+import { cdnImage, ImageWidth } from '../../../utils/cdnImage'
 
 /**
  * Kết quả 5 nhóm kiểm định. FULL: dấu tích, hạng mục đã kiểm, lỗi nhỏ, ảnh theo nhóm.
@@ -65,7 +66,7 @@ export function PhotoGrid({ photos, alt, forPrint = false }) {
     return (
       <div className={styles.photoGrid}>
         {photos.map((src, i) => (
-          <img key={`${src}-${i}`} src={src} alt={`${alt} (${i + 1})`} className={styles.photo} />
+          <img key={`${src}-${i}`} src={cdnImage(src, ImageWidth.MEDIUM)} alt={`${alt} (${i + 1})`} className={styles.photo} />
         ))}
       </div>
     )

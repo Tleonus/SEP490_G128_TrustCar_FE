@@ -37,6 +37,7 @@ export default function ContractPayment({ request, busy, disabled, onRecord }) {
   const [confirming, setConfirming] = useState(false)
   const [received, setReceived] = useState(false)
   const amountVnd = request.contract.versions.at(-1).terms.payableVnd
+  const { signedOn } = request.contract.signature
   const transfer = input.method === 'TRANSFER'
 
   function change(values) {
@@ -44,7 +45,7 @@ export default function ContractPayment({ request, busy, disabled, onRecord }) {
     setErrors(null)
   }
   function check() {
-    const found = findPaymentErrors(input, today)
+    const found = findPaymentErrors(input, { today, signedOn })
     setErrors(found)
     setReceived(false)
     if (!found) setConfirming(true)
@@ -65,7 +66,7 @@ export default function ContractPayment({ request, busy, disabled, onRecord }) {
           {errors?.method && <small className={shared.errorText}>{errors.method}</small>}
         </div>
         <Field id="payment-day" label="Ngày nhận" required error={errors?.receivedOn}>
-          <Input id="payment-day" type="date" size="large" max={today} value={input.receivedOn} disabled={disabled}
+          <Input id="payment-day" type="date" size="large" min={signedOn} max={today} value={input.receivedOn} disabled={disabled}
             status={errors?.receivedOn ? 'error' : undefined} onChange={(event) => change({ receivedOn: event.target.value })} />
         </Field>
         {transfer && <Field id="payment-reference" label="Mã giao dịch" required error={errors?.reference}>

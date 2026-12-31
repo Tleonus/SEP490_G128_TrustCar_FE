@@ -30,6 +30,7 @@ import CaptionComposerModal from '../../features/marketing-caption/components/Ca
 import PriceHistoryModal from '../../features/price-policy/components/PriceHistoryModal'
 import { ADMIN_PATHS } from '../../router/paths'
 import styles from './AdminCarsPage.module.css'
+import { cdnImage, ImageWidth } from '../../utils/cdnImage'
 
 /** Ảnh chính của xe (Backend coi ảnh chính là ảnh dùng khi chia sẻ), dùng cho modal bài đăng. */
 function primaryImageUrl(car) {
@@ -213,7 +214,7 @@ export default function AdminCarsPage() {
                   <tr key={car.vehicleCode || car._id}>
                     <td className={styles.colImage}>
                       {image ? (
-                        <img src={image} alt={getCarTitle(car)} className={styles.thumb} />
+                        <img src={cdnImage(image, ImageWidth.THUMB)} loading="lazy" decoding="async" alt={getCarTitle(car)} className={styles.thumb} />
                       ) : (
                         <div className={styles.thumbPlaceholder} />
                       )}

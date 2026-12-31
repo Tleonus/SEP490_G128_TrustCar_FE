@@ -22,6 +22,7 @@ import {
   isTargetReached,
 } from '../utils/savedCars'
 import styles from './SavedCarItem.module.css'
+import { cdnImage, ImageWidth } from '../../../utils/cdnImage'
 
 function Sparkline({ history, direction }) {
   const points = history.map((h) => h.price)
@@ -71,7 +72,7 @@ export default function SavedCarItem({ item, onEditAlert, onRemove }) {
     <article className={cardClass}>
       <Link to={detailUrl} className={styles.media} tabIndex={-1} aria-hidden="true">
         {item.image ? (
-          <img src={item.image} alt="" loading="lazy" />
+          <img src={cdnImage(item.image, ImageWidth.CARD)} alt="" loading="lazy" />
         ) : (
           <div className={styles.noImage}>
             <span className={styles.noImageIcon}><CarOutlined /></span>

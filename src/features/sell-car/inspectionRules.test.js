@@ -1,21 +1,21 @@
 import { describe, expect, test } from 'vitest'
 import {
-  choiceLabel, findOfferErrors, hasUnsavedInspection, initialInspection, inspectionCommand, inspectionProgress, offerCommand,
+  choiceLabel, findOfferErrors, hasUnsavedInspection, initialInspection, inspectionCommand, inspectionProgress, lowerThanDeclared, offerCommand,
   photoRoom, photosOfItem,
 } from './inspectionRules'
 
 const items = [{ id: 'engine', label: 'Động cơ', firstResult: 'PASS' }, { id: 'brake', label: 'Phanh', firstResult: null }]
-const empty = { items: items.map(({ id }) => ({ id, result: null, note: null })), mileage: null, priceVnd: null, conclusion: null, note: null }
+const empty = { items: items.map(({ id }) => ({ id, score: null, note: null })), mileage: null, priceVnd: null, conclusion: null, note: null }
 const complete = {
-  mileage: 0, priceVnd: 1, conclusion: 'PASS', note: ' tốt ',
-  items: [{ id: 'engine', result: 'PASS', note: '' }, { id: 'brake', result: 'FAIL', note: 'Mòn má phanh' }],
+  mileage: 0, priceVnd: 520000000, conclusion: 'PASS', note: ' tốt ',
+  items: [{ id: 'engine', score: 8, note: '' }, { id: 'brake', score: 4, note: 'Mòn má phanh' }],
 }
 
 describe('nội dung thẩm định lần 2', () => {
   test('mở lại bản nháp, mục mới thì để trống', () => {
-    expect(initialInspection({ inspection: { items, draft: { ...empty, mileage: 10, items: [{ id: 'brake', result: 'FAIL', note: 'x' }] } } })).toEqual({
+    expect(initialInspection({ inspection: { items, draft: { ...empty, mileage: 10, items: [{ id: 'brake', score: 4, note: 'x' }] } } })).toEqual({
       mileage: 10, priceVnd: null, conclusion: null, note: '',
-      items: [{ id: 'engine', result: null, note: '' }, { id: 'brake', result: 'FAIL', note: 'x' }],
+      items: [{ id: 'engine', score: null, note: '' }, { id: 'brake', score: 4, note: 'x' }],
     })
   })
 
@@ -39,20 +39,25 @@ describe('chặn gửi giá mua', () => {
   test.each([
     [{ mileage: null }, 'inspection-mileage'], [{ mileage: 1.5 }, 'inspection-mileage'], [{ mileage: -1 }, 'inspection-mileage'],
     [{ priceVnd: null }, 'inspection-priceVnd'], [{ priceVnd: 0 }, 'inspection-priceVnd'],
-    [{ items: [complete.items[0], { id: 'brake', result: null, note: '' }] }, 'inspection-item-brake'],
-    [{ items: [complete.items[0], { id: 'brake', result: 'FAIL', note: ' ' }], priceVnd: null }, 'inspection-item-brake'],
+    [{ priceVnd: 520 }, 'inspection-priceVnd'], [{ mileage: 3000000 }, 'inspection-mileage'],
+    [{ items: [complete.items[0], { id: 'brake', score: null, note: '' }] }, 'inspection-item-brake'],
+    [{ items: [complete.items[0], { id: 'brake', score: 4, note: ' ' }], priceVnd: null }, 'inspection-item-brake'],
   ])('%j thì đưa tới %s', (change, first) => {
     expect(findOfferErrors({ ...complete, ...change }).first).toBe(first)
   })
 
   test('nêu mọi mục còn thiếu, không chỉ mục đầu', () => {
-    const errors = findOfferErrors({ ...complete, items: complete.items.map((item) => ({ ...item, result: null })) })
+    const errors = findOfferErrors({ ...complete, items: complete.items.map((item) => ({ ...item, score: null })) })
     expect(Object.keys(errors.items)).toEqual(['engine', 'brake'])
   })
 })
 
+test.each([[30000, 42000, true], [42000, 42000, false], [50000, 42000, false], [null, 42000, false], [30000, null, false], [30000, undefined, false]])(
+  'nhập %j, khách khai %j: cảnh báo %s', (mileage, declared, warned) => expect(lowerThanDeclared(mileage, declared)).toBe(warned),
+)
+
 test('tiến độ, ảnh từng mục và chỗ còn lại', () => {
-  expect(inspectionProgress([{ result: 'PASS' }, { result: null }])).toBe('Đã có kết quả 1/2 mục')
+  expect(inspectionProgress([{ score: 7 }, { score: null }])).toBe('Đã chấm 1/2 mục')
   const photos = [{ id: '1', itemId: 'engine' }, { id: '2', itemId: 'brake' }]
   expect(photosOfItem(photos, 'brake')).toEqual([photos[1]])
   expect(photoRoom(photos, [{ itemId: 'engine' }], 'engine')).toBe(1)

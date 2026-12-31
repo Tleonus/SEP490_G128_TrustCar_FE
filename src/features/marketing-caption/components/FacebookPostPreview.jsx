@@ -8,6 +8,7 @@
 import { getCarTitle } from '../../../utils/car'
 import { truncateCaption } from '../utils/captionText'
 import styles from '../styles/CaptionComposer.module.css'
+import { cdnImage, ImageWidth } from '../../../utils/cdnImage'
 
 export default function FacebookPostPreview({ car, imageUrl, caption, hashtags, placeholder }) {
   const pageName = getCarTitle(car) || 'TrustCar'
@@ -31,7 +32,7 @@ export default function FacebookPostPreview({ car, imageUrl, caption, hashtags, 
 
       <div className={styles.fbImage}>
         {imageUrl
-          ? <img src={imageUrl} alt={`Ảnh chia sẻ xe ${pageName}`} />
+          ? <img src={cdnImage(imageUrl, ImageWidth.MEDIUM)} alt={`Ảnh chia sẻ xe ${pageName}`} />
           : <span className={styles.fbImageEmpty}>Chưa có ảnh chia sẻ</span>}
       </div>
     </figure>
