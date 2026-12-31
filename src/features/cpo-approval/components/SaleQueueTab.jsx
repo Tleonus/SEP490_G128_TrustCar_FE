@@ -21,6 +21,7 @@ import { formatMileage, formatPrice } from '../../../utils/format'
 import { CAR_STATUS_META } from '../../inspection/constants/inspectionConstants'
 import { APPROVAL_PAGE_SIZE, SALE_QUEUE_STATUS } from '../constants/approvalConstants'
 import styles from '../styles/ApprovalPage.module.css'
+import { cdnImage, ImageWidth } from '../../../utils/cdnImage'
 
 export default function SaleQueueTab() {
   const { notification } = App.useApp()
@@ -70,7 +71,7 @@ export default function SaleQueueTab() {
         return (
           <span className={styles.carCell}>
             {image
-              ? <img src={image} alt="" className={styles.thumb} />
+              ? <img src={cdnImage(image, ImageWidth.THUMB)} alt="" loading="lazy" decoding="async" className={styles.thumb} />
               : <span className={styles.thumbPlaceholder} aria-hidden="true" />}
             <span className={styles.carText}>
               <strong>{getCarTitle(car) || '—'}</strong>

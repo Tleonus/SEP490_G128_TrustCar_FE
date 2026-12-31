@@ -29,6 +29,8 @@ import api from '../../services/api'
 import { ADMIN_PATHS } from '../../router/paths'
 import { getCarTitle } from '../../utils/car'
 import styles from './EditCarPage.module.css'
+import { cdnImage, ImageWidth } from '../../utils/cdnImage'
+import { uploadCarImages } from '../../features/car-images/api/carImageApi'
 
 const { TextArea } = Input
 
@@ -199,13 +201,8 @@ export default function EditCarPage() {
     }
 
     setUploading(true)
-    const formData = new FormData()
-    formData.append('images', file)
-
     try {
-      await api.post(`/manage/cars/${id}/images`, formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      })
+      await uploadCarImages(id, [file])
 
       message.success('Đã thêm ảnh mới')
 
@@ -516,7 +513,7 @@ export default function EditCarPage() {
             <div className={styles.imageGrid}>
               {car.images?.map((image, index) => (
                 <div key={image._id || index} className={styles.imageItem}>
-                  <img src={image.url} alt={`Xe ${index + 1}`} className={styles.carImage} />
+                  <img src={cdnImage(image.url, ImageWidth.SMALL)} alt={`Xe ${index + 1}`} className={styles.carImage} />
                   {index === 0 && <div className={styles.primaryBadge}>Ảnh chính</div>}
                   <Button
                     type="primary"

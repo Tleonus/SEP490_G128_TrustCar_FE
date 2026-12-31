@@ -26,6 +26,7 @@ import {
   getOriginBadgeMeta,
 } from '../constants/blogConstants'
 import styles from '../styles/PublicBlogPage.module.css'
+import { cdnImage, ImageWidth } from '../../../utils/cdnImage'
 
 const PAGE_SIZE = 9
 
@@ -206,7 +207,7 @@ export default function PublicBlogPage() {
             <article className={styles.featuredMain}>
               <Link to={`/tin-tuc/${mainFeatured.slug}`} className={styles.featuredCoverLink}>
                 <img
-                  src={mainFeatured.coverImage || DEFAULT_BLOG_COVER}
+                  src={cdnImage(mainFeatured.coverImage, ImageWidth.LARGE) || DEFAULT_BLOG_COVER}
                   alt={mainFeatured.title}
                   className={styles.featuredCover}
                 />
@@ -250,7 +251,7 @@ export default function PublicBlogPage() {
                   <article key={post._id} className={styles.sideCard}>
                     <Link to={`/tin-tuc/${post.slug}`} className={styles.sideThumbWrap}>
                       <img
-                        src={post.coverImage || DEFAULT_BLOG_COVER}
+                        src={cdnImage(post.coverImage, ImageWidth.CARD) || DEFAULT_BLOG_COVER}
                         alt={post.title}
                         className={styles.sideThumb}
                       />
@@ -307,7 +308,7 @@ export default function PublicBlogPage() {
                       <article key={post._id} className={styles.card}>
                         <Link to={`/tin-tuc/${post.slug}`} className={styles.cardCoverWrap}>
                           <img
-                            src={post.coverImage || DEFAULT_BLOG_COVER}
+                            src={cdnImage(post.coverImage, ImageWidth.CARD) || DEFAULT_BLOG_COVER}
                             alt={post.title}
                             className={styles.cardCover}
                             loading="lazy"

@@ -8,6 +8,7 @@ import { CarStateBadge } from '../components/DepositStatusBadge'
 import { CAR_STATE } from '../constants/depositConstants'
 import { formatVnd } from '../utils/depositFormat'
 import styles from '../styles/Deposit.module.css'
+import { cdnImage, ImageWidth } from '../../../utils/cdnImage'
 
 /**
  * Trang đặt cọc giữ xe: /xe/:carKey/dat-coc
@@ -58,7 +59,7 @@ export default function CarDepositPage() {
 
         <div className={styles.depositLayout}>
           <div className={styles.carCard}>
-            {cover?.url ? <img src={cover.url} alt={title} className={styles.carCardImg} /> : <div className={styles.carCardImg} />}
+            {cover?.url ? <img src={cdnImage(cover.url, ImageWidth.CARD)} alt={title} className={styles.carCardImg} /> : <div className={styles.carCardImg} />}
             <div className={styles.carCardBody}>
               <h2 className={styles.carCardTitle}>{title}</h2>
               <div><CarStateBadge state={status.state} /></div>

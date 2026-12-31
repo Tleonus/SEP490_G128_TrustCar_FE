@@ -4,6 +4,7 @@ import { CarOutlined, CloseOutlined, PlusOutlined } from '@ant-design/icons'
 import { useCompareStore } from '../store/useCompareStore'
 import { COMPARE_PATH, MAX_COMPARE, MIN_COMPARE } from '../constants/compareConstants'
 import styles from './CompareBar.module.css'
+import { cdnImage, ImageWidth } from '../../../utils/cdnImage'
 
 /**
  * Thanh so sánh cố định ở đáy màn hình: hiện các xe đã chọn (tối đa 3 ô), "Thêm xe",
@@ -37,7 +38,7 @@ export default function CompareBar() {
               item ? (
                 <li className={styles.slot} key={item.id}>
                   <span className={styles.thumb}>
-                    {item.image ? <img src={item.image} alt="" /> : <CarOutlined />}
+                    {item.image ? <img src={cdnImage(item.image, ImageWidth.THUMB)} alt="" /> : <CarOutlined />}
                   </span>
                   <span className={styles.title} title={item.title}>{item.title}</span>
                   <button

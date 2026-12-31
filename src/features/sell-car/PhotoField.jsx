@@ -1,32 +1,19 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useRef } from 'react'
 import { CameraOutlined, DeleteOutlined, PictureOutlined, ReloadOutlined } from '@ant-design/icons'
 import { Button, Image, Tag } from 'antd'
 import { FormField } from './DynamicField'
 import { liveValuationApi } from './liveValuationApi'
 import PhotoIllustration from './PhotoIllustration'
 import { PHOTO_TYPES, photoIdsOf, roomFor } from './photoRules'
-import { useLoad } from './useLoad'
+import { PrivatePhoto } from './PrivatePhoto'
 import styles from './PhotoSection.module.css'
 
 const ACCEPT = PHOTO_TYPES.join(',')
 
 /** Ảnh đã lưu từ lần trước, đọc qua API vì không có đường dẫn công khai. */
 export function SavedPhoto({ assessmentId, evidenceId, alt }) {
-  const load = useCallback((options) => liveValuationApi.readEvidence(assessmentId, evidenceId, options), [assessmentId, evidenceId])
-  const { data: blob, error, reload } = useLoad(load)
-  const [url, setUrl] = useState(null)
-  useEffect(() => {
-    if (!blob) return undefined
-    const next = URL.createObjectURL(blob)
-    const frame = requestAnimationFrame(() => setUrl(next))
-    return () => {
-      cancelAnimationFrame(frame)
-      URL.revokeObjectURL(next)
-    }
-  }, [blob])
-  if (url) return <Image src={url} alt={alt} width="100%" />
-  if (error) return <Button type="text" size="small" icon={<ReloadOutlined />} onClick={reload}>Mở lại ảnh</Button>
-  return <span role="status">Đang mở ảnh…</span>
+  const read = useCallback((options) => liveValuationApi.readEvidence(assessmentId, evidenceId, options), [assessmentId, evidenceId])
+  return <PrivatePhoto read={read} label={alt} waiting={<span role="status">Đang mở ảnh…</span>} />
 }
 
 function SentPhoto({ id, alt, preview, assessmentId, removing, disabled, onRetake, onRemove }) {
@@ -49,7 +36,7 @@ function PendingPhoto({ item, alt, disabled, onRetry, onDismiss }) {
   return (
     <li className={styles.tile}>
       <div className={styles.frame} data-dimmed={!failed} data-failed={failed}>
-        {unusable ? <PictureOutlined aria-hidden="true" /> : <img src={item.url} alt={alt} />}
+        {unusable || !item.url ? <PictureOutlined aria-hidden="true" /> : <img src={item.url} alt={alt} />}
         {!failed && <span className={styles.sending}>{item.status === 'sending' ? 'Đang gửi…' : 'Chờ gửi'}</span>}
       </div>
       {failed && <>

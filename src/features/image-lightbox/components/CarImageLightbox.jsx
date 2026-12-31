@@ -32,6 +32,7 @@ import {
 } from '../utils/lightboxMath'
 import { DOUBLE_CLICK_ZOOM, MAX_ZOOM, MIN_ZOOM, WHEEL_STEP, ZOOM_STEP } from '../constants/lightboxConstants'
 import styles from '../styles/CarImageLightbox.module.css'
+import { cdnImage, ImageWidth } from '../../../utils/cdnImage'
 
 const RESET_VIEW = { scale: MIN_ZOOM, offset: { x: 0, y: 0 } }
 
@@ -354,7 +355,7 @@ export default function CarImageLightbox({ images, index = 0, onClose, onIndexCh
       >
         <img
           key={current?.url}
-          src={current?.url}
+          src={cdnImage(current?.url, ImageWidth.FULL)}
           alt={current?.caption || 'Ảnh xe phóng to'}
           className={styles.image}
           style={{
@@ -406,7 +407,7 @@ export default function CarImageLightbox({ images, index = 0, onClose, onIndexCh
                 className={`${styles.thumb} ${idx === active ? styles.thumbActive : ''}`}
                 onClick={() => goTo(idx)}
               >
-                <img src={image.url} alt="" />
+                <img src={cdnImage(image.url, ImageWidth.THUMB)} alt="" />
               </button>
             ))}
           </div>

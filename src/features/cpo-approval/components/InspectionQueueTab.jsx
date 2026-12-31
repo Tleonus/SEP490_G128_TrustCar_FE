@@ -22,6 +22,7 @@ import { formatMileage } from '../../../utils/format'
 import { CAR_STATUS_META } from '../../inspection/constants/inspectionConstants'
 import { APPROVAL_PAGE_SIZE, INSPECTION_QUEUE_STATUS } from '../constants/approvalConstants'
 import styles from '../styles/ApprovalPage.module.css'
+import { cdnImage, ImageWidth } from '../../../utils/cdnImage'
 
 const MISSING_API_HINT = 'Backend chưa có API duyệt/trả lại biên bản (PUT /inspections/:id/approve và /reject). Hiện biên bản được chấm tự động khi Sale gửi.'
 
@@ -51,7 +52,7 @@ export default function InspectionQueueTab() {
         return (
           <span className={styles.carCell}>
             {image
-              ? <img src={image} alt="" className={styles.thumb} />
+              ? <img src={cdnImage(image, ImageWidth.THUMB)} alt="" loading="lazy" decoding="async" className={styles.thumb} />
               : <span className={styles.thumbPlaceholder} aria-hidden="true" />}
             <span className={styles.carText}>
               <strong>{getCarTitle(car) || '—'}</strong>

@@ -1,6 +1,4 @@
-import { useEffect, useState } from 'react'
-import { CameraOutlined } from '@ant-design/icons'
-import { Alert, Button, Image, InputNumber, Tag } from 'antd'
+import { Alert, Button, InputNumber, Tag } from 'antd'
 import { statusView } from './sellRequestRules'
 import styles from './SellCar.module.css'
 
@@ -63,27 +61,6 @@ export function PriceInput({ id, value, disabled, invalid = false, onChange }) {
       formatter={(next) => (next ? String(next).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '')}
       parser={(next) => next?.replace(/\D/g, '') ?? ''} />
   )
-}
-
-function usePhotoUrl(photo) {
-  const blob = photo?.file
-  const [preview, setPreview] = useState(null)
-  useEffect(() => {
-    if (!blob) return undefined
-    const url = URL.createObjectURL(blob)
-    const frame = requestAnimationFrame(() => setPreview({ blob, url }))
-    return () => {
-      cancelAnimationFrame(frame)
-      URL.revokeObjectURL(url)
-    }
-  }, [blob])
-  return preview?.blob === blob ? preview?.url : undefined
-}
-
-export function Photo({ photo, label }) {
-  const url = usePhotoUrl(photo)
-  if (!url) return <span className={styles.photoPlaceholder}><CameraOutlined aria-hidden="true" /></span>
-  return <Image src={url} alt={label} width="100%" rootClassName={styles.zoomPhoto} />
 }
 
 /**

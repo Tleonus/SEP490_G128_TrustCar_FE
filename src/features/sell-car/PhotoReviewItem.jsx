@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Button, Image, Input } from 'antd'
+import { Button, Input } from 'antd'
 import { DeleteOutlined } from '@ant-design/icons'
 import { reviewItemId } from './photoReviewRules'
+import { PhotoGroup } from './PrivatePhoto'
 import { StaffPhoto } from './StaffPhotos'
 import ScorePicker from './ScorePicker'
 import { needsReason } from './scoreRules'
@@ -13,17 +14,17 @@ import shared from './SellCar.module.css'
 function ReviewPhotos({ requestId, label, photoIds }) {
   const [current, setCurrent] = useState(photoIds[0])
   return (
-    <Image.PreviewGroup>
+    <PhotoGroup>
       <div className={styles.photos}>
         {photoIds.map((id, index) => (
           <div key={id} className={styles.photo} data-current={id === current}>
-            <StaffPhoto requestId={requestId} photoId={id} label={`${label}, ảnh ${index + 1}`} />
+            <StaffPhoto size="view" requestId={requestId} photoId={id} label={`${label}, ảnh ${index + 1}`} />
             {id !== current && <button type="button" className={styles.pick} aria-label={`Xem lớn ảnh ${index + 1} của ${label}`} onClick={() => setCurrent(id)} />}
           </div>
         ))}
         {photoIds.length > 1 && <small className={styles.position}>Ảnh {photoIds.indexOf(current) + 1}/{photoIds.length}</small>}
       </div>
-    </Image.PreviewGroup>
+    </PhotoGroup>
   )
 }
 

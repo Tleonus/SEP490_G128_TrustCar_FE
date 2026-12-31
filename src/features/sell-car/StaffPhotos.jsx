@@ -1,16 +1,12 @@
 import { useCallback } from 'react'
-import { Button, Image } from 'antd'
 import { groupPhotos } from './photoRules'
-import { Photo } from './SellCarCommon'
+import { PhotoGroup, PrivatePhoto } from './PrivatePhoto'
 import { staffSellRequestApi } from './sellRequestApi'
-import { useLoad } from './useLoad'
 import styles from './PhotoSection.module.css'
 
-export function StaffPhoto({ requestId, photoId, label }) {
-  const load = useCallback((options) => staffSellRequestApi.readEvidence(requestId, photoId, options), [requestId, photoId])
-  const { data, error, reload } = useLoad(load)
-  if (error) return <Button size="small" onClick={reload}>Tải lại ảnh</Button>
-  return <Photo photo={data && { file: data }} label={label} />
+export function StaffPhoto({ requestId, photoId, label, size }) {
+  const read = useCallback((options) => staffSellRequestApi.readEvidence(requestId, photoId, options), [requestId, photoId])
+  return <PrivatePhoto read={read} label={label} size={size} />
 }
 
 export function NotSentPhotos({ items = [] }) {
@@ -26,7 +22,7 @@ export function NotSentPhotos({ items = [] }) {
 export default function StaffPhotos({ requestId, evidence, notSent }) {
   return (
     <>
-      <Image.PreviewGroup>
+      <PhotoGroup>
         <div className={styles.staffGroups}>
           {groupPhotos(evidence).map(({ id, label, photos }) => (
             <section key={id} data-many={photos.length > 1}>
@@ -39,7 +35,7 @@ export default function StaffPhotos({ requestId, evidence, notSent }) {
             </section>
           ))}
         </div>
-      </Image.PreviewGroup>
+      </PhotoGroup>
       {evidence.length === 0 && <p>Khách không gửi ảnh nào.</p>}
       <NotSentPhotos items={notSent} />
     </>

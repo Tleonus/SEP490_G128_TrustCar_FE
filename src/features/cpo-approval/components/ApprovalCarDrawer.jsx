@@ -16,6 +16,7 @@ import { getCarTitle, sortCarImages } from '../../../utils/car'
 import { formatDate, formatMileage, formatPrice } from '../../../utils/format'
 import { CAR_STATUS_META } from '../../inspection/constants/inspectionConstants'
 import styles from '../styles/ApprovalPage.module.css'
+import { cdnImage, ImageWidth } from '../../../utils/cdnImage'
 
 const TRANSMISSION_LABEL = { MANUAL: 'Số sàn', AUTOMATIC: 'Số tự động', CVT: 'Vô cấp', DCT: 'Ly hợp kép' }
 const FUEL_LABEL = { GASOLINE: 'Xăng', DIESEL: 'Dầu', HYBRID: 'Hybrid', ELECTRIC: 'Điện', LPG: 'Gas' }
@@ -68,7 +69,8 @@ export default function ApprovalCarDrawer({ carId, open, onClose, extra }) {
                 {images.map((image) => (
                   <Image
                     key={image._id || image.url}
-                    src={image.url}
+                    src={cdnImage(image.url, ImageWidth.SMALL)}
+                    preview={{ src: cdnImage(image.url, ImageWidth.FULL) }}
                     alt={image.caption || getCarTitle(car)}
                     className={styles.photoThumb}
                   />

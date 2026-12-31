@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import {
-  canRetryPhoto, fitWithin, groupPhotos, missingPhotoIds, photoErrorText, photoFailure, photoProgress, photosRequiredBy, roomFor, sendingTo,
+  canRetryPhoto, groupPhotos, missingPhotoIds, photoErrorText, photoFailure, photoProgress, photosRequiredBy, roomFor, sendingTo,
 } from './photoRules'
 
 const photo = (id, required, maxCount = 2) => ({ id, type: 'IMAGE', required, config: { minCount: required ? 1 : 0, maxCount } })
@@ -34,12 +34,6 @@ describe('tiến độ và mục thiếu', () => {
     expect(roomFor(fields.at(-1), { extra: ['a', 'b'] }, 2)).toBe(1)
     expect(roomFor(fields[1], { r1: ['a', 'b'] }, 1)).toBe(0)
   })
-})
-
-test.each([
-  [[4000, 3000], [2560, 1920]], [[3000, 4000], [1920, 2560]], [[2560, 100], [2560, 100]], [[800, 600], [800, 600]], [[10000, 1], [2560, 1]],
-])('thu ảnh %j còn %j', ([width, height], [toWidth, toHeight]) => {
-  expect(fitWithin(width, height)).toEqual({ width: toWidth, height: toHeight })
 })
 
 describe('lỗi ảnh', () => {

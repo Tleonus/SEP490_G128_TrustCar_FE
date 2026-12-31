@@ -29,6 +29,7 @@ import sedanThumb2 from '../../assets/cars/sedan2.jpg'
 import pickupThumb from '../../assets/cars/pickup1.jpg'
 import hatchbackThumb from '../../assets/cars/hatchback1.jpg'
 import styles from './SmartCarSearchBox.module.css'
+import { cdnImage, ImageWidth } from '../../utils/cdnImage'
 
 const LIGHT_THEME = { algorithm: theme.defaultAlgorithm }
 
@@ -394,7 +395,7 @@ export default function SmartCarSearchBox({
                       navigate(`/xe/${encodeURIComponent(code)}`)
                     }}
                   >
-                    <img src={imgUrl} alt="" className={styles.carThumb} />
+                    <img src={cdnImage(imgUrl, ImageWidth.THUMB)} alt="" className={styles.carThumb} />
                     <div className={styles.carInfo}>
                       <div className={styles.carTitle}>{getCarTitle(car)}</div>
                       <div className={styles.carMeta}>

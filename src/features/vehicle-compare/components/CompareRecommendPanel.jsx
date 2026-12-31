@@ -32,6 +32,7 @@ import {
   titleOfCar,
 } from '../utils/compareInsights'
 import styles from './CompareRecommendPanel.module.css'
+import { cdnImage, ImageWidth } from '../../../utils/cdnImage'
 
 const PREFERENCE_ICONS = {
   overall: <TrophyFilled />,
@@ -351,7 +352,7 @@ export default function CompareRecommendPanel({
                       <div className={styles.aiCarCardTop}>
                         <div className={styles.aiCarThumb}>
                           {imgUrl ? (
-                            <img src={imgUrl} alt={titleOfCar(car)} />
+                            <img src={cdnImage(imgUrl, ImageWidth.CARD)} alt={titleOfCar(car)} />
                           ) : (
                             <div className={styles.noPhoto}>TrustCar</div>
                           )}
@@ -434,7 +435,7 @@ export default function CompareRecommendPanel({
                     <div className={styles.matchupCar}>
                       <div className={styles.matchupImg}>
                         {primaryImageOf(carA) ? (
-                          <img src={primaryImageOf(carA)} alt={titleOfCar(carA)} />
+                          <img src={cdnImage(primaryImageOf(carA), ImageWidth.CARD)} alt={titleOfCar(carA)} />
                         ) : (
                           <span>Xe #1</span>
                         )}
@@ -448,7 +449,7 @@ export default function CompareRecommendPanel({
                     <div className={styles.matchupCar}>
                       <div className={styles.matchupImg}>
                         {primaryImageOf(carB) ? (
-                          <img src={primaryImageOf(carB)} alt={titleOfCar(carB)} />
+                          <img src={cdnImage(primaryImageOf(carB), ImageWidth.CARD)} alt={titleOfCar(carB)} />
                         ) : (
                           <span>Xe #2</span>
                         )}
@@ -513,7 +514,7 @@ export default function CompareRecommendPanel({
                 <article key={car._id} className={styles.simCard}>
                   <div className={styles.simPhotoWrap}>
                     {imgUrl ? (
-                      <img src={imgUrl} alt={titleOfCar(car)} className={styles.simPhoto} />
+                      <img src={cdnImage(imgUrl, ImageWidth.CARD)} alt={titleOfCar(car)} className={styles.simPhoto} />
                     ) : (
                       <div className={styles.noPhoto}>TrustCar</div>
                     )}

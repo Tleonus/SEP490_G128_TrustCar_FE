@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Button, Image } from 'antd'
 import { PictureOutlined, ReloadOutlined } from '@ant-design/icons'
 import styles from '../styles/CpoCertificateDetailPage.module.css'
+import { cdnImage, ImageWidth } from '../../../utils/cdnImage'
 
 // Thêm tham số chống cache khi tải lại; chỉ với URL http(s), không đụng URL asset/data.
 const withRetry = (src, attempt) => {
@@ -37,7 +38,8 @@ export default function EvidencePhoto({ src, alt }) {
   return (
     <Image
       key={attempt}
-      src={withRetry(src, attempt)}
+      src={withRetry(cdnImage(src, ImageWidth.CARD), attempt)}
+      preview={{ src: cdnImage(src, ImageWidth.FULL) }}
       alt={alt}
       className={styles.photo}
       rootClassName={styles.photoRoot}

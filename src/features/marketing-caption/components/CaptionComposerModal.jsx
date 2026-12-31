@@ -36,6 +36,7 @@ import {
   TONE_PRESETS,
 } from '../constants/captionConstants'
 import styles from '../styles/CaptionComposer.module.css'
+import { cdnImage, ImageWidth } from '../../../utils/cdnImage'
 
 /**
  * Ảnh cho khung preview: ảnh truyền vào (ảnh chính trong gallery của xe) → gợi ý của AI → ảnh bìa.
@@ -310,7 +311,7 @@ export default function CaptionComposerModal({ open, car, onClose, imageUrl: pre
                       className={`${styles.imageItem} ${isSelected ? styles.selected : ''}`}
                       onClick={() => toggleImageSelection(image.url)}
                     >
-                      <img src={image.url} alt={`Xe ${index + 1}`} className={styles.imageThumbnail} />
+                      <img src={cdnImage(image.url, ImageWidth.SMALL)} alt={`Xe ${index + 1}`} className={styles.imageThumbnail} />
                       <div className={styles.imageCheckbox}>
                         <input
                           type="checkbox"

@@ -32,6 +32,7 @@ import {
 import { useContactInfo } from '../../config/contactInfo'
 import { useAuthStore } from '../../store/useAuthStore'
 import styles from './ChatWidget.module.css'
+import { cdnImage, ImageWidth } from '../../utils/cdnImage'
 
 const QUESTION_CATEGORIES = [
   {
@@ -583,7 +584,7 @@ export default function ChatWidget() {
                               >
                                 <div className={styles.chatCarThumb}>
                                   {car.imageUrl ? (
-                                    <img src={car.imageUrl} alt={car.title} loading="lazy" />
+                                    <img src={cdnImage(car.imageUrl, ImageWidth.SMALL)} alt={car.title} loading="lazy" />
                                   ) : (
                                     <CarOutlined className={styles.chatCarFallbackIcon} />
                                   )}

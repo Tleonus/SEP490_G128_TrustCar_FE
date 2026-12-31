@@ -1,6 +1,7 @@
 /** Quy tắc của phần ảnh xe trong phiếu tự đánh giá. Hàm thuần, không gọi API. */
 
-export const MAX_PHOTO_EDGE = 2560
+/** Đủ để soi vết xước khi phóng to, mà ảnh gửi đi chỉ vài trăm KB. */
+export const MAX_PHOTO_EDGE = 2048
 export const MAX_PHOTO_BYTES = 5 * 1024 * 1024
 export const PHOTO_TYPES = Object.freeze(['image/jpeg', 'image/png', 'image/webp'])
 
@@ -30,15 +31,6 @@ export const roomFor = (field, answers, pendingCount = 0) => (
 
 /** Ảnh đang gửi dở của một mục thì chưa bỏ mục đó được. */
 export const sendingTo = (pending, fieldId) => pending.some((item) => item.fieldId === fieldId && item.status !== 'failed')
-
-/**
- * Kích thước sau khi thu nhỏ, giữ nguyên tỷ lệ và không phóng to ảnh nhỏ.
- * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F26
- */
-export function fitWithin(width, height, maxEdge = MAX_PHOTO_EDGE) {
-  const scale = Math.min(1, maxEdge / Math.max(width, height))
-  return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) }
-}
 
 const responseOf = (error) => error?.response?.data
 export const photoFailure = (code) => Object.assign(new Error(code), { code })

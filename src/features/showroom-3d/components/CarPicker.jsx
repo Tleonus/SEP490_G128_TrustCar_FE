@@ -4,6 +4,7 @@ import { formatPrice } from '../../../utils/format'
 import { carCoverUrl, carTitle } from '../utils/carSpecs'
 import { SHELVES, pickerList } from '../utils/shelves'
 import styles from '../panels.module.css'
+import { cdnImage, ImageWidth } from '../../../utils/cdnImage'
 
 function Row({ item, current, onPlace, onInfo }) {
   const { car, has3d } = item
@@ -13,7 +14,7 @@ function Row({ item, current, onPlace, onInfo }) {
     <li>
       <button type="button" className={has3d ? styles.pickRow : styles.pickRowOff} aria-current={onShelf || undefined}
         onClick={() => (has3d ? onPlace(car) : onInfo(car))}>
-        <span className={styles.pickThumb}>{cover ? <img src={cover} alt="" loading="lazy" /> : <CarOutlined />}</span>
+        <span className={styles.pickThumb}>{cover ? <img src={cdnImage(cover, ImageWidth.THUMB)} alt="" loading="lazy" /> : <CarOutlined />}</span>
         <span className={styles.pickText}>
           <b>{carTitle(car)}</b>
           <small>{[car.vehicleCode, car.year].filter(Boolean).join(' · ')} · {formatPrice(car.price)}</small>

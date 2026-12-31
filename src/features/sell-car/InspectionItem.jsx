@@ -1,14 +1,13 @@
 import { useCallback, useRef, useState } from 'react'
-import { Button, Image, Input } from 'antd'
+import { Button, Input } from 'antd'
 import { CameraOutlined, DeleteOutlined, FormOutlined, PictureOutlined, ReloadOutlined } from '@ant-design/icons'
 import { inspectionFieldId, MAX_ITEM_PHOTOS, photoRoom, photosOfItem } from './inspectionRules'
 import { PHOTO_TYPES } from './photoRules'
-import { Photo } from './SellCarCommon'
+import { PhotoGroup, PrivatePhoto } from './PrivatePhoto'
 import ScorePicker from './ScorePicker'
 import { byConcern, needsReason, verdictOf } from './scoreRules'
 import { ScoreTag } from './ScoreSummary'
 import { MAX_TEXT_LENGTH } from './sellRequestRules'
-import { useLoad } from './useLoad'
 import styles from './Inspection.module.css'
 import shared from './SellCar.module.css'
 
@@ -16,16 +15,14 @@ const ACCEPT = PHOTO_TYPES.join(',')
 
 /** Ảnh chỉ đọc được qua API có đăng nhập. `read` là hàm của phía khách hoặc phía nhân viên. */
 function InspectionPhoto({ read, requestId, photoId, label }) {
-  const load = useCallback((options) => read(requestId, photoId, options), [read, requestId, photoId])
-  const { data, error, reload } = useLoad(load)
-  if (error) return <Button size="small" onClick={reload}>Tải lại ảnh</Button>
-  return <Photo photo={data && { file: data }} label={label} />
+  const readPhoto = useCallback((options) => read(requestId, photoId, options), [read, requestId, photoId])
+  return <PrivatePhoto read={readPhoto} label={label} />
 }
 
 /** Kết quả đã chốt: bộ phận cần chú ý lên đầu, ảnh nằm ngay dưới từng mục. */
 export function InspectionResults({ items, photos, requestId, read }) {
   return (
-    <Image.PreviewGroup>
+    <PhotoGroup>
       <ul className={styles.results}>
         {byConcern(items).map((item) => {
           const own = photosOfItem(photos, item.id)
@@ -42,7 +39,7 @@ export function InspectionResults({ items, photos, requestId, read }) {
           )
         })}
       </ul>
-    </Image.PreviewGroup>
+    </PhotoGroup>
   )
 }
 
@@ -51,7 +48,7 @@ function PendingPhoto({ item, label, disabled, uploads }) {
   return (
     <div className={styles.photo} data-failed={failed}>
       <div className={styles.frame} data-failed={failed}>
-        <img src={item.url} alt={failed ? '' : label} />
+        {item.url ? <img src={item.url} alt={failed ? '' : label} /> : <PictureOutlined aria-hidden="true" />}
         {!failed && <span role="status">{item.status === 'sending' ? 'Đang gửi…' : 'Chờ gửi'}</span>}
       </div>
       {failed && <>

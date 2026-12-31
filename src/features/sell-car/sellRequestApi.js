@@ -1,5 +1,6 @@
 import api from '../../services/api'
 import { PAGE_ITEM } from './handoverRules'
+import { cachedPhoto } from './photoCache'
 
 /** Contract `sell-requests` 2.0.0. Envelope backend: { success, message, data, meta? }. */
 const CUSTOMER_ROOT = '/customer/sell-requests'
@@ -7,9 +8,13 @@ const STAFF_ROOT = '/staff/sell-requests'
 
 const itemPath = (root, id, action) => [root, encodeURIComponent(id), action].filter(Boolean).join('/')
 const dataOf = ({ data }) => data?.data
-const imageOf = async (root, id, path, { signal } = {}) => (
-  await api.get(itemPath(root, id, path), { responseType: 'blob', signal })
-).data
+/** `size` là 'thumb' hoặc 'view'; bỏ trống để lấy ảnh gốc. */
+const imageOf = (root, id, path, { signal, size } = {}) => {
+  const url = itemPath(root, id, path)
+  return cachedPhoto(`${url}#${size ?? ''}`, async () => (
+    await api.get(url, { params: { size }, responseType: 'blob', signal })
+  ).data)
+}
 const photoPath = (photoId) => ['inspection/photos', photoId && encodeURIComponent(photoId)].filter(Boolean).join('/')
 const handoverPath = (list, fileId) => ['handover', list, fileId && encodeURIComponent(fileId)].filter(Boolean).join('/')
 const pageOf = ({ data }) => ({ items: data?.data ?? [], meta: data?.meta ?? null })
