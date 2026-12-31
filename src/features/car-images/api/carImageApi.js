@@ -10,6 +10,8 @@
  */
 
 import api from '../../../services/api'
+import { shrinkOrKeep } from '../../../utils/shrinkImage'
+import { CAR_IMAGE_SHRINK } from '../constants/carImageConstants'
 
 const UPLOAD_TIMEOUT_MS = 60000
 
@@ -20,15 +22,16 @@ export async function getCarDetail(carId) {
 }
 
 /**
- * Upload nhiều ảnh trong một request.
+ * Nén rồi upload nhiều ảnh trong một request.
  * @param {string} carId
  * @param {File[]} files tối đa 10 file
  * @param {{ setFirstAsPrimary?: boolean }} [options]
  * @returns {Promise<Array>} images[] sau khi upload
  */
 export async function uploadCarImages(carId, files, { setFirstAsPrimary = false } = {}) {
+  const photos = await Promise.all(files.map((file) => shrinkOrKeep(file, CAR_IMAGE_SHRINK)))
   const form = new FormData()
-  files.forEach((file) => form.append('images', file))
+  photos.forEach((file) => form.append('images', file))
   form.append('setFirstAsPrimary', String(Boolean(setFirstAsPrimary)))
 
   const { data } = await api.post(`/manage/cars/${encodeURIComponent(carId)}/images`, form, {

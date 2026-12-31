@@ -14,6 +14,7 @@ import { CAR_STATUS_LABEL } from '../../../utils/constants'
 import { CAR_STATUS_META } from '../../inspection/constants/inspectionConstants'
 import { soldDateOf } from '../utils/dashboardMetrics'
 import styles from '../styles/AdminDashboardPage.module.css'
+import { cdnImage, ImageWidth } from '../../../utils/cdnImage'
 
 const LEAD_STAGE_LABEL = {
   NEW: 'Mới',
@@ -125,7 +126,7 @@ const SOLD_COLUMNS = [
       return (
         <div className={styles.carCell}>
           {image
-            ? <img src={image} alt="" width="72" height="48" loading="lazy" className={styles.carThumb} />
+            ? <img src={cdnImage(image, ImageWidth.THUMB)} alt="" width="72" height="48" loading="lazy" className={styles.carThumb} />
             : <div className={styles.carThumbEmpty} aria-hidden="true" />}
           <div className={styles.cellStack}>
             <strong>{title}</strong>
@@ -192,7 +193,7 @@ const NEW_COLUMNS = [
       return (
         <div className={styles.carCell}>
           {image
-            ? <img src={image} alt="" width="72" height="48" loading="lazy" className={styles.carThumb} />
+            ? <img src={cdnImage(image, ImageWidth.THUMB)} alt="" width="72" height="48" loading="lazy" className={styles.carThumb} />
             : <div className={styles.carThumbEmpty} aria-hidden="true" />}
           <div className={styles.cellStack}>
             <strong>{title}</strong>

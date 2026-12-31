@@ -22,11 +22,13 @@ export function usePhotoUploads(handlers) {
   const urls = useRef(new Set())
   const queue = useRef(Promise.resolve())
   const active = useRef(0)
+  const alive = useRef(true)
 
   useEffect(() => { latest.current = handlers })
   useEffect(() => {
     const created = urls.current
-    return () => { created.forEach((url) => URL.revokeObjectURL(url)) }
+    alive.current = true
+    return () => { alive.current = false; created.forEach((url) => URL.revokeObjectURL(url)) }
   }, [])
 
   const patch = useCallback((key, changes) => {
@@ -58,7 +60,7 @@ export function usePhotoUploads(handlers) {
     if (!job) return
     patch(key, { status: 'sending', message: '' })
     try {
-      job.photo ??= await preparePhoto(job.file)
+      job.photo ??= await job.ready
       if (job.replaces && job.full) {
         await removeSaved(job.fieldId, job.replaces)
         job.replaces = null
@@ -82,14 +84,20 @@ export function usePhotoUploads(handlers) {
 
   const add = useCallback((fieldId, files, { replaces = null, full = false } = {}) => {
     const items = files.map((file) => {
-      const job = { key: newKey(), fieldId, file, url: URL.createObjectURL(file), replaces, full }
-      urls.current.add(job.url)
+      // Nén trước trong lúc ảnh khác đang gửi, và xem trước bằng ảnh đã nén: ảnh gốc 12 MP làm trang bị khựng.
+      const job = { key: newKey(), fieldId, ready: preparePhoto(file), url: null, replaces, full }
       jobs.current.set(job.key, job)
+      job.ready.then((photo) => {
+        if (!alive.current) return
+        job.url = URL.createObjectURL(photo)
+        urls.current.add(job.url)
+        patch(job.key, { url: job.url })
+      }, () => {})
       return job
     })
-    setPending((current) => [...current, ...items.map(({ key, url }) => ({ key, fieldId, url, status: 'waiting', message: '' }))])
+    setPending((current) => [...current, ...items.map(({ key }) => ({ key, fieldId, url: null, status: 'waiting', message: '' }))])
     items.forEach(({ key }) => enqueue(() => send(key)))
-  }, [enqueue, send])
+  }, [enqueue, patch, send])
 
   const retry = useCallback((key) => {
     patch(key, { status: 'waiting', message: '' })

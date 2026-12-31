@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   answersLostByType, answersToSave, clearedPlace, criteriaOf, freePlace, groupAnswers, GROUP, isOpen, matchOption, missingIds,
-  missingText, placesOf, rejectedIds, stockChange, stockOptions, yearOptions, vehicleGroups, visibleFields,
+  missingText, photoNoteOf, placesOf, rejectedIds, stockChange, stockOptions, yearOptions, vehicleGroups, visibleFields,
 } from './assessmentRules'
 
 const choice = (id, label, extra) => ({ id, label, type: 'SINGLE_CHOICE', required: false, config: { options: [{ id: 'pass', label: 'Tốt' }, { id: 'fail', label: 'Có vấn đề' }] }, ...extra })
@@ -126,6 +126,17 @@ describe('lưu và xem lại', () => {
       .toEqual({ make: 'KIA', model: null, year: 2021, note_condition_1: null, photo_front: null, photo_other_1: ['p2'] })
   })
 
+  it('ghi chú ảnh đi cùng ảnh, xóa hết ảnh thì bỏ ghi chú', () => {
+    const note = text('note_photo_front', 'Ghi chú ảnh', { group: GROUP.PHOTO, part: 'note', about: 'photo_front' })
+    const all = [...fields, note]
+    expect(photoNoteOf(all, 'photo_front')).toBe(note)
+    expect(photoNoteOf(all, 'photo_other_1')).toBeUndefined()
+    expect(answersToSave(all, { photo_front: ['p1'], note_photo_front: ' Xước ' }).note_photo_front).toBe('Xước')
+    expect(answersToSave(all, { photo_front: [], note_photo_front: 'Xước' }).note_photo_front).toBeNull()
+    expect(groupAnswers(all, { photo_front: ['p1'], note_photo_front: 'Xước' }).photos[0].note).toBe('Xước')
+    expect(missingIds(all, { ...full, note_photo_front: null }, [])).toEqual([])
+  })
+
   it('đọc tên trường lỗi từ backend', () => {
     const failure = (code, errors) => ({ response: { data: { code, errors } } })
     expect(rejectedIds(failure('VALIDATION_ERROR', [{ field: 'answers.make' }, { field: 'photo_other_1_name' }, { field: 'x' }]), fields))
@@ -143,6 +154,6 @@ describe('lưu và xem lại', () => {
       { id: 'note_condition_1_body', label: 'Thân vỏ', result: null, note: null, assessed: false },
     ])
     expect(view.otherCriteria).toEqual([{ id: 'other_criterion_2_name', label: 'Lốp', result: null, note: 'Mòn' }])
-    expect(view.photos).toEqual([{ id: 'photo_front', label: 'Đầu xe', photoIds: ['p1'] }, { id: 'photo_other_1', label: 'Mâm trước', photoIds: ['p2'] }])
+    expect(view.photos).toEqual([{ id: 'photo_front', label: 'Đầu xe', photoIds: ['p1'], note: null }, { id: 'photo_other_1', label: 'Mâm trước', photoIds: ['p2'], note: null }])
   })
 })

@@ -6,7 +6,7 @@ import {
 
 const terms = {
   ownerName: 'Khách Một', ownerPhone: '0900000001', make: 'Mazda', model: 'CX-5', variant: '', year: 2021, color: 'Trắng', mileage: 42000,
-  plate: '30A-000.01', vin: 'TESTVIN', engineNumber: 'TESTENGINE', location: 'AT_SHOWROOM', minPriceVnd: 420000000, feeVnd: 15000000,
+  plate: '30A-000.01', vin: 'TESTVN00000000001', engineNumber: 'TESTENGINE01', location: 'AT_SHOWROOM', minPriceVnd: 420000000, feeVnd: 15000000,
   payableVnd: 7000000, durationDays: 90, extraTerms: '',
 }
 const user = (id, ...roleNames) => ({ _id: id, roleNames })
@@ -24,6 +24,8 @@ describe('điều khoản', () => {
 
   test.each([
     [{ ownerPhone: '123' }, 'ownerPhone'], [{ plate: ' ' }, 'plate'], [{ durationDays: 366 }, 'durationDays'], [{ feeVnd: 420000000 }, 'feeVnd'],
+    [{ plate: 'ABC' }, 'plate'], [{ vin: '123' }, 'vin'], [{ engineNumber: '.' }, 'engineNumber'], [{ ownerName: '123' }, 'ownerName'],
+    [{ year: 1979 }, 'year'], [{ year: 2100 }, 'year'], [{ mileage: 2000001 }, 'mileage'], [{ minPriceVnd: 100000000001 }, 'minPriceVnd'],
     [{ payableVnd: 4999999 }, 'payableVnd'], [{ payableVnd: 10000001 }, 'payableVnd'], [{ feeVnd: 6000000 }, 'payableVnd'], [{ location: null }, 'location'],
   ])('%j sai ở ô %s', (change, name) => {
     const errors = findContractErrors({ ...terms, ...change })
@@ -97,15 +99,16 @@ describe('nút theo vai trò', () => {
 
 describe('ký và nộp tiền', () => {
   const today = '2026-12-30'
-  test.each([[{ pages: 0, signedOn: today }, true], [{ pages: 1, signedOn: '' }, true], [{ pages: 1, signedOn: '2026-12-31' }, true], [{ pages: 1, signedOn: today }, false]])(
-    '%j có lỗi: %s', (input, wrong) => expect(Boolean(findSignatureError({ ...input, today }))).toBe(wrong),
+  test.each([[{ pages: 0, signedOn: today }, true], [{ pages: 1, signedOn: '' }, true], [{ pages: 1, signedOn: '2026-12-31' }, true], [{ pages: 1, signedOn: '2026-12-28' }, true], [{ pages: 1, signedOn: today }, false]])(
+    '%j có lỗi: %s', (input, wrong) => expect(Boolean(findSignatureError({ ...input, today, from: '2026-12-29' }))).toBe(wrong),
   )
 
   test('chuyển khoản cần mã giao dịch, tiền mặt thì không', () => {
     const input = { method: 'TRANSFER', receivedOn: today, reference: ' ' }
-    expect(Object.keys(findPaymentErrors(input, today))).toEqual(['reference'])
-    expect(findPaymentErrors({ ...input, method: 'CASH' }, today)).toBeNull()
-    expect(Object.keys(findPaymentErrors({ method: null, receivedOn: '2026-12-31', reference: '' }, today))).toEqual(['method', 'receivedOn'])
+    expect(Object.keys(findPaymentErrors(input, { today, signedOn: '2026-12-29' }))).toEqual(['reference'])
+    expect(findPaymentErrors({ ...input, method: 'CASH' }, { today, signedOn: '2026-12-29' })).toBeNull()
+    expect(Object.keys(findPaymentErrors({ method: null, receivedOn: '2026-12-31', reference: '' }, { today, signedOn: '2026-12-29' }))).toEqual(['method', 'receivedOn'])
+    expect(findPaymentErrors({ ...input, method: 'CASH', receivedOn: '2026-12-28' }, { today, signedOn: '2026-12-29' }).receivedOn).toContain('29/12/2026')
   })
 
   test('khoản đã hủy không còn hiệu lực', () => {

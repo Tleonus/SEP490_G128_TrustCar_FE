@@ -1,4 +1,5 @@
 import api from '../../services/api'
+import { cachedPhoto } from './photoCache'
 
 const root = '/customer/vehicle-assessments'
 
@@ -32,11 +33,12 @@ export const liveValuationApi = {
     body.append('file', file)
     return data(await api.post(`${root}/${encodeURIComponent(id)}/evidence`, body, { timeout: 60000 }))
   },
-  async readEvidence(id, evidenceId, { signal } = {}) {
-    const response = await api.get(`${root}/${encodeURIComponent(id)}/evidence/${encodeURIComponent(evidenceId)}`, {
-      responseType: 'blob', signal,
-    })
-    return response.data
+  /** `size` là 'thumb' hoặc 'view'; bỏ trống để lấy ảnh gốc. */
+  readEvidence(id, evidenceId, { signal, size } = {}) {
+    const path = `${root}/${encodeURIComponent(id)}/evidence/${encodeURIComponent(evidenceId)}`
+    return cachedPhoto(`${path}#${size ?? ''}`, async () => (
+      await api.get(path, { params: { size }, responseType: 'blob', signal })
+    ).data)
   },
   async removeEvidence(id, evidenceId) {
     return data(await api.delete(`${root}/${encodeURIComponent(id)}/evidence/${encodeURIComponent(evidenceId)}`))

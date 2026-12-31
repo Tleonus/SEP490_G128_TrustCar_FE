@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import {
-  actionLabel, canHandleSellRequests, checklistResultLabel, customerActions, customerNextStep, findQuoteErrors, formatRange,
-  initialReview, isContactPhone, needsFreshCopy, priceChanged, reviewCommand, SELL_REQUEST_STATUS, sellRequestErrorText, staffActions, statusView,
+  actionLabel, canHandleSellRequests, customerActions, customerNextStep, estimateAnswers, findQuoteErrors, formatRange,
+  initialReview, isContactPhone, isReappraising, needsFreshCopy, priceChanged, priceGap, quotePrice, reasonError, reviewCommand, SELL_REQUEST_STATUS, sellRequestErrorText, staffActions, statusView,
   stalePriceKeys, submissionFor, vehicleFacts, vehicleTitle,
 } from './sellRequestRules'
 
@@ -14,7 +14,7 @@ const failure = (code, status = 409) => ({ response: { status, data: { code } } 
 
 describe('khách', () => {
   test.each([
-    ['SUBMITTED', ['withdraw']], ['IN_REVIEW', ['withdraw']], ['QUOTED', ['accept', 'withdraw']],
+    ['SUBMITTED', ['edit', 'withdraw']], ['IN_REVIEW', ['withdraw']], ['QUOTED', ['accept', 'withdraw']],
     ['VISIT_SCHEDULED', ['reschedule', 'withdraw']], ['REJECTED', []], ['WITHDRAWN', []],
     ['VISIT_MISSED', ['reschedule', 'withdraw']], ['INSPECTING', ['withdraw']], ['OFFERED', ['decide', 'withdraw']], ['SALE_AGREED', ['withdraw']],
     ['PURCHASE_REVIEW', ['withdraw']], ['CONSIGNMENT_REQUESTED', ['withdraw']], ['PURCHASE_APPROVED', []], ['RETURNED', []], ['LATER', []],
@@ -50,6 +50,42 @@ describe('khách', () => {
   test('chỉ chọn khóa lưu giá cũ để xóa', () => {
     const keep = ['trustcar:cpo-assessment:user-1', 'other']
     expect(stalePriceKeys([...keep, 'trustcar:cpo-assessment:user-1:a1:valuation'])).toEqual(['trustcar:cpo-assessment:user-1:a1:valuation'])
+  })
+})
+
+describe('thẩm định lại và hai giá', () => {
+  const quoted = (used) => customerActions({ status: 'QUOTED', reappraisal: { used, max: 2 } }, 0).reappraise
+  test('còn lượt thì có nút, hết lượt hoặc hồ sơ cũ thì không', () => {
+    expect([quoted(0), quoted(1), quoted(2)]).toEqual([true, true, false])
+    expect(customerActions({ status: 'IN_REVIEW', reappraisal: { used: 1, max: 2 } }, 0).reappraise).toBe(false)
+  })
+
+  test('đang chờ kết quả mới chỉ khi đã có kết quả trước', () => {
+    expect(isReappraising({ status: 'IN_REVIEW', quote: {} })).toBe(true)
+    expect(isReappraising({ status: 'IN_REVIEW', quotes: [] })).toBe(false)
+    expect(isReappraising({ status: 'QUOTED', quote: {} })).toBe(false)
+    expect(customerNextStep('IN_REVIEW', { again: true })).toContain('thẩm định lại')
+  })
+
+  test.each([['', 'Nhập lý do'], ['   ', 'Nhập lý do'], ['Giá thấp', 'ít nhất 10'], ['Lốp vừa thay mới', '']])('lý do %j', (value, expected) => {
+    expect(reasonError(value)).toContain(expected)
+    if (!expected) expect(reasonError(value)).toBe('')
+  })
+
+  test('mức chênh và báo giá cũ', () => {
+    expect(priceGap(500000000, 480000000)).toEqual({ differenceVnd: -20000000, percent: 4 })
+    expect(priceGap(500000000, 500000000)).toEqual({ differenceVnd: 0, percent: 0 })
+    expect([priceGap(null, 1), priceGap(1, null)]).toEqual([null, null])
+    expect(quotePrice({ priceVnd: 480000000, range: null })).toBe('480.000.000\u00a0₫')
+    expect(quotePrice({ priceVnd: null, range: { minVnd: 1, maxVnd: 2 } })).toBe('1 – 2\u00a0₫')
+  })
+
+  test('chỉ tính giá gợi ý khi phiếu đủ dữ liệu', () => {
+    const fields = [{ id: 'make', required: true }, { id: 'variant', required: false }]
+    expect(estimateAnswers({ fields, answers: { make: 'KIA', variant: ' ', other: 1 } })).toEqual({ make: 'KIA', variant: null })
+    expect(estimateAnswers({ fields, answers: { make: ' ' } })).toBeNull()
+    expect(estimateAnswers({ status: 'BLOCKED', reason: 'OTHER', fields, answers: { make: 'KIA' } })).toBeNull()
+    expect(estimateAnswers(null)).toBeNull()
   })
 })
 
@@ -106,22 +142,25 @@ describe('nhân viên', () => {
   })
 
   test('nháp được ưu tiên hơn báo giá gần nhất, không có gì thì để trống', () => {
-    const draft = { checklist: [{ id: 'a', label: 'A', result: null }], note: null, range: { minVnd: 1, maxVnd: null } }
-    const quote = { checklist: [], note: 'cũ', range: { minVnd: 5, maxVnd: 6 } }
-    expect(initialReview({ draft, quotes: [quote] })).toEqual({ checklist: draft.checklist, note: '', minVnd: 1, maxVnd: null })
-    expect(initialReview({ draft: null, quotes: [quote] })).toEqual({ checklist: [], note: 'cũ', minVnd: 5, maxVnd: 6 })
-    expect(initialReview({ draft: null })).toEqual({ checklist: [], note: '', minVnd: null, maxVnd: null })
-    expect(reviewCommand({ checklist: [], note: ' ', minVnd: 1, maxVnd: 2 }, 3)).toEqual({ version: 3, checklist: [], note: null, range: { minVnd: 1, maxVnd: 2 } })
+    const item = { id: 'a', label: 'A', score: 7, result: null }
+    const draft = { checklist: [item], note: null, priceVnd: null }
+    const quote = { checklist: [], note: 'cũ', priceVnd: 5 }
+    expect(initialReview({ draft, quotes: [quote] })).toEqual({ checklist: [{ ...item, note: '' }], note: '', priceVnd: null })
+    expect(initialReview({ draft: null, quotes: [quote] })).toEqual({ checklist: [], note: 'cũ', priceVnd: 5 })
+    expect(initialReview({ draft: null, quotes: [{ checklist: [], range: { minVnd: 1, maxVnd: 2 } }] }).priceVnd).toBeNull()
+    expect(reviewCommand({ checklist: [{ id: 'a', note: ' Lệch màu ' }, { id: 'b', note: '' }], note: ' ', priceVnd: 1 }, 3))
+      .toEqual({ version: 3, checklist: [{ id: 'a', note: 'Lệch màu' }, { id: 'b', note: null }], note: null, priceVnd: 1 })
   })
 
   test('chỉ ra đúng chỗ cần sửa trước khi gửi kết quả', () => {
-    const done = { id: 'a', label: 'A', result: 'PASS' }
-    expect(findQuoteErrors({ checklist: [done], minVnd: 1, maxVnd: 1 })).toEqual({})
-    expect(findQuoteErrors({ checklist: [], minVnd: 1, maxVnd: 2 })).toEqual({ checklist: expect.any(String) })
-    expect(findQuoteErrors({ checklist: [done, { id: 'b', label: 'B', result: null }], minVnd: 1, maxVnd: 2 }))
-      .toEqual({ checklist: 'Còn 1 mục chưa có kết quả.', items: ['b'] })
-    expect(Object.keys(findQuoteErrors({ checklist: [done], minVnd: null, maxVnd: 1.5 }))).toEqual(['minVnd', 'maxVnd'])
-    expect(findQuoteErrors({ checklist: [done], minVnd: 3, maxVnd: 2 })).toEqual({ maxVnd: expect.stringContaining('từ giá thấp nhất') })
+    const done = { id: 'a', label: 'A', score: 8 }
+    const open = { id: 'b', label: 'B', score: null }
+    expect(findQuoteErrors({ checklist: [done], priceVnd: 1e7 })).toEqual({})
+    expect(findQuoteErrors({ checklist: [], priceVnd: 1e8 })).toEqual({ checklist: expect.any(String) })
+    expect(findQuoteErrors({ checklist: [done, open], priceVnd: 1e8 })).toEqual({ checklist: 'Còn 1 mục chưa có điểm.', items: { b: expect.any(String) } })
+    expect(findQuoteErrors({ checklist: [{ ...done, score: 4, note: ' ' }], priceVnd: 1e8 }).checklist).toBe('Còn 1 mục dưới 5 điểm chưa có ghi chú.')
+    expect(Object.keys(findQuoteErrors({ checklist: [done], priceVnd: null }))).toEqual(['priceVnd'])
+    expect(findQuoteErrors({ checklist: [done], priceVnd: 520 })).toEqual({ priceVnd: expect.stringContaining('số 0') })
   })
 })
 
@@ -137,8 +176,8 @@ describe('câu chữ', () => {
     expect(sellRequestErrorText(failure('SELF_APPROVAL_NOT_ALLOWED', 403))).toContain('Manager khác')
   })
 
-  test('chỉ ba lỗi yêu cầu tải lại hồ sơ', () => {
-    expect(['SELL_REQUEST_STATE_CONFLICT', 'QUOTE_VERSION_CHANGED', 'OFFER_VERSION_CHANGED'].every((code) => needsFreshCopy(failure(code)))).toBe(true)
+  test('lỗi do hồ sơ đã đổi thì tải lại, lỗi khác thì không', () => {
+    expect(['SELL_REQUEST_STATE_CONFLICT', 'QUOTE_VERSION_CHANGED', 'OFFER_VERSION_CHANGED', 'SELL_REQUEST_ALREADY_CLAIMED'].every((code) => needsFreshCopy(failure(code)))).toBe(true)
     expect(priceChanged(failure('SELL_REQUEST_STATE_CONFLICT'))).toBe(false)
     expect(needsFreshCopy(failure('VALIDATION_ERROR', 422))).toBe(false)
     expect(needsFreshCopy(new Error('offline'))).toBe(false)
@@ -153,7 +192,5 @@ describe('câu chữ', () => {
     expect(vehicleFacts({ variant: null, year: 2021, mileage: 30000 })).toBe('2021 · 30.000 km')
     expect(actionLabel('QUOTE')).toBe('Gửi giá tham khảo')
     expect(actionLabel('NEW')).toBe('Cập nhật hồ sơ')
-    expect(checklistResultLabel('NEEDS_VISIT')).toBe('Cần xem trực tiếp')
-    expect(checklistResultLabel(null)).toBe('Chưa có kết quả')
   })
 })

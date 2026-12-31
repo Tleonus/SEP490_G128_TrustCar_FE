@@ -16,6 +16,7 @@ import { formatMileage, formatPrice } from '../../../utils/format'
 import { BODY_TYPE_LABEL, FUEL_TYPE_LABEL, TRANSMISSION_LABEL, labelFor } from '../constants/compareLabels'
 import { CAR_LED_THEMES, analyzeCars, enrichGroups } from '../utils/compareInsights'
 import styles from './CompareTable.module.css'
+import { cdnImage, ImageWidth } from '../../../utils/cdnImage'
 
 const titleOf = (car) => [car.make, car.model].filter(Boolean).join(' ') || 'Xe'
 
@@ -148,7 +149,7 @@ export default function CompareTable({
                       <Link to={`/xe/${car.vehicleCode || car._id}`} className={styles.photoLink}>
                         <div className={styles.photo}>
                           {car.primaryImageUrl ? (
-                            <img src={car.primaryImageUrl} alt={titleOf(car)} loading="eager" />
+                            <img src={cdnImage(car.primaryImageUrl, ImageWidth.CARD)} alt={titleOf(car)} loading="eager" />
                           ) : (
                             <div className={styles.photoPlaceholder}>
                               <CarOutlined />

@@ -26,7 +26,7 @@ export default function OtherPhotos({ fields, form, uploads, assessmentId, disab
       waitingFor(place).forEach((item) => uploads.dismiss(item.key))
       uploads.setError(photos.id, '')
       // Ảnh chỉ mất khỏi phiếu sau khi backend xóa xong, nên không xóa sẵn ở đây.
-      change({ [place.name.id]: null }, [photos.id])
+      change({ [place.name.id]: null, ...(place.note && { [place.note.id]: null }) }, [photos.id])
       photoIdsOf(answers, photos.id).forEach((id) => uploads.remove(photos.id, id))
       setOpened(place.id, false)
     }
@@ -49,6 +49,7 @@ export default function OtherPhotos({ fields, form, uploads, assessmentId, disab
           return (
             <PhotoField key={place.id} field={{ ...place.photos, label: name?.trim() || 'Bộ phận khác' }} answers={answers} uploads={uploads}
               assessmentId={assessmentId} missing={missing.includes(place.photos.id)} disabled={disabled} touch={touch}
+              note={place.note} onNote={(id, value) => change({ [id]: value })}
               action={<Button size="small" icon={<DeleteOutlined />} disabled={disabled || sendingTo(uploads.pending, place.photos.id)}
                 aria-label={`Xóa bộ phận ${name || 'khác'}`} onClick={() => remove(place)}>Xóa bộ phận</Button>}>
               <FormField field={place.name} label="Tên bộ phận" value={name} disabled={disabled} missing={missing.includes(place.name.id)}

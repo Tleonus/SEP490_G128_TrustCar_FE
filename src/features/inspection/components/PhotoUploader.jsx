@@ -10,6 +10,7 @@ import { useRef, useState } from 'react'
 import { Button, Image, Progress, Tooltip } from 'antd'
 import { DeleteOutlined, PictureOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons'
 import styles from '../styles/InspectionDetailPage.module.css'
+import { cdnImage, ImageWidth } from '../../../utils/cdnImage'
 
 let pendingSeq = 0
 
@@ -91,7 +92,8 @@ export default function PhotoUploader({
               </div>
             ) : (
               <Image
-                src={url}
+                src={cdnImage(url, ImageWidth.SMALL)}
+                preview={{ src: cdnImage(url, ImageWidth.FULL) }}
                 alt={`Ảnh bằng chứng ${index + 1}`}
                 className={styles.photoImage}
                 loading="lazy"

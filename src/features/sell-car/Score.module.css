@@ -1,0 +1,175 @@
+.picker {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+/* Hai hàng năm nút ở chỗ hẹp, một hàng mười nút khi đủ rộng. */
+.scores:global(.ant-radio-group) {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.scores > :global(.ant-radio-button-wrapper) {
+  display: grid;
+  place-items: center;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--sell-border);
+  border-radius: 8px;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.scores > :global(.ant-radio-button-wrapper)::before {
+  display: none;
+}
+
+.scores > :global(.ant-radio-button-wrapper):nth-child(11) {
+  grid-column: 1 / -1;
+  font-size: 14px;
+}
+
+.scores,
+.level,
+.average {
+  --tone: var(--sell-muted);
+}
+
+.scores[data-tone='pass'],
+.level[data-tone='pass'],
+.average[data-tone='pass'] {
+  --tone: var(--sell-success);
+}
+
+.scores[data-tone='waiting'],
+.level[data-tone='waiting'],
+.average[data-tone='waiting'] {
+  --tone: var(--sell-warning);
+}
+
+.scores[data-tone='fail'],
+.level[data-tone='fail'],
+.average[data-tone='fail'] {
+  --tone: var(--sell-error);
+}
+
+.scores > :global(.ant-radio-button-wrapper-checked) {
+  border-color: var(--tone) !important;
+  background: color-mix(in srgb, var(--tone) 12%, var(--sell-surface)) !important;
+  color: var(--tone) !important;
+  font-weight: 700;
+}
+
+.level {
+  color: var(--tone);
+  font-size: 13px;
+}
+
+.level[data-tone] {
+  font-weight: 600;
+}
+
+@container (min-width: 440px) {
+  .scores:global(.ant-radio-group) {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+  }
+}
+
+.summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.summary p {
+  margin: 2px 0 0;
+  font-size: 13px;
+}
+
+.average {
+  flex: none;
+  color: var(--tone);
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.average small {
+  color: var(--sell-muted);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list li {
+  padding: 10px 0;
+  overflow-wrap: anywhere;
+}
+
+.list li + li {
+  border-top: 1px solid var(--sell-border);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  color: var(--sell-text);
+  font-size: 14px;
+}
+
+.list li[data-concern='true'] .row > span:first-child {
+  font-weight: 650;
+}
+
+.list p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  white-space: pre-wrap;
+}
+
+.prices dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 10px 24px;
+  margin: 0;
+}
+
+.prices dt {
+  color: var(--sell-muted);
+  font-size: 13px;
+}
+
+.prices dd {
+  margin: 2px 0 0;
+  color: var(--sell-text);
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.prices [data-main='true'] dd {
+  color: var(--sell-accent);
+  font-size: clamp(22px, 3vw, 28px);
+}
+
+.prices p {
+  margin: 10px 0 0;
+  font-size: 13px;
+}

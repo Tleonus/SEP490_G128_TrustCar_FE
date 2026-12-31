@@ -4,7 +4,7 @@ import { EditOutlined, SaveOutlined, SendOutlined } from '@ant-design/icons'
 import HandoverFields from './HandoverFields'
 import HandoverPhotos from './HandoverPhotos'
 import HandoverSigning from './HandoverSigning'
-import { findHandoverErrors, findMissingFile, handoverContent, hasUnsavedHandover, initialHandover, PAGE_ITEM, signedOnOf } from './handoverRules'
+import { findHandoverErrors, findMissingFile, findShapeErrors, handoverContent, hasUnsavedHandover, initialHandover, PAGE_ITEM, signedOnOf } from './handoverRules'
 import { handoverApi } from './sellRequestApi'
 import { useInspectionPhotos } from './useInspectionPhotos'
 import { focusField, useLeaveWarning } from './useLeaveWarning'
@@ -17,7 +17,7 @@ const SAVE_ID = 'handover-save'
 
 /** Chỗ đầu tiên cần xử lý trước khi gửi, hoặc null. */
 function findIssue(input, request) {
-  const errors = findHandoverErrors(input, { now: Date.now(), signedOn: signedOnOf(request) })
+  const errors = findHandoverErrors(input, { now: Date.now(), signedOn: signedOnOf(request), comparison: request.handover.comparison })
   if (errors) return { errors, id: errors.first, text: 'Còn nội dung chưa đúng. Xem các ô được đánh dấu.' }
   if (hasUnsavedHandover(input, request)) return { id: SAVE_ID, text: 'Nội dung vừa sửa chưa lưu. Lưu nháp, in và ký trước khi gửi.' }
   return findMissingFile(request.handover)
@@ -43,7 +43,9 @@ export default function HandoverEditor({ request, busy, disabled, onSave, onSubm
   const unsaved = hasUnsavedHandover(input, request)
   const signed = handover.pages.length > 0 || uploads.pending.some(({ itemId }) => itemId === PAGE_ITEM.id)
   const sealed = signed && !unlocked && !unsaved
-  const ready = !unsaved && !findHandoverErrors(input, { signedOn: signedOnOf(request) })
+  const ready = !unsaved && !findHandoverErrors(input, { signedOn: signedOnOf(request), comparison: handover.comparison })
+  // Lưu nháp rồi mà số trên xe sai dạng thì chưa in được, nên chỉ ra ngay ô cần sửa.
+  const errors = issue?.errors ?? (unsaved ? null : findShapeErrors(input, handover.comparison))
   useLeaveWarning(unsaved || waiting, LEAVE_TEXT)
 
   function change(values) {
@@ -69,7 +71,7 @@ export default function HandoverEditor({ request, busy, disabled, onSave, onSubm
       <div className={contract.groups}>
         {sealed && <Alert showIcon type="info" title="Nội dung đã được khóa vì đã có ảnh bản ký."
           description={<Button icon={<EditOutlined />} disabled={locked} onClick={() => setDialog('edit')}>Sửa nội dung</Button>} />}
-        <HandoverFields input={input} errors={issue?.errors} comparison={handover.comparison} disabled={disabled || sealed} onChange={change} />
+        <HandoverFields input={input} errors={errors} comparison={handover.comparison} disabled={disabled || sealed} onChange={change} />
         <div>
           <h3 className={contract.subtitle}>Ảnh xe khi nhận</h3>
           <HandoverPhotos request={request} uploads={uploads} disabled={disabled} missing={issue?.id} />

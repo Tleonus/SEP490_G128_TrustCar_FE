@@ -38,6 +38,7 @@ import { CarDepositPanel } from '../../features/deposits'
 import { trackEvent } from '../../utils/trackEvent'
 import styles from './CarDetailPage.module.css'
 import { CONTACT_INFO } from '../../config/contactInfo'
+import { cdnImage, ImageWidth } from '../../utils/cdnImage'
 
 const OWNER_TYPE_LABEL = {
   INDIVIDUAL: 'Cá nhân đứng tên',
@@ -55,6 +56,12 @@ export default function CarDetailPage() {
   const [contactOpen, setContactOpen] = useState(false)
   const [sending, setSending] = useState(false)
   const [form] = Form.useForm()
+
+  // Tải trước ảnh kế tiếp để bấm chuyển ảnh là thấy ngay.
+  useEffect(() => {
+    const photos = sortCarImages(car?.images)
+    if (photos.length > 1) new Image().src = cdnImage(photos[(activeImage + 1) % photos.length].url, ImageWidth.LARGE)
+  }, [car, activeImage])
 
   // KAN-97: ghi nhận VIEW_CAR cho lead scoring (1 lần/khi mở trang, fire-and-forget).
   useEffect(() => {
@@ -243,7 +250,7 @@ export default function CarDetailPage() {
                         onClick={() => setLightboxOpen(true)}
                         aria-label="Phóng to ảnh xe"
                       >
-                        <img src={current.url} alt={current.caption || title} className={styles.mainImg} />
+                        <img src={cdnImage(current.url, ImageWidth.LARGE)} alt={current.caption || title} fetchPriority="high" className={styles.mainImg} />
                       </button>
                       <span className={styles.zoomPill} aria-hidden="true">
                         <ZoomInOutlined /> Bấm để xem lớn
@@ -292,7 +299,7 @@ export default function CarDetailPage() {
                         aria-label={`Xem ảnh ${idx + 1}`}
                         aria-pressed={idx === activeImage}
                       >
-                        <img src={img.url} alt="" className={styles.thumbImg} />
+                        <img src={cdnImage(img.url, ImageWidth.THUMB)} loading="lazy" decoding="async" alt="" className={styles.thumbImg} />
                       </button>
                     ))}
                   </div>

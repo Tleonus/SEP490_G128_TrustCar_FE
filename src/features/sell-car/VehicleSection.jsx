@@ -12,7 +12,8 @@ import styles from './AssessmentForm.module.css'
 const EARLIER = { model: 'make', variant: 'model' }
 
 /**
- * Khách chọn loại xe trước, sau đó mới thấy các trường của loại xe đó.
+ * Khách chọn loại xe trước, sau đó mới thấy các trường của loại xe đó. `part` là bước đang mở: thông tin chính
+ * hoặc chi tiết thêm.
  *
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F75
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F88
@@ -20,7 +21,7 @@ const EARLIER = { model: 'make', variant: 'model' }
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F79
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F80
  */
-export default function VehicleSection({ fields, form, disabled }) {
+export default function VehicleSection({ part, fields, form, disabled }) {
   const { answers, missing, change } = form
   const [modal, dialogs] = Modal.useModal()
   const stock = useVehicleOptions()
@@ -62,6 +63,9 @@ export default function VehicleSection({ fields, form, disabled }) {
     </div>
   )
 
+  if (part === 'more') {
+    return <Section title="Chi tiết thêm" icon={<CarOutlined />} description="Không bắt buộc. Điền thêm giúp nhân viên đánh giá sát hơn.">{grid('more', more)}</Section>
+  }
   return (
     <Section title="Thông tin xe" icon={<CarOutlined />}
       description={chosen ? 'Nhập theo giấy tờ xe và đồng hồ ODO.' : 'Chọn loại xe để hiện các thông tin cần điền.'}>
@@ -75,9 +79,6 @@ export default function VehicleSection({ fields, form, disabled }) {
           action={<Button size="small" onClick={stock.reload}>Tải lại</Button>} />}
         <h3 className={styles.groupTitle}>Thông tin chính</h3>
         {grid('main', main)}
-        <h3 className={styles.groupTitle}>Chi tiết thêm</h3>
-        <p className={styles.groupNote}>Không bắt buộc. Điền thêm giúp nhân viên đánh giá sát hơn.</p>
-        {grid('more', more)}
       </>}
     </Section>
   )

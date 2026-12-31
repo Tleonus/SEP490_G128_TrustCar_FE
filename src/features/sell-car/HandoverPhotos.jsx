@@ -1,9 +1,10 @@
 import { useRef } from 'react'
-import { Button, Image } from 'antd'
+import { Button } from 'antd'
 import { CameraOutlined, PictureOutlined } from '@ant-design/icons'
 import { asPageFiles, PAGE_ITEM, PHOTO_ITEMS, photoItemId, roomFor } from './handoverRules'
 import { ItemPhotos } from './InspectionItem'
 import { PHOTO_TYPES } from './photoRules'
+import { PhotoGroup } from './PrivatePhoto'
 import { handoverApi } from './sellRequestApi'
 import styles from './Handover.module.css'
 import shared from './SellCar.module.css'
@@ -61,7 +62,7 @@ export default function HandoverPhotos({ request, uploads, disabled, missing }) 
 /** Ảnh xe đã chụp, chỉ để xem. `read` là hàm của phía khách hoặc phía nhân viên. */
 export function HandoverGallery({ requestId, photos, read }) {
   return (
-    <Image.PreviewGroup>
+    <PhotoGroup>
       <ul className={styles.photoItems}>
         {PHOTO_ITEMS.filter(({ id }) => photos.some(({ itemId }) => itemId === id)).map((item) => (
           <li key={item.id} className={styles.photoItem}>
@@ -70,7 +71,7 @@ export function HandoverGallery({ requestId, photos, read }) {
           </li>
         ))}
       </ul>
-    </Image.PreviewGroup>
+    </PhotoGroup>
   )
 }
 

@@ -7,7 +7,7 @@ import { useAuthStore } from '../../store/useAuthStore'
 import { isDeliveryOnly } from '../../utils/roles'
 import { canHandleContracts } from './contractRules'
 import { canClaimHandover, DELIVERY_STATUSES, isDeliveryStaff } from './handoverRules'
-import { StatusTag, Timestamp } from './SellCarCommon'
+import { DueTag, StatusTag, Timestamp } from './SellCarCommon'
 import { forgetDemoRequests } from './demoCleanup'
 import StaffSellRequest from './StaffSellRequest'
 import { canReadSellRequests } from './sellCarAccess'
@@ -37,6 +37,8 @@ function RequestRow({ request, search }) {
       <span><strong>{request.customerName || 'Chưa có tên'}</strong><small>{request.code}</small></span>
       <span>
         <StatusTag status={request.status} staff atShowroom={isAtShowroom(request)} />
+        <DueTag request={request} />
+        {request.reappraisalCount > 0 && <small>Thẩm định lại {request.reappraisalCount} lần</small>}
         {request.visit && VISIT_STATUSES.includes(request.status) && <small>Hẹn {formatVisit(request.visit.scheduledAt)}</small>}
       </span>
       <span>

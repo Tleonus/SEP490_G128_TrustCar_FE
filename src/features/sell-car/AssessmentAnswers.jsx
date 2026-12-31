@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { ArrowRightOutlined, CameraOutlined, CarOutlined, FileDoneOutlined, SafetyCertificateOutlined } from '@ant-design/icons'
-import { Alert, Button, Tag } from 'antd'
+import { CameraOutlined, CarOutlined, FileDoneOutlined, SafetyCertificateOutlined } from '@ant-design/icons'
+import { Button, Alert, Tag } from 'antd'
 import { groupAnswers } from './assessmentRules'
 import { SavedPhoto } from './PhotoField'
 import { missingPhotoIds } from './photoRules'
@@ -16,7 +16,7 @@ const valueText = ({ value, unit }) => (unit ? `${typeof value === 'number' ? nu
 /** @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F86 */
 export function VehicleAnswers({ items }) {
   return (
-    <dl className={common.costs}>
+    <dl className={styles.vehicle}>
       {items.map((item) => <div key={item.id}><dt>{item.label}</dt><dd>{valueText(item)}</dd></div>)}
     </dl>
   )
@@ -42,15 +42,16 @@ export function RatedList({ items, skipped }) {
 function SentPhotos({ groups, assessmentId }) {
   const [open, setOpen] = useState(false)
   const total = groups.reduce((sum, { photoIds }) => sum + photoIds.length, 0)
-  if (!open) return <Button icon={<CameraOutlined />} onClick={() => setOpen(true)}>Xem {total} ảnh đã gửi</Button>
+  if (!open) return <Button icon={<CameraOutlined />} onClick={() => setOpen(true)}>Xem {total} ảnh</Button>
   return (
     <div className={photos.staffGroups}>
-      {groups.map(({ id, label, photoIds }) => (
+      {groups.map(({ id, label, photoIds, note }) => (
         <section key={id} data-many={photoIds.length > 1}>
           <h3>{label}</h3>
           <div className={photos.staffThumbs}>
             {photoIds.map((photoId, index) => <SavedPhoto key={photoId} assessmentId={assessmentId} evidenceId={photoId} alt={`${label}, ảnh ${index + 1}`} />)}
           </div>
+          {note && <p className={photos.photoNote}>{note}</p>}
         </section>
       ))}
     </div>
@@ -63,8 +64,8 @@ export function SubmittedAnswers({ fields, answers, assessmentId }) {
   const rated = [...criteria.filter(({ assessed }) => assessed), ...otherCriteria]
   return <>
     <Section title="Thông tin xe" icon={<CarOutlined />}><VehicleAnswers items={vehicle} /></Section>
-    <Section title="Kết quả tự đánh giá sơ bộ" icon={<FileDoneOutlined />}>
-      {rated.length ? <RatedList items={rated} skipped="Chưa có đánh giá" /> : <p>Bạn không tự đánh giá mục nào. Showroom sẽ kiểm tra khi xem xe.</p>}
+    <Section title="Ý kiến của bạn về xe" icon={<FileDoneOutlined />}>
+      {rated.length ? <RatedList items={rated} skipped="Chưa có đánh giá" /> : <p>Bạn không ghi thêm ý kiến nào. Showroom sẽ kiểm tra khi xem xe.</p>}
     </Section>
     {sent.length > 0 && <Section title="Ảnh xe" icon={<CameraOutlined />}><SentPhotos groups={sent} assessmentId={assessmentId} /></Section>}
   </>
@@ -79,7 +80,7 @@ const percent = (ratio) => (ratio == null ? 'Chưa đủ dữ liệu' : `${Math.
  * Nội dung phiếu đã nộp. Chỉ phiếu cũ còn mức đánh giá mới có kết quả sơ bộ.
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F91
  */
-export default function AssessmentSummary({ assessment, assessmentId, template, answers, waiting, onContinue, onRestart }) {
+export default function AssessmentSummary({ assessment, assessmentId, template, answers, waiting, onRestart }) {
   const outdated = missingPhotoIds(template?.fields, answers).length > 0
   const result = assessment.assessment
   const eligible = result?.status === 'PRELIMINARY_ELIGIBLE'
@@ -90,7 +91,7 @@ export default function AssessmentSummary({ assessment, assessmentId, template, 
   return (
     <div className={common.stack}>
       {result?.score == null ? <Section title="Đã nộp phiếu" icon={<SafetyCertificateOutlined />} className={common.resultPanel}
-        description="Xem lại nội dung bên dưới, rồi bấm Tiếp tục gửi hồ sơ để gửi cho showroom.">
+        description="Phiếu này chưa gửi cho showroom. Sau khi gửi, bạn sửa được ở tab Hồ sơ đã gửi cho tới khi showroom tiếp nhận.">
         {assessment.submittedAt && <p>Nộp lúc <Timestamp value={assessment.submittedAt} /></p>}
       </Section> : <Section title="Kết quả kiểm định sơ bộ" icon={<SafetyCertificateOutlined />} className={common.resultPanel}>
         <div className={common.resultMeta}>
@@ -109,10 +110,6 @@ export default function AssessmentSummary({ assessment, assessmentId, template, 
       {result?.score != null && !eligible && !outdated && <Alert showIcon type="info" title="Bạn vẫn có thể gửi hồ sơ"
         description="Nhân viên kiểm định sẽ xem các mục chưa đạt hoặc còn thiếu trước khi trả lời." />}
       {template && <SubmittedAnswers fields={template.fields} answers={answers} assessmentId={assessmentId} />}
-      <div className={common.actions}>
-        <span />
-        <Button size="large" type="primary" disabled={waiting || outdated} icon={<ArrowRightOutlined />} onClick={onContinue}>Tiếp tục gửi hồ sơ</Button>
-      </div>
     </div>
   )
 }

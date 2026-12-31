@@ -2,7 +2,7 @@
  * Modal "Nhập ảnh xe" trong bảng kho xe của Admin.
  *
  * Hai cách thêm ảnh: bấm chọn file hoặc kéo-thả vào khung. File được gửi lên
- * POST /manage/cars/:id/images (tối đa 10 file/lần, 5 MB/file, 20 ảnh/xe).
+ * POST /manage/cars/:id/images (tối đa 10 file/lần, tự nén trước khi gửi, 20 ảnh/xe).
  * Ảnh chính (isPrimary) là ảnh Backend dùng cho trang chia sẻ / OG image — thay cho
  * màn "Ảnh chia sẻ mạng xã hội" cũ vốn cần endpoint Backend chưa có.
  */
@@ -24,6 +24,7 @@ import {
 } from '../constants/carImageConstants'
 import { getCarTitle } from '../../../utils/car'
 import styles from '../styles/CarImagesModal.module.css'
+import { cdnImage, ImageWidth } from '../../../utils/cdnImage'
 
 const MB = Math.round(MAX_FILE_BYTES / (1024 * 1024))
 
@@ -160,7 +161,7 @@ export default function CarImagesModal({ open, car, onClose, onImagesChange }) {
         <div className={styles.grid}>
           {images.map((image, index) => (
             <figure key={image._id || image.url} className={styles.tile}>
-              <img src={image.url} alt={image.caption || `Ảnh xe ${index + 1}`} loading="lazy" />
+              <img src={cdnImage(image.url, ImageWidth.SMALL)} alt={image.caption || `Ảnh xe ${index + 1}`} loading="lazy" />
               {image.isPrimary && (
                 <Tag color="blue" className={styles.primaryTag} icon={<StarFilled />}>
                   Ảnh chính

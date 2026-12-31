@@ -1,7 +1,9 @@
 import { ROLES } from '../../constants/roles'
 import { formatMileage, formatPrice } from '../../utils/format'
 import { hasAnyRole, rolesOf } from '../../utils/roles'
+import { mileageError, ownerNameError, priceError, VEHICLE_ID_RULES, yearError } from './fieldRules'
 import { isContactPhone, sellRequestErrorText } from './sellRequestRules'
+import { vietnamDate } from './visitTime'
 
 /** Quy tắc của hợp đồng ký gửi và ghi nhận tiền. Hàm thuần, không gọi API. Backend kiểm tra lại cùng giới hạn. */
 
@@ -37,9 +39,9 @@ export const TERM_FIELDS = Object.freeze([
   { name: 'make', label: 'Hãng xe', max: 100 },
   { name: 'model', label: 'Dòng xe', max: 100 },
   { name: 'variant', label: 'Phiên bản', max: 100, optional: true },
-  { name: 'year', label: 'Năm sản xuất', number: true, min: 1900, limit: 2100, show: String },
+  { name: 'year', label: 'Năm sản xuất', number: true, show: String },
   { name: 'color', label: 'Màu xe', max: 50 },
-  { name: 'mileage', label: 'Số km', number: true, min: 0, limit: 5000000, show: formatMileage },
+  { name: 'mileage', label: 'Số km', number: true, show: formatMileage },
   { name: 'plate', label: 'Biển số', max: 15, clean: upper },
   { name: 'vin', label: 'Số khung', max: 30, clean: upper },
   { name: 'engineNumber', label: 'Số máy', max: 30, clean: upper },
@@ -89,10 +91,17 @@ function fieldError(field, value) {
   if (isText(field)) return field.optional || value.trim() ? '' : `Nhập ${field.label.toLowerCase()}.`
   if (field.money) return isMoney(value) ? '' : `Nhập ${field.label.toLowerCase()}, là số nguyên lớn hơn 0.`
   if (field.number) {
+    if (field.limit == null) return Number.isSafeInteger(value) ? '' : `Nhập ${field.label.toLowerCase()}.`
     return Number.isSafeInteger(value) && value >= field.min && value <= field.limit ? '' : `Nhập ${field.label.toLowerCase()} hợp lệ.`
   }
   return value ? '' : `Chọn ${field.label.toLowerCase()}.`
 }
+
+/** Ô đã có nội dung nhưng chưa đúng dạng hoặc khoảng giá trị. */
+const shapeRules = (thisYear) => ({
+  ...VEHICLE_ID_RULES, ownerName: ownerNameError, mileage: mileageError,
+  year: (value) => yearError(value, thisYear), minPriceVnd: (value) => priceError(value, 'giá bán tối thiểu'),
+})
 
 function moneyErrors({ location, minPriceVnd, feeVnd, payableVnd }) {
   const errors = {}
@@ -107,10 +116,12 @@ function moneyErrors({ location, minPriceVnd, feeVnd, payableVnd }) {
 /**
  * Lỗi phải sửa trước khi gửi Manager, hoặc null. `first` là ô cần đưa tới.
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F47
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F99
  */
-export function findContractErrors(raw) {
+export function findContractErrors(raw, today = vietnamDate(Date.now())) {
   const input = withPayable(raw)
-  const errors = Object.fromEntries(TERM_FIELDS.map((field) => [field.name, fieldError(field, input[field.name])]).filter(([, message]) => message))
+  const rules = shapeRules(Number(today.slice(0, 4)))
+  const errors = Object.fromEntries(TERM_FIELDS.map((field) => [field.name, fieldError(field, input[field.name]) || (rules[field.name]?.(input[field.name]) ?? '')]).filter(([, message]) => message))
   if (!errors.ownerPhone && !isContactPhone(input.ownerPhone)) errors.ownerPhone = 'Số điện thoại chưa đúng.'
   // Khách giữ xe thì khoản phải nộp lấy từ phí, nên chỉ báo lỗi ở ô phí.
   if (input.location === WITH_CUSTOMER) delete errors.payableVnd
@@ -168,19 +179,30 @@ export function contractActions({ status, contractHandler, contract }, user) {
   }
 }
 
-/** @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F50 */
-export function findSignatureError({ signedOn, pages, today }) {
+/** Ngày sớm nhất được ký là ngày Manager duyệt. */
+export const firstSigningDay = ({ versions }) => vietnamDate(Date.parse(versions.at(-1).decidedAt))
+
+/**
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F50
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F100
+ */
+export function findSignatureError({ signedOn, pages, today, from }) {
   if (!pages) return 'Tải ít nhất một ảnh bản đã ký.'
   if (!signedOn) return 'Nhập ngày ký.'
+  if (signedOn < from) return `Ngày ký phải từ ngày Manager duyệt, ${formatDay(from)}.`
   return signedOn > today ? 'Ngày ký không được ở tương lai.' : ''
 }
 
-/** @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F51 */
-export function findPaymentErrors({ method, receivedOn, reference }, today) {
+/**
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F51
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F100
+ */
+export function findPaymentErrors({ method, receivedOn, reference }, { today, signedOn }) {
   const errors = {}
   if (!method) errors.method = 'Chọn hình thức nộp tiền.'
   if (!receivedOn) errors.receivedOn = 'Nhập ngày nhận tiền.'
   else if (receivedOn > today) errors.receivedOn = 'Ngày nhận không được ở tương lai.'
+  else if (receivedOn < signedOn) errors.receivedOn = `Ngày nhận phải từ ngày ký hợp đồng, ${formatDay(signedOn)}.`
   if (method === 'TRANSFER' && !reference.trim()) errors.reference = 'Nhập mã giao dịch.'
   return Object.keys(errors).length ? errors : null
 }

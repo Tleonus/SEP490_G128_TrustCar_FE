@@ -1,480 +1,69 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, Button, ConfigProvider, Modal, Skeleton } from 'antd'
-import {
-  ArrowRightOutlined, CarOutlined, CheckOutlined, FileDoneOutlined, HistoryOutlined, PhoneOutlined,
-  PlusOutlined, ReloadOutlined, SafetyCertificateOutlined,
-} from '@ant-design/icons'
+import { Alert, ConfigProvider } from 'antd'
 import { useSearchParams } from 'react-router-dom'
-import showroomPhoto from './showroom.webp'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useThemeStore } from '../../store/useThemeStore'
-import { useContactInfo } from '../../config/contactInfo'
-import { answersToSave, isBlank, missingIds, rejectedIds } from './assessmentRules'
-import AssessmentForm from './AssessmentForm'
-import AssessmentSummary from './AssessmentAnswers'
-import { FieldGrid } from './DynamicField'
-import { Section, Timestamp } from './SellCarCommon'
-import { forgetDemoRequests } from './demoCleanup'
-import { liveValuationApi } from './liveValuationApi'
-import { photosRequiredBy } from './photoRules'
-import SellRequestForm from './SellRequestForm'
+import { EditRequest, NewRequest } from './SellFlow'
 import SellRequestTracker from './SellRequestTracker'
-import { stalePriceKeys } from './sellRequestRules'
-import { useAssessmentAnswers } from './useAssessmentAnswers'
 import styles from './SellCar.module.css'
 import live from './LiveSellCar.module.css'
 
-const REQUEST_PARAM = 'ho-so'
-/** Mọi loại xe dùng chung một biểu mẫu; loại xe là câu hỏi đầu tiên trong đó. */
-const FORM_KEY = 'GASOLINE'
-const steps = ['Kiểm định xe', 'Gửi hồ sơ', 'Theo dõi hồ sơ']
-const number = new Intl.NumberFormat('vi-VN')
-const statusText = {
-  PRELIMINARY_ELIGIBLE: 'Đạt sơ bộ',
-  PRELIMINARY_INELIGIBLE: 'Chưa đạt sơ bộ',
-}
-function errorText(error) {
-  return error?.response?.data?.message || 'Không thể kết nối dịch vụ. Thông tin đang nhập vẫn được giữ lại.'
-}
+/** Địa chỉ trang giữ đúng chỗ khách đang xem: hồ sơ nào, đang sửa hay đang xem danh sách. */
+const PARAM = Object.freeze({ REQUEST: 'ho-so', EDIT: 'sua', VIEW: 'xem' })
+const LIST = 'da-gui'
 
-function safeStorage(method, key, value) {
-  try {
-    if (method === 'get') return window.sessionStorage.getItem(key)
-    if (method === 'remove') return window.sessionStorage.removeItem(key)
-    window.sessionStorage.setItem(key, value)
-  } catch { /* Session storage can be unavailable in private browsing. */ }
-  return null
-}
+const themeOf = (mode) => ({
+  token: mode === 'dark'
+    ? { colorPrimary: '#60a5fa', colorBgContainer: '#0d1526', colorBgElevated: '#17233b', colorBorder: '#72839e', borderRadius: 8 }
+    : { colorPrimary: '#1d4ed8', colorInfo: '#1d4ed8', colorBorder: '#7b899e', borderRadius: 8 },
+  components: { Button: { primaryColor: mode === 'dark' ? '#0b1f3a' : '#fff' } },
+})
 
-/**
- * Bản cũ lưu giá hệ thống và hồ sơ mẫu trong trình duyệt; nay khách chỉ thấy giá do showroom gửi.
- *
- * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F02
- * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F18
- */
-function forgetOldBrowserData() {
-  forgetDemoRequests()
-  try {
-    stalePriceKeys(Object.keys(window.sessionStorage)).forEach(key => window.sessionStorage.removeItem(key))
-  } catch { /* Không có bộ nhớ phiên thì cũng không có giá cũ. */ }
-}
-
-function Steps({ step, hasAssessment, waiting, onSelect }) {
-  const available = [true, hasAssessment, true]
+function Tabs({ tracking, onSelect }) {
   return (
-    <nav className={`${styles.steps} ${live.steps}`} aria-label="Các bước bán xe">
-      <ol>
-        {steps.map((label, index) => (
-          <li key={label}>
-            <button type="button" aria-current={step === index ? 'step' : undefined}
-              disabled={!available[index] || waiting} onClick={() => onSelect(index)}>
-              <span className={styles.stepNumber} aria-hidden="true">{index + 1}</span>
-              <span>{label}</span>
-            </button>
-          </li>
-        ))}
-      </ol>
+    <nav className={live.tabs} aria-label="Bán xe cho showroom">
+      {[['Gửi hồ sơ mới', false], ['Hồ sơ đã gửi', true]].map(([label, value]) => (
+        <button key={label} type="button" aria-current={tracking === value ? 'page' : undefined} onClick={() => onSelect(value)}>{label}</button>
+      ))}
     </nav>
   )
 }
 
-function restoreDraftAnswers(record) {
-  const restored = { ...record.answers }
-  for (const { id, fieldId, phase } of record.evidence ?? []) {
-    if (phase !== 'assessment') continue
-    const ids = Array.isArray(restored[fieldId]) ? restored[fieldId] : []
-    if (!ids.includes(id)) restored[fieldId] = [...ids, id]
+function Content({ owner, phone }) {
+  const [params, setParams] = useSearchParams()
+  const requestId = params.get(PARAM.REQUEST)
+  const editing = Boolean(requestId) && params.get(PARAM.EDIT) === '1'
+  const tracking = Boolean(requestId) || params.get(PARAM.VIEW) === LIST
+
+  function show(next) {
+    setParams(next)
+    window.scrollTo({ top: 0 })
   }
-  return restored
-}
-
-function vehicleNameOf(vehicle = {}) {
-  const make = typeof vehicle.make === 'string' ? vehicle.make.trim() : ''
-  const model = typeof vehicle.model === 'string' ? vehicle.model.trim() : ''
-  const modelIncludesMake = make && model?.toLowerCase().startsWith(`${make.toLowerCase()} `)
-  return modelIncludesMake ? model : [make, model].filter(Boolean).join(' ')
-}
-
-function VehicleAside({ answers, fields, assessment }) {
-  const hasRequired = fields.some(field => field.required)
-  const remaining = missingIds(fields, answers, []).length
-  const vehicleName = vehicleNameOf(answers)
-  const vehicleInfo = [answers.variant, answers.year, Number.isFinite(answers.mileage) ? `${number.format(answers.mileage)} km` : null]
-    .filter(Boolean).join(' · ')
-
-  return (
-    <aside className={styles.sidebar} aria-label="Tóm tắt hồ sơ">
-      <section className={live.vehicleSummary}>
-        <div className={live.vehicleLead}>
-          <span className={styles.sectionIcon} aria-hidden="true"><CarOutlined /></span>
-          <div><h2>{vehicleName || 'Hồ sơ xe'}</h2>{vehicleInfo && <p>{vehicleInfo}</p>}</div>
-        </div>
-        {assessment ? (
-          <div className={live.statusLine}><CheckOutlined aria-hidden="true" /><span>Phiếu đã nộp</span></div>
-        ) : hasRequired && (
-          <div className={live.statusLine} aria-live="polite">
-            <FileDoneOutlined aria-hidden="true" />
-            <span>{remaining ? `Còn ${remaining} mục cần điền` : 'Đủ các mục cần điền'}</span>
-          </div>
-        )}
-      </section>
-      <div className={live.privateNote}><SafetyCertificateOutlined aria-hidden="true" />
-        <p>Chỉ bạn và nhân viên showroom xem được ảnh và thông tin trong hồ sơ.</p>
-      </div>
-    </aside>
-  )
-}
-
-function ContactPanel() {
-  const contact = useContactInfo()
-  const channels = [
-    contact.phoneHref && { label: 'Gọi showroom', href: contact.phoneHref, text: contact.phoneDisplay },
-    contact.zaloUrl && { label: 'Zalo', href: contact.zaloUrl, text: 'Nhắn tin qua Zalo' },
-    contact.messengerUrl && { label: 'Messenger', href: contact.messengerUrl, text: 'Nhắn tin qua Facebook' },
-    contact.directionsUrl && { label: 'Đến showroom', href: contact.directionsUrl, text: contact.showroomAddress },
-  ].filter(Boolean)
-  return (
-    <Section title="Liên hệ showroom" icon={<PhoneOutlined />} description={contact.showroomName} className={live.contactPanel}>
-      <p>Gọi hoặc nhắn tin nếu bạn cần showroom hướng dẫn thêm về hồ sơ bán xe.</p>
-      {channels.length ? <div className={styles.channels}>{channels.map(channel => (
-        <a key={channel.label} href={channel.href} target={channel.href.startsWith('tel:') ? undefined : '_blank'} rel="noreferrer">
-          <span><strong>{channel.label}</strong><small>{channel.text}</small></span><ArrowRightOutlined aria-hidden="true" />
-        </a>
-      ))}</div> : <Alert showIcon type="info" title="Chưa có kênh liên hệ khả dụng" />}
-      <Button className={styles.backButton} size="large" href="/lien-he">Xem thông tin showroom</Button>
-    </Section>
-  )
-}
-
-async function loadWorkspace(record) {
-  const templateKey = record?.templateKey || FORM_KEY
-  if (record?.status !== 'SUBMITTED') {
-    return { record, templateKey, template: await liveValuationApi.getTemplate(templateKey) }
-  }
-  const template = await liveValuationApi.getTemplate(templateKey).catch(() => null)
-  return { record, templateKey, template: template?.revision === record.revision ? template : null }
-}
-
-function AssessmentHistory({ open, page, onClose, onLoad, onPick, onNew, waiting }) {
-  return (
-    <Modal open={open} title="Hồ sơ đã thẩm định" onCancel={onClose} footer={null} width={640}>
-      {page.error && <Alert type="warning" showIcon title="Chưa tải được hồ sơ"
-        action={<Button size="small" onClick={() => onLoad(page.retryCursor)} loading={page.loading}>Thử lại</Button>} />}
-      {page.loading && page.items.length === 0 && <Skeleton active paragraph={{ rows: 2 }} />}
-      {!page.loading && !page.error && page.items.length === 0 && <p>Bạn chưa nộp phiếu kiểm định nào.</p>}
-      {page.items.length > 0 && <ul className={live.historyList}>
-        {page.items.map(item => {
-          const vehicle = item.vehicle || {}
-          return <li className={live.historyRow} key={item.id}>
-            <div>
-              <strong>{vehicleNameOf(vehicle) || 'Hồ sơ xe'}</strong>
-              <span>{[vehicle.variant, vehicle.year, Number.isFinite(vehicle.mileage) ? `${number.format(vehicle.mileage)} km` : null].filter(Boolean).join(' · ')}</span>
-              <span><Timestamp value={item.submittedAt} /> · {statusText[item.assessmentStatus] || 'Đã nộp'}</span>
-            </div>
-            <Button disabled={waiting} onClick={() => onPick(item.id)}
-              aria-label={`Xem hồ sơ ${vehicleNameOf(vehicle) || 'xe'}`}>Xem hồ sơ</Button>
-          </li>
-        })}
-      </ul>}
-      <div className={live.historyActions}>
-        {page.nextCursor && <Button loading={page.loading} disabled={waiting} onClick={() => onLoad(page.nextCursor)}>Xem thêm</Button>}
-        <Button type="primary" icon={<PlusOutlined />} disabled={waiting} onClick={onNew}>Thẩm định xe khác</Button>
-      </div>
-    </Modal>
-  )
-}
-
-function LiveSellCarFlow({ owner, phone }) {
-  const [searchParams, setSearchParams] = useSearchParams()
-  const requestId = searchParams.get(REQUEST_PARAM)
-  const [load, setLoad] = useState('loading')
-  const [templateKey, setTemplateKey] = useState(FORM_KEY)
-  const [template, setTemplate] = useState(null)
-  const [assessmentId, setAssessmentId] = useState('')
-  const form = useAssessmentAnswers()
-  const { answers, reset: resetAnswers } = form
-  const [assessment, setAssessment] = useState(null)
-  const [step, setStep] = useState(requestId ? 2 : 0)
-  const [busy, setBusy] = useState('')
-  const [sendingPhotos, setSendingPhotos] = useState(false)
-  const [error, setError] = useState('')
-  const [loadError, setLoadError] = useState('')
-  const [notice, setNotice] = useState('')
-  const [historyOpen, setHistoryOpen] = useState(false)
-  const [historyPage, setHistoryPage] = useState({ items: [], nextCursor: null, loading: false, error: false })
-  const [pendingNavigation, setPendingNavigation] = useState(null)
-  const [workspaceVersion, setWorkspaceVersion] = useState(0)
-  const [focusRequest, setFocusRequest] = useState(null)
-  const content = useRef(null)
-  const historyRequest = useRef(0)
-  const keyForAssessment = useMemo(() => `trustcar:cpo-assessment:${owner}`, [owner])
-
-  const applyWorkspace = useCallback(({ record, templateKey: selectedKey, template: loadedTemplate }) => {
-    setTemplateKey(selectedKey)
-    setTemplate(loadedTemplate)
-    setAssessmentId(record?.id ?? '')
-    resetAnswers(record?.status === 'DRAFT' ? restoreDraftAnswers(record) : record?.submission?.answers || record?.answers || {})
-    setAssessment(record?.status === 'SUBMITTED'
-      ? { assessment: record.submission?.assessment, submittedAt: record.submittedAt, revision: record.revision } : null)
-    setWorkspaceVersion(current => current + 1)
-    if (record) safeStorage('set', keyForAssessment, record.id)
-    else safeStorage('remove', keyForAssessment)
-    setLoad('ready')
-  }, [keyForAssessment, resetAnswers])
-
-  useEffect(() => {
-    let active = true
-    forgetOldBrowserData()
-    async function initialize() {
-      try {
-        const savedId = safeStorage('get', keyForAssessment)
-        let record = null
-        if (savedId) {
-          try { record = await liveValuationApi.getAssessment(savedId) }
-          catch (failure) { if (failure?.response?.status !== 404) throw failure }
-        }
-        const workspace = await loadWorkspace(record)
-        if (active) applyWorkspace(workspace)
-      } catch (failure) {
-        if (active) { setLoadError(errorText(failure)); setLoad('error') }
-      }
-    }
-    initialize()
-    return () => { active = false }
-  }, [applyWorkspace, keyForAssessment])
-
-  // Chờ ô nhập mở khóa sau khi nộp thì mới đưa con trỏ tới được.
-  useEffect(() => {
-    if (!focusRequest || busy) return
-    const first = Array.from(content.current?.querySelectorAll('[data-field]') ?? [])
-      .find(item => focusRequest.missingIds.includes(item.dataset.field))
-    first?.scrollIntoView({ block: 'center' })
-    const target = first?.matches('[tabindex]') ? first : first?.querySelector('input, button')
-    target?.focus({ preventScroll: true })
-  }, [focusRequest, busy])
-
-  const hasAssessment = Boolean(assessment)
-  const fields = template?.fields || []
-  const waiting = Boolean(busy || sendingPhotos)
-
-  function selectRequest(id) {
-    setSearchParams(id ? { [REQUEST_PARAM]: id } : {})
-  }
-
-  function focusStep(next, id = null) {
-    setStep(next)
-    setError('')
-    setNotice('')
-    if (id !== requestId) selectRequest(id)
-    requestAnimationFrame(() => {
-      content.current?.scrollIntoView({ block: 'start' })
-      content.current?.focus({ preventScroll: true })
-    })
-  }
-
-  async function loadHistory(cursor) {
-    const requestId = ++historyRequest.current
-    setHistoryPage(current => ({ ...current, loading: true, error: false, retryCursor: cursor }))
-    try {
-      const page = await liveValuationApi.listAssessments(cursor)
-      if (requestId !== historyRequest.current) return
-      setHistoryPage(current => {
-        const seen = new Set(current.items.map(item => item.id))
-        const items = cursor ? [...current.items, ...page.items.filter(item => !seen.has(item.id))] : page.items
-        return { items, nextCursor: page.nextCursor, loading: false, error: false }
-      })
-    } catch {
-      if (requestId === historyRequest.current) {
-        setHistoryPage(current => ({ ...current, loading: false, error: true }))
-      }
-    }
-  }
-
-  function openHistory() {
-    setHistoryOpen(true)
-    void loadHistory()
-  }
-
-  async function switchWorkspace({ id }) {
-    setHistoryOpen(false)
-    setPendingNavigation(null)
-    setBusy('workspace')
-    setError('')
-    setNotice('')
-    try {
-      const record = id ? await liveValuationApi.getAssessment(id) : null
-      applyWorkspace(await loadWorkspace(record))
-      focusStep(0)
-    } catch (failure) {
-      setError(errorText(failure))
-    } finally {
-      setBusy('')
-    }
-  }
-
-  function requestWorkspace(id) {
-    if (waiting) return
-    if (id && id === assessmentId) {
-      setHistoryOpen(false)
-      focusStep(0)
-      return
-    }
-    const selection = { id }
-    if (!hasAssessment && (assessmentId || Object.values(answers).some(value => !isBlank(value)))) {
-      setHistoryOpen(false)
-      setPendingNavigation(selection)
-    } else {
-      void switchWorkspace(selection)
-    }
-  }
-
-  async function saveDraft() {
-    const payloadAnswers = answersToSave(fields, answers)
-    const saved = assessmentId
-      ? await liveValuationApi.updateAssessment(assessmentId, { revision: template.revision, answers: payloadAnswers })
-      : await liveValuationApi.createAssessment({ templateKey, revision: template.revision, answers: payloadAnswers })
-    if (!assessmentId) {
-      setAssessmentId(saved.id)
-      safeStorage('set', keyForAssessment, saved.id)
-    }
-    return saved
-  }
-
-  /** Bản nháp phải có trước khi gửi ảnh đầu tiên. */
-  const ensureDraft = async () => assessmentId || (await saveDraft()).id
-
-  /** @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F28 */
-  function showMissing(ids) {
-    const onlyPhotos = ids.every(id => fields.some(field => field.id === id && field.type === 'IMAGE'))
-    form.setMissing(ids)
-    setError(onlyPhotos ? 'Còn thiếu ảnh. Xem các ô ảnh được đánh dấu.' : 'Hoàn thiện các mục được đánh dấu trước khi nộp phiếu.')
-    setFocusRequest({ missingIds: ids })
-  }
-
-  /** Lỗi ở một trường thì chỉ đúng trường đó, còn lại báo chung ở đầu phiếu. */
-  function showFailure(failure) {
-    const rejected = photosRequiredBy(failure) ?? rejectedIds(failure, fields)
-    if (rejected.length) showMissing(rejected)
-    else setError(errorText(failure))
-  }
-
-  async function saveOnly() {
-    setBusy('save')
-    setError('')
-    setNotice('')
-    try {
-      await saveDraft()
-      setNotice('Bản nháp đã được lưu trên hệ thống.')
-    } catch (failure) {
-      showFailure(failure)
-    } finally {
-      setBusy('')
-    }
-  }
-
-  async function submitAssessment() {
-    setBusy('submit')
-    setError('')
-    setNotice('')
-    form.setMissing([])
-    try {
-      const saved = await saveDraft()
-      const ids = missingIds(fields, answers, form.opened)
-      if (ids.length) {
-        showMissing(ids)
-        return
-      }
-      const result = await liveValuationApi.submitAssessment(saved.id, template.revision)
-      setAssessment({ assessment: result.assessment, submittedAt: result.submittedAt, revision: result.revision })
-      setNotice('Đã nộp phiếu kiểm định sơ bộ.')
-    } catch (failure) {
-      showFailure(failure)
-    } finally {
-      setBusy('')
-    }
-  }
-
-  const renderFields = (items, values, options) => <FieldGrid className={styles.fieldGrid} fields={items} answers={values} {...options} />
-
-  const historyControls = <>
-    <div className={live.historyToolbar}>
-      <Button icon={<HistoryOutlined />} onClick={openHistory} disabled={waiting}>Hồ sơ đã thẩm định</Button>
-      {hasAssessment && <Button icon={<PlusOutlined />} onClick={() => requestWorkspace('')} disabled={waiting}>Thẩm định xe khác</Button>}
-    </div>
-    <AssessmentHistory open={historyOpen} page={historyPage} onClose={() => setHistoryOpen(false)}
-      onLoad={loadHistory} onPick={requestWorkspace} onNew={() => requestWorkspace('')} waiting={waiting} />
-    <Modal title="Bạn đang có phiếu chưa nộp" open={Boolean(pendingNavigation)}
-      okText="Chuyển hồ sơ" cancelText="Ở lại" onCancel={() => setPendingNavigation(null)}
-      onOk={() => pendingNavigation && switchWorkspace(pendingNavigation)}>
-      <p>Nội dung chưa lưu sẽ mất nếu bạn chuyển. Chọn Ở lại để tiếp tục phiếu đang nhập.</p>
-    </Modal>
-  </>
-
-  const stepNav = <Steps step={step} hasAssessment={hasAssessment} waiting={waiting} onSelect={next => focusStep(next)} />
-
-  // Theo dõi hồ sơ không phụ thuộc phiếu kiểm định, nên vẫn mở được khi phiếu đang tải hoặc bị lỗi.
-  if (step === 2) return <>
-    {stepNav}
-    <div className={`${styles.stack} ${live.stage}`} ref={content} tabIndex={-1}>
-      <SellRequestTracker requestId={requestId} onSelect={selectRequest} onStart={() => focusStep(0)} />
-      <ContactPanel />
-    </div>
-  </>
-  if (load === 'loading') return <>{stepNav}<Section title="Đang mở phiếu đánh giá"><Skeleton active /></Section></>
-  if (load === 'error') return <div className={styles.stack}>
-    {stepNav}
-    <Alert showIcon type="error" title="Chưa thể mở phiếu kiểm định" description={loadError}
-      action={<Button icon={<ReloadOutlined />} onClick={() => window.location.reload()}>Thử lại</Button>} />
-    <ContactPanel />
-  </div>
+  const openRequest = (id) => show(id ? { [PARAM.REQUEST]: id } : { [PARAM.VIEW]: LIST })
 
   return (
     <>
-      {historyControls}
-      {stepNav}
-      <div className={`${styles.workspace} ${live.workspace}`}>
-        <div className={`${styles.stack} ${styles.stage} ${live.stage}`} ref={content} tabIndex={-1} aria-busy={waiting}>
-          {error && <Alert showIcon type="error" title={error} />}
-          {notice && <Alert showIcon type="success" title={notice} />}
-          {step === 0 && (hasAssessment ? (
-            <AssessmentSummary assessment={assessment} assessmentId={assessmentId} template={template} answers={answers} waiting={waiting}
-              onContinue={() => focusStep(1)} onRestart={() => requestWorkspace('')} />
-          ) : (
-            <AssessmentForm key={workspaceVersion} template={template} form={form} assessmentId={assessmentId} busy={busy} waiting={waiting}
-              ensureDraft={ensureDraft} onBusyChange={setSendingPhotos} onSave={saveOnly} onSubmit={submitAssessment} />
-          ))}
-
-          {step === 1 && hasAssessment && <SellRequestForm key={assessmentId} assessmentId={assessmentId} defaultPhone={phone}
-            renderFields={renderFields} onRestart={() => requestWorkspace('')} onBack={() => focusStep(0)} onTrack={() => focusStep(2)}
-            onSubmitted={({ id }) => focusStep(2, id)} />}
-        </div>
-        <VehicleAside answers={answers} fields={fields} assessment={assessment} />
-      </div>
+      <Tabs tracking={tracking} onSelect={(next) => show(next ? { [PARAM.VIEW]: LIST } : {})} />
+      {editing && <EditRequest key={requestId} owner={owner} requestId={requestId} onLeave={() => openRequest(requestId)} />}
+      {tracking && !editing && <SellRequestTracker requestId={requestId} onSelect={openRequest} onStart={() => show({})}
+        onEdit={(id) => show({ [PARAM.REQUEST]: id, [PARAM.EDIT]: '1' })} />}
+      {!tracking && <NewRequest owner={owner} phone={phone} onSent={openRequest} onTrack={() => openRequest(null)} />}
     </>
   )
 }
 
+/** @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F123 */
 export default function LiveSellCarPage() {
-  const user = useAuthStore(state => state.user)
-  const mode = useThemeStore(state => state.mode)
+  const user = useAuthStore((state) => state.user)
+  const mode = useThemeStore((state) => state.mode)
   const owner = user?._id || user?.id
-  const theme = {
-    token: mode === 'dark'
-      ? { colorPrimary: '#60a5fa', colorBgContainer: '#0d1526', colorBgElevated: '#17233b', colorBorder: '#72839e', borderRadius: 8 }
-      : { colorPrimary: '#1d4ed8', colorInfo: '#1d4ed8', colorBorder: '#7b899e', borderRadius: 8 },
-    components: { Button: { primaryColor: mode === 'dark' ? '#0b1f3a' : '#fff' } },
-  }
   return (
-    <ConfigProvider theme={theme}>
+    <ConfigProvider theme={themeOf(mode)}>
       <div className={`${styles.shell} ${live.page}`}>
-        <header className={`${styles.masthead} ${live.masthead}`}>
-          <div className={styles.introCopy}>
-            <h1>Bán xe cho showroom</h1>
-            <p>Tự kiểm định, gửi hồ sơ và nhận giá tham khảo sau khi nhân viên TrustCar thẩm định.</p>
-          </div>
-          <div className={styles.showroomPhoto}><img src={showroomPhoto} alt="Xe tại showroom TrustCar" width="1240" height="744" fetchPriority="high" /></div>
+        <header className={live.head}>
+          <h1>Bán xe cho showroom</h1>
+          <p>Điền thông tin và chụp ảnh xe theo hướng dẫn. Showroom thẩm định qua ảnh rồi gửi bạn giá tham khảo.</p>
         </header>
-        {owner ? <LiveSellCarFlow key={owner} owner={owner} phone={user?.phone} /> : <Alert showIcon type="error" title="Không xác định được tài khoản đang dùng." />}
+        {owner ? <Content key={owner} owner={owner} phone={user?.phone} /> : <Alert showIcon type="error" title="Không xác định được tài khoản đang dùng." />}
       </div>
     </ConfigProvider>
   )

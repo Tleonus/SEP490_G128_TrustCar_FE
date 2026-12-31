@@ -21,12 +21,14 @@ export function useInspectionPhotos(request, { api, onSaved, onConflict }) {
   const version = useRef(request.version)
   const jobs = useRef(new Map())
   const queue = useRef(Promise.resolve())
+  const alive = useRef(true)
 
   useEffect(() => { latest.current = { api, onSaved, onConflict } })
   useEffect(() => { version.current = Math.max(version.current, request.version) }, [request.version])
   useEffect(() => {
     const files = jobs.current
-    return () => { files.forEach(({ url }) => URL.revokeObjectURL(url)) }
+    alive.current = true
+    return () => { alive.current = false; files.forEach(({ url }) => { if (url) URL.revokeObjectURL(url) }) }
   }, [])
 
   const patch = useCallback((key, changes) => {
@@ -46,7 +48,7 @@ export function useInspectionPhotos(request, { api, onSaved, onConflict }) {
 
   const drop = useCallback((key) => {
     const job = jobs.current.get(key)
-    if (job) URL.revokeObjectURL(job.url)
+    if (job?.url) URL.revokeObjectURL(job.url)
     jobs.current.delete(key)
     setPending((current) => current.filter((item) => item.key !== key))
   }, [])
@@ -56,7 +58,7 @@ export function useInspectionPhotos(request, { api, onSaved, onConflict }) {
     if (!job) return
     patch(key, { status: 'sending', message: '' })
     try {
-      job.photo ??= await preparePhoto(job.file)
+      job.photo ??= await job.ready
       saved(await latest.current.api.add(request.id, { version: version.current, itemId: job.itemId, file: job.photo }))
       drop(key)
     } catch (failure) {
@@ -69,11 +71,19 @@ export function useInspectionPhotos(request, { api, onSaved, onConflict }) {
   }, [drop, patch, request.id, saved])
 
   const add = useCallback((itemId, files) => {
-    const items = files.map((file) => ({ key: newKey(), itemId, file, url: URL.createObjectURL(file) }))
-    items.forEach((job) => jobs.current.set(job.key, job))
-    setPending((current) => [...current, ...items.map(({ key, url }) => ({ key, itemId, url, status: 'waiting', message: '' }))])
+    // Nén trước trong lúc ảnh khác đang gửi, và xem trước bằng ảnh đã nén: ảnh gốc 12 MP làm trang bị khựng.
+    const items = files.map((file) => ({ key: newKey(), itemId, ready: preparePhoto(file), url: null }))
+    items.forEach((job) => {
+      jobs.current.set(job.key, job)
+      job.ready.then((photo) => {
+        if (!alive.current || !jobs.current.has(job.key)) return
+        job.url = URL.createObjectURL(photo)
+        patch(job.key, { url: job.url })
+      }, () => {})
+    })
+    setPending((current) => [...current, ...items.map(({ key }) => ({ key, itemId, url: null, status: 'waiting', message: '' }))])
     items.forEach(({ key }) => enqueue(() => send(key)))
-  }, [enqueue, send])
+  }, [enqueue, patch, send])
 
   const retry = useCallback((key) => {
     patch(key, { status: 'waiting', message: '' })

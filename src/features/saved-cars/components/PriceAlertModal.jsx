@@ -4,6 +4,7 @@ import { BellOutlined } from '@ant-design/icons'
 import { formatPrice } from '../../../utils/format'
 import { formatCompactPrice } from '../utils/savedCars'
 import styles from './PriceAlertModal.module.css'
+import { cdnImage, ImageWidth } from '../../../utils/cdnImage'
 
 const PRESETS = [3, 5, 10, 15]
 
@@ -35,7 +36,7 @@ export default function PriceAlertModal({ item, open, onClose, onSave }) {
       destroyOnHidden
     >
       <div className={styles.carRow}>
-        {item.image ? <img src={item.image} alt="" className={styles.thumb} /> : <div className={styles.thumb} />}
+        {item.image ? <img src={cdnImage(item.image, ImageWidth.SMALL)} alt="" className={styles.thumb} /> : <div className={styles.thumb} />}
         <div>
           <strong>{item.title}</strong>
           <span>Giá hiện tại: <b>{formatPrice(base)}</b></span>

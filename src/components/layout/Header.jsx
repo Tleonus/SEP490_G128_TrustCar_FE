@@ -7,6 +7,7 @@ import { useThemeStore } from '../../store/useThemeStore'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useSavedCarsStore } from '../../features/saved-cars/store/useSavedCarsStore'
 import { hasUnseenAlert } from '../../features/saved-cars/utils/savedCars'
+import CustomerNotifications from './CustomerNotifications'
 import styles from './Header.module.css'
 import { useContactInfo } from '../../config/contactInfo'
 import { SELL_CAR_PATH } from '../../router/paths'
@@ -104,6 +105,7 @@ export default function Header() {
               <strong>{CONTACT_INFO.phoneDisplay}</strong>
             </span>
           </a>
+          {isAuthenticated && hasAnyRole(user, [ROLES.CUSTOMER]) && <CustomerNotifications key={user._id ?? user.id} />}
           <Link
             to="/xe-da-luu"
             className={`${styles.wishlistBtn} ${savedCount > 0 ? styles.wishlistActive : ''}`}

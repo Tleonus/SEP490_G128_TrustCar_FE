@@ -38,7 +38,7 @@ export default function SelfAssessmentSection({ fields, onsite, form, disabled }
   }
 
   return (
-    <Section title="Kết quả tự đánh giá sơ bộ" icon={<FileDoneOutlined />}
+    <Section title="Ý kiến của bạn về xe" icon={<FileDoneOutlined />}
       description="Chọn những mục bạn muốn nói thêm rồi ghi ý kiến. Không bắt buộc; showroom sẽ kiểm tra lại khi xem xe trực tiếp.">
       {dialogs}
       {onsite.map((criterion) => (

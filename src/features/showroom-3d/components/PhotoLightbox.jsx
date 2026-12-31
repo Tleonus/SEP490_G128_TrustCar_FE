@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { CloseOutlined, LeftOutlined, RightOutlined } from '@ant-design/icons'
 import styles from '../gallery.module.css'
+import { cdnImage, ImageWidth } from '../../../utils/cdnImage'
 
 const SWIPE_PX = 50
 
@@ -34,7 +35,7 @@ export default function PhotoLightbox({ photos, index, title, onIndex, onClose }
   return createPortal(
     <div className={styles.lightbox} role="dialog" aria-modal="true" aria-label={`Ảnh ${title}`} onClick={onClose}>
       <img
-        src={photos[index]}
+        src={cdnImage(photos[index], ImageWidth.FULL)}
         alt={`${title} – ảnh ${index + 1}`}
         className={styles.big}
         onClick={(e) => e.stopPropagation()}
