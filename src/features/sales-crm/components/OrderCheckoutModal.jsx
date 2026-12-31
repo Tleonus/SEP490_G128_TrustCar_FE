@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
 import { Alert, Button, Checkbox, ConfigProvider, Form, Input, InputNumber, Modal, Radio, Select, Tag } from 'antd'
 import { CarOutlined, CheckCircleOutlined, InfoCircleOutlined } from '@ant-design/icons'
+import { Link } from 'react-router-dom'
+import { ADMIN_PATHS } from '../../../router/paths'
 import { useSalesPipeline } from '../hooks/useSalesPipeline'
 import { CheckoutError, submitCheckout } from '../data/salesCrmRepository'
 import { findOpenLead, isSellableStatus } from '../data/salesCrmMappers'
@@ -149,6 +151,7 @@ function CheckoutForm({ context, onClose, onSuccess, onBusyChange }) {
   const [submitted, setSubmitted] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState(null)
+  const [heldCarId, setHeldCarId] = useState(null)
   const [carOverride, setCarOverride] = useState(null)
   const [resumeReserved, setResumeReserved] = useState(false)
   const today = toLocalISODate()
@@ -194,7 +197,8 @@ function CheckoutForm({ context, onClose, onSuccess, onBusyChange }) {
   const errors = submitted ? validateCheckout(values, selectedCar, { today }) : {}
   const summary = computeCheckoutSummary(values, selectedCar)
   const isReserved = selectedCar?.status === 'RESERVED' && !resumeReserved
-  const carBlocked = selectedCar != null && !isSellableStatus(selectedCar.status)
+  const carHeld = selectedCar != null && heldCarId === selectedCar.id
+  const carBlocked = carHeld || (selectedCar != null && !isSellableStatus(selectedCar.status))
   const isInstallment = values.paymentMethod === PAYMENT_METHOD.INSTALLMENT
   const differenceText = formatDifference(summary.priceDifference, summary.listedPrice)
 
@@ -243,6 +247,7 @@ function CheckoutForm({ context, onClose, onSuccess, onBusyChange }) {
     } catch (error) {
       setBusy(false)
       if (error instanceof CheckoutError) {
+        if (error.code === 'CAR_HELD_BY_DEPOSIT') setHeldCarId(selectedCar.id)
         if (error.code === 'PARTIAL_RESERVED') setResumeReserved(true)
         else if (error.car) setCarOverride(error.car)
         setSubmitError(error.message)
@@ -338,7 +343,8 @@ function CheckoutForm({ context, onClose, onSuccess, onBusyChange }) {
                 showIcon
                 className={styles.inlineAlert}
                 title="Không thể chốt đơn xe này"
-                description={`Xe đang ở trạng thái "${labelOf(CAR_STATUS_LABEL, selectedCar.status)}". Chỉ xe Đang bán hoặc Đã đặt cọc mới được chốt đơn.`}
+                action={carHeld && <Link to={ADMIN_PATHS.purchases}>Mở đơn mua xe</Link>}
+                description={carHeld ? 'Một khách đang đặt cọc giữ xe này. Hãy xử lý ở đơn mua của khách đó.' : `Xe đang ở trạng thái "${labelOf(CAR_STATUS_LABEL, selectedCar.status)}". Chỉ xe Đang bán hoặc Đã đặt cọc mới được chốt đơn.`}
               />
             )}
             {resumeReserved && (

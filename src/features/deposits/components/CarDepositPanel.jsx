@@ -1,51 +1,39 @@
 import { useCallback, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { Alert, Button, Popconfirm, Result, Skeleton, message } from 'antd'
-import { CheckCircleFilled, InfoCircleOutlined } from '@ant-design/icons'
-import { useAuthStore } from '../../../store/useAuthStore'
+import { CheckCircleFilled } from '@ant-design/icons'
 import { CONTACT_INFO } from '../../../config/contactInfo'
 import { useCarHoldStatus } from '../hooks/useCarHoldStatus'
 import useVnpayPolicy from '../hooks/useVnpayPolicy'
-import { cancelDeposit, createDeposit, createVnpayPaymentUrl } from '../api/depositApi'
-import { CAR_STATE, CUSTOMER_ROLE, DEPOSIT_PATHS, DEPOSIT_STATUS, PAYMENT_PROVIDER, PAYMENT_STATUS } from '../constants/depositConstants'
-import { depositErrorMessage, isStaleStateError } from '../utils/depositErrors'
+import { cancelDeposit, createVnpayPaymentUrl } from '../api/depositApi'
+import { CAR_STATE, DEPOSIT_PATHS, DEPOSIT_STATUS, PAYMENT_PROVIDER, PAYMENT_STATUS } from '../constants/depositConstants'
+import { depositErrorMessage } from '../utils/depositErrors'
 import { formatDateTime, formatVnd } from '../utils/depositFormat'
 import CountdownTimer from './CountdownTimer'
 import DepositButton from './DepositButton'
-import DepositConfirmModal from './DepositConfirmModal'
 import PaymentInstructions from './PaymentInstructions'
 import { CarStateBadge, DepositStatusBadge, PaymentStatusBadge } from './DepositStatusBadge'
 import styles from '../styles/Deposit.module.css'
 
 /**
- * Khối "Đặt cọc giữ xe" hoàn chỉnh cho trang chi tiết xe:
- * nút đặt cọc, modal xác nhận, đồng hồ đếm ngược, trạng thái AVAILABLE / RESERVED / SOLD,
- * thông báo đặt cọc thành công / hết hạn. Mọi trạng thái lấy từ backend.
+ * Khối giữ xe: đồng hồ đếm ngược và trạng thái AVAILABLE / RESERVED / SOLD, lấy từ backend.
+ * Cọc mới chỉ mở từ đơn mua xe, nên xe đang bán thì dẫn tới trang mua; lượt giữ cũ vẫn trả tiếp ở đây.
  *
  * Props: car (object xe đã có ở trang chi tiết – chỉ dùng để hiển thị) hoặc carKey.
  */
 export default function CarDepositPanel({ car: carProp, carKey: carKeyProp }) {
   const carKey = carKeyProp || carProp?.vehicleCode || carProp?._id
   const navigate = useNavigate()
-  const location = useLocation()
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
-  const user = useAuthStore((s) => s.user)
   const { status, loading, error, clockOffsetMs, refresh } = useCarHoldStatus(carKey)
   const vnpay = useVnpayPolicy()
 
-  const [modalOpen, setModalOpen] = useState(false)
-  const [modalKey, setModalKey] = useState(0)
-  const [submitting, setSubmitting] = useState(false)
-  const [submitError, setSubmitError] = useState(null)
   const [cancelling, setCancelling] = useState(false)
   const [payingVnpay, setPayingVnpay] = useState(false)
   const [notice, setNotice] = useState(null) // { type, title, text }
 
-  const car = status?.car || carProp
   const state = status?.state
   const hold = status?.hold
   const myDeposit = hold?.isMine ? hold.deposit : null
-  const holdHours = status?.policy?.holdHours ?? 24
 
   const handleExpire = useCallback(async () => {
     const latest = await refresh()
@@ -57,26 +45,6 @@ export default function CarDepositPanel({ car: carProp, carKey: carKeyProp }) {
       })
     }
   }, [refresh, myDeposit])
-
-  function goLogin() {
-    navigate('/dang-nhap', { state: { from: location } })
-  }
-
-  function handleDepositClick() {
-    setNotice(null)
-    if (!isAuthenticated) {
-      message.info('Vui lòng đăng nhập để đặt cọc giữ xe.')
-      goLogin()
-      return
-    }
-    if (user?.roleName !== CUSTOMER_ROLE) {
-      message.warning('Chỉ tài khoản khách hàng mới có thể đặt cọc.')
-      return
-    }
-    setSubmitError(null)
-    setModalKey((k) => k + 1)
-    setModalOpen(true)
-  }
 
   /** KAN-99: xin BE ký URL VNPay rồi chuyển trình duyệt sang cổng thanh toán. */
   const openVnpayCheckout = useCallback(async (depositId) => {
@@ -91,64 +59,6 @@ export default function CarDepositPanel({ car: carProp, carKey: carKeyProp }) {
       return false
     }
   }, [])
-
-  async function handleConfirm(amount, provider) {
-    setSubmitting(true)
-    setSubmitError(null)
-    try {
-      const created = await createDeposit({
-        carId: status?.carId || carKey,
-        depositAmount: amount,
-        userId: user?._id,
-        paymentProvider: provider,
-      })
-      setModalOpen(false)
-
-      if (provider === PAYMENT_PROVIDER.VNPAY) {
-        message.success('Đã giữ xe cho bạn. Đang mở cổng thanh toán VNPay...')
-        await refresh()
-        const opened = await openVnpayCheckout(created?.id)
-        if (!opened) {
-          setNotice({
-            type: 'warning',
-            title: 'Chưa mở được cổng VNPay',
-            text: 'Lượt giữ xe đã được tạo nhưng chưa tạo được liên kết thanh toán. Bấm "Thanh toán qua VNPay" để thử lại, hoặc chuyển khoản theo hướng dẫn bên dưới.',
-          })
-        }
-        return
-      }
-
-      setNotice({
-        type: 'success',
-        title: 'Đặt cọc giữ xe thành công',
-        text: 'Xe đã được giữ riêng cho bạn. Vui lòng chuyển tiền cọc theo hướng dẫn bên dưới và hoàn tất thanh toán trước khi hết thời gian giữ xe.',
-      })
-      message.success('Đặt cọc giữ xe thành công!')
-      await refresh()
-    } catch (err) {
-      if (err?.response?.status === 401) {
-        setModalOpen(false)
-        goLogin()
-        return
-      }
-      if (err?.response?.data?.code === 'PROFILE_INCOMPLETE') {
-        setModalOpen(false)
-        message.warning(depositErrorMessage(err))
-        navigate('/hoan-tat-ho-so', { state: { from: location } })
-        return
-      }
-      setSubmitError(depositErrorMessage(err))
-      if (isStaleStateError(err)) {
-        const latest = await refresh()
-        if (latest && latest.state !== CAR_STATE.AVAILABLE) {
-          setModalOpen(false)
-          message.error(depositErrorMessage(err))
-        }
-      }
-    } finally {
-      setSubmitting(false)
-    }
-  }
 
   async function handleCancel() {
     if (!myDeposit) return
@@ -205,9 +115,9 @@ export default function CarDepositPanel({ car: carProp, carKey: carKeyProp }) {
       {state === CAR_STATE.AVAILABLE && (
         <>
           <p className={styles.panelText}>
-            <InfoCircleOutlined /> Đặt cọc từ {formatVnd(status.policy?.minAmount)} để giữ riêng xe này trong {holdHours} giờ.
+            Gửi đơn mua để hẹn xem xe. Showroom xác nhận lịch xong thì bạn cọc giữ xe được từ {formatVnd(status.policy?.minAmount)}.
           </p>
-          <DepositButton state={state} onClick={handleDepositClick} />
+          <Button type="primary" size="large" block onClick={() => navigate(`/xe/${encodeURIComponent(carKey)}/mua`)}>Mua xe này</Button>
         </>
       )}
 
@@ -302,19 +212,6 @@ export default function CarDepositPanel({ car: carProp, carKey: carKeyProp }) {
       {state === CAR_STATE.SOLD && (
         <Result status="info" title="Xe đã được bán" subTitle="Mời bạn tham khảo các xe tương tự." className={styles.soldResult} />
       )}
-
-      <DepositConfirmModal
-        key={modalKey}
-        open={modalOpen}
-        car={car}
-        policy={status.policy}
-        submitting={submitting}
-        error={submitError}
-        vnpayEnabled={vnpay.enabled}
-        vnpayTimeoutMinutes={vnpay.timeoutMinutes}
-        onConfirm={handleConfirm}
-        onCancel={() => setModalOpen(false)}
-      />
     </div>
   )
 }

@@ -1,0 +1,16 @@
+/* Phiếu chính sách cọc và biên nhận, khổ A4. Khung giấy dùng chung contractPrint.css. */
+@media print {
+  .purchase-paper dl {
+    grid-template-columns: 1fr;
+  }
+
+  .purchase-paper .contract-clause {
+    break-inside: auto;
+  }
+
+  .purchase-paper .contract-clause p {
+    margin-top: 1.2mm;
+    text-align: left;
+    break-inside: avoid;
+  }
+}

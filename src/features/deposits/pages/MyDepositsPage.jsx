@@ -126,7 +126,8 @@ export default function MyDepositsPage() {
                     Thanh toán VNPay
                   </Button>
                 )}
-                {d.holdActive && (
+                {d.purchaseRequestId && <Link to={`/don-mua/${d.purchaseRequestId}`}><Button size="small">Xem đơn mua</Button></Link>}
+                {d.holdActive && !d.purchaseRequestId && (
                   <Link to={DEPOSIT_PATHS.carDeposit(d.carVehicleCode || d.carId)}>
                     <Button size="small">Xem xe đang giữ</Button>
                   </Link>

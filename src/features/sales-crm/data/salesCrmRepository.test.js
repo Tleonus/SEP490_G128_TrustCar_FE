@@ -6,6 +6,7 @@ vi.mock('../api/salesCrmApi', async (importOriginal) => {
     isRouteMissing: actual.isRouteMissing,
     listAllManagedCars: vi.fn(),
     getManagedCar: vi.fn(),
+    isHeldByDeposit: vi.fn().mockResolvedValue(false),
     updateCarStatus: vi.fn(),
     listLeads: vi.fn(),
     listCompletedAppointments: vi.fn(),
@@ -122,6 +123,18 @@ describe('submitCheckout', () => {
     api.getManagedCar.mockResolvedValue(rawCars[2])
     await expect(submitCheckout(formValues, { car: carVM('c3', 'AVAILABLE') })).rejects.toMatchObject({ code: 'CAR_NOT_SELLABLE' })
     expect(api.checkoutOrder).not.toHaveBeenCalled()
+  })
+
+  it('xe có khách đang cọc thì không chốt, cả khi đọc trước lẫn khi backend từ chối', async () => {
+    api.getManagedCar.mockResolvedValue(rawCars[1])
+    api.isHeldByDeposit.mockResolvedValueOnce(true)
+    const held = { car: carVM('c2', 'RESERVED') }
+    await expect(submitCheckout({ ...formValues, carId: 'c2', depositAmount: 50000000 }, held)).rejects.toMatchObject({ code: 'CAR_HELD_BY_DEPOSIT' })
+    expect(api.checkoutOrder).not.toHaveBeenCalled()
+
+    api.checkoutOrder.mockRejectedValue(routeMissing('POST', '/orders/checkout'))
+    api.updateCarStatus.mockRejectedValueOnce(Object.assign(new Error('409'), { response: { status: 409, data: { code: 'CAR_HELD_BY_DEPOSIT' } } }))
+    await expect(submitCheckout({ ...formValues, carId: 'c2', depositAmount: 50000000 }, held)).rejects.toMatchObject({ code: 'CAR_HELD_BY_DEPOSIT' })
   })
 
   it('báo trạng thái đã đổi khi xe vừa chuyển sang Đã đặt cọc', async () => {

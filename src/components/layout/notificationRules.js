@@ -1,6 +1,6 @@
 import { SELL_CAR_PATH } from '../../router/paths'
 
-const EVENTS = {
+const SELL_EVENTS = {
   CLAIM: 'Showroom đã tiếp nhận hồ sơ và đang thẩm định',
   QUOTE: 'Đã có kết quả thẩm định lần 1',
   REJECT: 'Showroom từ chối hồ sơ',
@@ -20,6 +20,24 @@ const EVENTS = {
   STOP_CONTRACT: 'Showroom dừng ký gửi',
 }
 
-export const notificationText = ({ event }) => EVENTS[event] ?? 'Hồ sơ bán xe có cập nhật'
-export const notificationLink = ({ requestId }) => `${SELL_CAR_PATH}?ho-so=${encodeURIComponent(requestId)}`
+const PURCHASE_EVENTS = {
+  CONFIRM: 'Showroom đã xác nhận lịch xem xe, mời bạn chọn cọc hoặc không cọc',
+  CREATE_FOR_CUSTOMER: 'Showroom đã tạo đơn mua xe giúp bạn',
+  CANCEL: 'Đơn mua xe đã hủy',
+  DEPOSIT_PAID: 'Showroom đã nhận tiền cọc và giữ xe cho bạn',
+  DEPOSIT_ENDED: 'Lượt giữ xe của bạn đã kết thúc',
+  DEPOSIT_REVIEW: 'Khoản cọc của bạn đang được showroom kiểm tra',
+  DEPOSIT_REFUNDED: 'Showroom đã hoàn tiền cọc',
+}
+
+/** Hồ sơ bán xe và đơn mua xe có mã sự kiện trùng tên, nên phải xét `kind` trước. */
+const KINDS = {
+  SELL: { events: SELL_EVENTS, other: 'Hồ sơ bán xe có cập nhật', link: (id) => `${SELL_CAR_PATH}?ho-so=${id}` },
+  PURCHASE: { events: PURCHASE_EVENTS, other: 'Đơn mua xe có cập nhật', link: (id) => `/don-mua/${id}` },
+}
+const kindOf = ({ kind }) => KINDS[kind] ?? KINDS.SELL
+
+/** @ears .sdd/features/car-purchase/SPEC.md#REQ-F12 */
+export const notificationText = (item) => kindOf(item).events[item.event] ?? kindOf(item).other
+export const notificationLink = (item) => kindOf(item).link(encodeURIComponent(item.requestId))
 export const badgeText = (count) => (count > 9 ? '9+' : String(count))

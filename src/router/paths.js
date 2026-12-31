@@ -12,6 +12,9 @@ export const ADMIN_PATHS = {
   sales: '/admin/sales',
   sellRequests: '/admin/yeu-cau-ban',
   sellRequest: (code) => `/admin/yeu-cau-ban/${encodeURIComponent(code)}`,
+  // Đơn khách mua xe (MANAGER + SALES_STAFF)
+  purchases: '/admin/don-mua',
+  purchase: (id) => `/admin/don-mua/${encodeURIComponent(id)}`,
   // Hộp thư chat tư vấn trực tuyến khách hàng <-> showroom (MANAGER + SALES_STAFF)
   liveChat: '/admin/tu-van',
   // KAN-22: quản lý lượt đặt cọc giữ xe (MANAGER + SALES_STAFF; hoàn cọc chỉ MANAGER)

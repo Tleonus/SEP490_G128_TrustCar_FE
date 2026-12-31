@@ -1,6 +1,7 @@
 import {
   checkoutOrder,
   getManagedCar,
+  isHeldByDeposit,
   isRouteMissing,
   listAllManagedCars,
   listCompletedAppointments,
@@ -40,7 +41,7 @@ export async function resetDemoPipeline() {
 
 export class CheckoutError extends Error {
   /**
-   * @param {'CAR_NOT_SELLABLE'|'CAR_STATUS_CHANGED'|'PARTIAL_RESERVED'} code
+   * @param {'CAR_NOT_SELLABLE'|'CAR_STATUS_CHANGED'|'CAR_HELD_BY_DEPOSIT'|'PARTIAL_RESERVED'} code
    * @param {string} message
    * @param {import('./salesCrmMappers').CarVM} [car] Trạng thái xe mới nhất.
    */
@@ -51,6 +52,18 @@ export class CheckoutError extends Error {
     this.car = car
   }
 }
+
+/**
+ * Xe có khách đang cọc thì bán theo đơn mua của khách đó, không chốt thẳng ở đây. Backend cũng từ chối đổi trạng thái.
+ * @ears .sdd/features/car-purchase/SPEC.md#REQ-F18
+ */
+async function assertNotHeld(car) {
+  if (car.status === 'RESERVED' && await isHeldByDeposit(car.vehicleCode || car.id)) throw heldByDeposit(car)
+}
+const heldByDeposit = (car) => new CheckoutError(
+  'CAR_HELD_BY_DEPOSIT', 'Xe đang được giữ bởi tiền cọc của một khách. Hãy xử lý ở đơn mua của khách đó.', car,
+)
+const isHeldError = (error) => error?.response?.data?.code === 'CAR_HELD_BY_DEPOSIT'
 
 /**
  * Chốt đơn bán xe.
@@ -74,6 +87,8 @@ export async function submitCheckout(values, { car, leadId = null, appointmentId
     throw new CheckoutError('CAR_STATUS_CHANGED', 'Trạng thái xe vừa thay đổi. Vui lòng kiểm tra lại thông tin đơn.', latest)
   }
 
+  await assertNotHeld(latest)
+
   // Payload dựng theo trạng thái xe lúc mở form (tiền cọc = 0 nếu xe Đang bán).
   const payload = buildCheckoutPayload(values, { car: { ...latest, status: car.status }, leadId, appointmentId })
 
@@ -81,6 +96,7 @@ export async function submitCheckout(values, { car, leadId = null, appointmentId
     const result = await checkoutOrder(payload)
     return { mode: 'api', car: toCarVM(result?.car) ?? { ...latest, status: 'SOLD' } }
   } catch (error) {
+    if (isHeldError(error)) throw heldByDeposit(latest)
     if (!isRouteMissing(error)) throw error
   }
 
@@ -92,6 +108,7 @@ export async function submitCheckout(values, { car, leadId = null, appointmentId
   try {
     soldCar = await updateCarStatus(latest.id, 'SOLD', reason)
   } catch (error) {
+    if (isHeldError(error)) throw heldByDeposit(latest)
     if (latest.status === 'AVAILABLE') {
       throw new CheckoutError(
         'PARTIAL_RESERVED',

@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Fragment, useCallback, useEffect, useState } from 'react'
+import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import {
   Alert, Button, Drawer, Form, Input, InputNumber, Modal, Popconfirm, Select, Space, Switch, Table, Timeline, message,
 } from 'antd'
 import { ReloadOutlined } from '@ant-design/icons'
 import { useAuthStore } from '../../../store/useAuthStore'
 import { ROLES } from '../../../constants/roles'
+import { ADMIN_PATHS } from '../../../router/paths'
 import { hasAnyRole } from '../../../utils/roles'
 import {
   cancelDeposit, completeDeposit, confirmDepositPayment, fetchDeposit, fetchDepositsForStaff, refundDeposit,
@@ -70,9 +71,12 @@ export default function AdminDepositsPage() {
   const [page, setPage] = useState(1)
   const [status, setStatus] = useState('')
   const [paymentStatus, setPaymentStatus] = useState('')
-  const [activeOnly, setActiveOnly] = useState(true)
+  // Đi từ đơn mua sang (?ma=DC-...) thì tìm đúng lượt cọc đó, kể cả lượt đã kết thúc.
+  const [params] = useSearchParams()
+  const wantedCode = params.get('ma') ?? ''
+  const [activeOnly, setActiveOnly] = useState(!wantedCode)
   const [reviewOnly, setReviewOnly] = useState(false)
-  const [code, setCode] = useState('')
+  const [code, setCode] = useState(wantedCode)
   const [loading, setLoading] = useState(true)
   const [detail, setDetail] = useState(null)
   const [action, setAction] = useState(null) // { type, deposit }
@@ -224,7 +228,7 @@ export default function AdminDepositsPage() {
           onChange={(v) => { setPaymentStatus(v); setPage(1) }}
           options={[{ value: '', label: 'Mọi trạng thái thanh toán' }, ...Object.entries(PAYMENT_STATUS_META).map(([value, m]) => ({ value, label: m.label }))]}
         />
-        <Input.Search placeholder="Mã đặt cọc (DC-...)" allowClear style={{ width: 220 }} onSearch={(v) => { setCode(v); setPage(1) }} />
+        <Input.Search defaultValue={wantedCode} placeholder="Mã đặt cọc (DC-...)" allowClear style={{ width: 220 }} onSearch={(v) => { setCode(v); setPage(1) }} />
         <span><Switch checked={activeOnly} onChange={(v) => { setActiveOnly(v); setPage(1) }} /> Đang giữ xe</span>
         <span><Switch checked={reviewOnly} onChange={(v) => { setReviewOnly(v); setPage(1) }} /> Cần đối soát</span>
       </Space>
@@ -249,6 +253,7 @@ export default function AdminDepositsPage() {
             {detail.holdActive && <div style={{ marginBottom: 12 }}><CountdownTimer expiresAt={detail.expiresAt} onExpire={() => openDetail(detail)} label="Thời hạn giữ xe còn lại" /></div>}
             <dl className={styles.detailGrid}>
               <dt>Xe</dt><dd>{detail.carTitle} ({detail.carVehicleCode})</dd>
+              {detail.purchaseRequestId && <><dt>Đơn mua</dt><dd><Link to={ADMIN_PATHS.purchase(detail.purchaseRequestId)}>Mở đơn mua xe</Link></dd></>}
               <dt>Khách hàng</dt><dd>{detail.customer ? `${detail.customer.fullName} · ${detail.customer.phone}${detail.customer.email ? ` · ${detail.customer.email}` : ''}` : '—'}</dd>
               <dt>Giá xe lúc đặt</dt><dd>{formatVnd(detail.carPrice)}</dd>
               <dt>Tiền cọc</dt><dd>{formatVnd(detail.depositAmount)}</dd>
@@ -260,6 +265,9 @@ export default function AdminDepositsPage() {
               <dt>Nhận cọc</dt><dd>{formatDateTime(detail.paidAt)}{detail.paymentReference ? ` · ${detail.paymentReference}` : ''}</dd>
               <dt>Thanh toán đủ</dt><dd>{formatDateTime(detail.completedAt)}{detail.fullPaymentReference ? ` · ${detail.fullPaymentReference}` : ''}</dd>
               <dt>Hủy / hết hạn</dt><dd>{formatDateTime(detail.cancelledAt)}{detail.cancelReason ? ` · ${detail.cancelReason}` : ''}</dd>
+              {detail.extraPayments?.map(({ transactionNo, amount, receivedAt }) => (
+                <Fragment key={transactionNo}><dt>Khách trả thêm</dt><dd>{formatVnd(amount)} · {formatDateTime(receivedAt)} · VNPay {transactionNo}</dd></Fragment>
+              ))}
               <dt>Hoàn cọc</dt><dd>{detail.refundedAt ? `${formatVnd(detail.refundAmount)} · ${formatDateTime(detail.refundedAt)}` : '—'}</dd>
             </dl>
             <div style={{ marginBottom: 16 }}>{actionButtons(detail, 'middle')}</div>
@@ -297,7 +305,8 @@ export default function AdminDepositsPage() {
               <Form.Item name="refundReference" label="Mã giao dịch hoàn" rules={[{ max: 100 }]}><Input /></Form.Item>
             </>
           ) : (
-            <Form.Item name="paymentReference" label="Mã giao dịch / số chứng từ" rules={[{ max: 100 }]}>
+            <Form.Item name="paymentReference" label="Mã giao dịch / số chứng từ"
+              rules={[{ max: 100 }, ...(action?.type === 'confirm' ? [{ required: true, whitespace: true, message: 'Nhập mã giao dịch hoặc số phiếu thu' }] : [])]}>
               <Input placeholder="VD: FT2631512345" />
             </Form.Item>
           )}
