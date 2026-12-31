@@ -5,11 +5,12 @@ import { Section, Timestamp } from '../sell-car/SellCarCommon'
 import { formatVisit } from '../sell-car/visitTime'
 import { historyNote, historyTitle, milestones } from './purchaseRules'
 import sell from '../sell-car/SellCar.module.css'
+import styles from './CarPurchase.module.css'
 
 /** @ears .sdd/features/car-purchase/SPEC.md#REQ-F05 */
 export function PurchaseSteps({ request }) {
   const { current, cancelled, titles } = milestones(request)
-  return <Steps size="small" responsive current={current} status={cancelled ? 'error' : 'process'} items={titles.map((title) => ({ title }))} />
+  return <Steps className={styles.steps} size="small" responsive current={current} status={cancelled ? 'error' : 'process'} items={titles.map((title) => ({ title }))} />
 }
 
 function actor({ by, actorName, actorRole }) {

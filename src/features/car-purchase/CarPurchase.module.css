@@ -265,3 +265,15 @@
     width: 100%;
   }
 }
+
+/* Dấu tick của bước đã xong chìm vào nền ở chế độ tối. */
+.steps.steps.steps :global(.ant-steps-item-finish .ant-steps-item-icon) {
+  background: var(--sell-subtle, var(--color-surface-alt));
+  color: var(--sell-accent, var(--color-accent));
+}
+
+@container (max-width: 460px) {
+  .staffRow.staffRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

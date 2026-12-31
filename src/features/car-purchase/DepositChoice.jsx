@@ -36,7 +36,7 @@ export default function DepositChoice({ request, vnpay, busy, now, onSkip, onAcc
   if (reading && canRead) {
     return (
       <Section title="Chính sách cọc giữ xe" icon={<SafetyOutlined />} description="Hãy đọc kỹ trước khi đồng ý.">
-        <DepositPolicy policy={policy} vnpay={vnpay} busy={busy} onAccept={onAccept} onBack={() => setReading(false)} />
+        <DepositPolicy policy={policy} vnpay={vnpay} busy={busy} now={now} onAccept={onAccept} onBack={() => setReading(false)} />
       </Section>
     )
   }

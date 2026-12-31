@@ -11,6 +11,9 @@ export const depositMethodLabel = (method) => METHODS[method] ?? METHODS.MANUAL
 /** @ears .sdd/features/car-purchase/SPEC.md#REQ-F22 */
 export const isTooFarForDeposit = (policy, now) => Date.parse(policy.visitAt) - now > MAX_DAYS_BEFORE_VISIT * DAY_MS
 
+/** Hẹn quá gần thì mốc báo hủy được hoàn cọc đã qua ngay lúc khách đọc chính sách, nên phải nói trước. */
+export const isPastRefund = (policy, now) => Date.parse(policy.refundDeadline) <= now
+
 export function amountError(amount, { minAmountVnd, maxAmountVnd }) {
   if (!Number.isSafeInteger(amount)) return 'Nhập số tiền cọc.'
   if (amount < minAmountVnd) return `Tiền cọc ít nhất ${formatPrice(minAmountVnd)}.`

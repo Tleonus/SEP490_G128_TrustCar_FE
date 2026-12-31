@@ -8,7 +8,7 @@ import { PHOTO_TYPES, photoErrorText } from '../sell-car/photoRules'
 import { PhotoGroup, PrivatePhoto } from '../sell-car/PrivatePhoto'
 import { Field, PriceInput, Section } from '../sell-car/SellCarCommon'
 import { formatVisit } from '../sell-car/visitTime'
-import { amountError, isTooFarForDeposit, signedSlips } from './policyRules'
+import { amountError, isPastRefund, isTooFarForDeposit, signedSlips } from './policyRules'
 import PolicySlipPrint from './PolicySlipPrint'
 import { staffPurchaseApi } from './purchaseApi'
 import sell from '../sell-car/SellCar.module.css'
@@ -143,6 +143,7 @@ export default function StaffDepositRecorder({ request, busy, act, now }) {
         <ol className={styles.numbered}>
           <li>
             <h3 className={styles.subTitle}>1. In phiếu chính sách để khách đọc và ký</h3>
+            {isPastRefund(request.policy, now) && <Alert showIcon type="warning" title="Giờ hẹn còn dưới 12 giờ nên khách báo hủy sẽ không được hoàn cọc. Hãy nói rõ với khách." />}
             {outdated && <Alert showIcon type="warning" title="Chính sách đã đổi sau khi khách ký. Hãy in phiếu mới để khách ký lại." />}
             <Button icon={<PrinterOutlined />} disabled={busy} onClick={() => setPrinting(true)}>In phiếu chính sách</Button>
           </li>

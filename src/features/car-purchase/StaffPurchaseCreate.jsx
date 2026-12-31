@@ -114,7 +114,7 @@ export default function StaffPurchaseCreate({ onClose, onCreated }) {
     <Modal open title="Tạo đơn mua giúp khách" onCancel={close} footer={footerOf(purchase, close)} width="min(720px, calc(100vw - 24px))"
       mask={{ closable: false }} keyboard={!busy} styles={{ body: { maxHeight: '72vh', overflowY: 'auto', overflowX: 'hidden' } }}>
       <div className={styles.stack}>
-        <Steps size="small" current={step} items={STEPS} responsive={false} />
+        <Steps className={styles.steps} size="small" current={step} items={STEPS} responsive={false} />
         {step > 0 && <p>Khách: <strong>{customer.fullName}</strong> · {customer.phone}</p>}
         {step === 0 && <CustomerSearch search={purchase.search} onSearch={purchase.runSearch} onChoose={purchase.chooseCustomer} />}
         {step === 1 && <CarPicker label="Xe khách muốn mua" max={1} selected={car ? [car] : []} onAdd={purchase.chooseCar} onRemove={purchase.dropCar} />}

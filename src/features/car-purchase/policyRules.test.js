@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { amountError, canPay, isTooFarForDeposit, receiptFacts, signedSlips } from './policyRules'
+import { amountError, canPay, isPastRefund, isTooFarForDeposit, receiptFacts, signedSlips } from './policyRules'
 
 const NOW = Date.parse('2026-12-20T03:00:00Z')
 const DAY = 86400000
@@ -22,6 +22,11 @@ it('đúng 7 ngày thì còn cọc được, quá 7 ngày thì không', () => {
   const at = (ms) => ({ ...policy, visitAt: new Date(NOW + ms).toISOString() })
   expect(isTooFarForDeposit(at(7 * DAY), NOW)).toBe(false)
   expect(isTooFarForDeposit(at(7 * DAY + 1), NOW)).toBe(true)
+})
+
+it('biết khi mốc hoàn cọc đã qua', () => {
+  const deadline = { refundDeadline: new Date(NOW).toISOString() }
+  expect([isPastRefund(deadline, NOW - 1), isPastRefund(deadline, NOW)]).toEqual([false, true])
 })
 
 it('phiếu ký cho bản chính sách cũ không còn dùng được', () => {

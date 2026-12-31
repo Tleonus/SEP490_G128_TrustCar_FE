@@ -160,6 +160,7 @@ const ERROR_TEXT = {
   DEPOSIT_POLICY_CHANGED: 'Chính sách cọc vừa thay đổi. Hãy đọc lại bản mới rồi đồng ý.',
   VISIT_TOO_FAR_FOR_DEPOSIT: 'Showroom chỉ nhận cọc khi giờ hẹn trong 7 ngày tới. Hãy đổi sang giờ sớm hơn.',
   POLICY_SLIP_REQUIRED: 'Cần tải ảnh phiếu chính sách khách đã ký trước khi ghi nhận cọc.',
+  DEPOSIT_LIMIT_REACHED: 'Mỗi khách chỉ giữ được một xe cùng lúc, và tài khoản này đang giữ một xe khác.',
   REASON_REQUIRED: 'Hãy nhập lý do.',
   PURCHASE_LIMIT_REACHED: 'Bạn đã gửi quá nhiều đơn trong 24 giờ. Vui lòng thử lại sau.',
   PURCHASE_UNAVAILABLE: 'Hệ thống tạm thời chưa xử lý được đơn mua xe. Vui lòng thử lại.',

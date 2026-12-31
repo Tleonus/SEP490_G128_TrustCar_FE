@@ -3,7 +3,7 @@ import { Alert, Button, Checkbox, Radio } from 'antd'
 import { formatPrice } from '../../utils/format'
 import { Field, PriceInput } from '../sell-car/SellCarCommon'
 import { formatVisit } from '../sell-car/visitTime'
-import { amountError, canPay, depositMethodLabel } from './policyRules'
+import { amountError, canPay, depositMethodLabel, isPastRefund } from './policyRules'
 import sell from '../sell-car/SellCar.module.css'
 import styles from './CarPurchase.module.css'
 
@@ -66,7 +66,7 @@ function Provider({ value, vnpay, onChange, disabled }) {
  * @ears .sdd/features/car-purchase/SPEC.md#REQ-F08
  * @param {(command: { policyVersion: string, amountVnd: number, paymentProvider: string }) => void} onAccept
  */
-export default function DepositPolicy({ policy, vnpay, busy, onAccept, onBack }) {
+export default function DepositPolicy({ policy, vnpay, busy, now, onAccept, onBack }) {
   const [amount, setAmount] = useState(policy.suggestedAmountVnd)
   const [picked, setPicked] = useState(null)
   const [agreedVersion, setAgreedVersion] = useState(null)
@@ -75,6 +75,8 @@ export default function DepositPolicy({ policy, vnpay, busy, onAccept, onBack })
   return (
     <div className={styles.stack}>
       <PolicyText policy={policy} />
+      {isPastRefund(policy, now) && <Alert showIcon type="warning" title="Giờ hẹn còn dưới 12 giờ nên báo hủy sẽ không được hoàn cọc"
+        description="Các trường hợp hoàn cọc khác trong bảng trên vẫn áp dụng." />}
       <Field id="deposit-amount" label="Số tiền cọc" required error={problem}>
         <PriceInput id="deposit-amount" value={amount} disabled={busy} invalid={Boolean(problem)} onChange={setAmount} />
         <small className={styles.hint}>Từ {formatPrice(policy.minAmountVnd)} đến {formatPrice(policy.maxAmountVnd)}. Tiền cọc được trừ vào giá xe.</small>

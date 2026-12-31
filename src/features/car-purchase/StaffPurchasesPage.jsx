@@ -15,6 +15,7 @@ import { depositLabel, PURCHASE_STATUS, statusView } from './purchaseRules'
 import StaffPurchaseCreate from './StaffPurchaseCreate'
 import StaffPurchaseDetail from './StaffPurchaseDetail'
 import styles from '../sell-car/SellCar.module.css'
+import own from './CarPurchase.module.css'
 
 const STATUS_OPTIONS = [
   { value: '', label: 'Tất cả trạng thái' },
@@ -24,7 +25,7 @@ const STATUS_OPTIONS = [
 function PurchaseRow({ request, search }) {
   const { car, visit, handler } = request
   return (
-    <Link className={styles.requestRow} to={ADMIN_PATHS.purchase(request.id)} state={{ search }} aria-label={`Xem đơn ${request.code}`}>
+    <Link className={`${styles.requestRow} ${own.staffRow}`} to={ADMIN_PATHS.purchase(request.id)} state={{ search }} aria-label={`Xem đơn ${request.code}`}>
       <span className={styles.requestVehicle}>
         <span className={styles.requestThumb} aria-hidden="true">{car.imageUrl ? <img src={cdnImage(car.imageUrl, ImageWidth.SMALL)} alt="" /> : <CarOutlined />}</span>
         <span><strong>{car.title}</strong><small>{car.vehicleCode} · {formatPrice(car.priceVnd)}</small></span>

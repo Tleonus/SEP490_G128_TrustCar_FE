@@ -125,7 +125,7 @@ function PurchaseDetail({ id, sent }) {
   return (
     <DetailLayout side={<><Summary request={request} /><ContactPanel /></>}>
       <div className={sell.messages} role="status">
-        {sent && !message && <Alert showIcon type="success" title={`Đã gửi đơn ${request.code}. Showroom sẽ liên hệ để xác nhận lịch xem xe.`} />}
+        {sent && !message && request.status === 'SUBMITTED' && <Alert showIcon type="success" title={`Đã gửi đơn ${request.code}. Showroom sẽ liên hệ để xác nhận lịch xem xe.`} />}
         {message && <Alert showIcon type={message.type} title={message.title} closable={{ onClose: record.clear }} />}
         {error && <PurchaseLoadError error={error} onRetry={reload} />}
       </div>

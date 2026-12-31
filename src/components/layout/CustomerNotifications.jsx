@@ -79,6 +79,7 @@ export default function CustomerNotifications() {
 
   return (
     <Popover open={open} onOpenChange={toggle} trigger="click" placement="bottomRight" title="Thông báo"
+      align={{ overflow: { shiftX: 8, adjustY: true } }}
       content={<List items={data?.items} fresh={fresh} failed={failed} onPick={() => toggle(false)} />}>
       <button type="button" className={`${header.wishlistBtn} ${styles.bell}`} aria-label={unread ? `Thông báo, ${unread} chưa đọc` : 'Thông báo'} aria-expanded={open}>
         <BellOutlined />
