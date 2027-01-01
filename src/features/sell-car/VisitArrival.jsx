@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Button, Modal } from 'antd'
 import { CalendarOutlined, CheckOutlined } from '@ant-design/icons'
+import { useNow } from '../../hooks/useNow'
 import { Section } from './SellCarCommon'
 import { formatVisit, visitWindow } from './visitTime'
 import styles from './SellCar.module.css'
@@ -24,12 +25,8 @@ const CONFIRM = {
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F32
  */
 export default function VisitArrival({ visit, canRecord, busy, disabled, onRecord }) {
-  const [now, setNow] = useState(() => Date.now())
+  const now = useNow(CLOCK_STEP_MS)
   const [asking, setAsking] = useState(null)
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), CLOCK_STEP_MS)
-    return () => clearInterval(timer)
-  }, [])
   const open = visitWindow(visit, now)
   const confirm = CONFIRM[asking]
 

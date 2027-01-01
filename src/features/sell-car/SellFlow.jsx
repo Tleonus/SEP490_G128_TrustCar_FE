@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react'
 import { HistoryOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons'
 import { Alert, Button, Modal, Skeleton } from 'antd'
+import { newId } from '../../utils/newId'
 import AssessmentHistory from './AssessmentHistory'
 import { isBlank } from './assessmentRules'
 import { liveValuationApi } from './liveValuationApi'
@@ -12,7 +13,6 @@ import { useSellDraft } from './useSellDraft'
 import live from './LiveSellCar.module.css'
 import styles from './SellCar.module.css'
 
-const newId = () => globalThis.crypto?.randomUUID?.() || `ref-${Date.now()}-${Math.random().toString(16).slice(2)}`
 
 function useContact(start) {
   const [values, setValues] = useState(start)

@@ -16,7 +16,7 @@ import { depositLabel, paymentPlanLabel, staffActions, visitPassed } from './pur
 import { PurchaseHistory, PurchaseSteps } from './PurchaseTimeline'
 import StaffDepositRecorder, { PaymentConfirmation, SignedSlips } from './StaffDepositRecorder'
 import StaffPurchaseActions from './StaffPurchaseActions'
-import { useNow } from './useNow'
+import { useNow } from '../../hooks/useNow'
 import { usePurchaseRecord } from './usePurchaseRecord'
 import sell from '../sell-car/SellCar.module.css'
 import styles from './CarPurchase.module.css'

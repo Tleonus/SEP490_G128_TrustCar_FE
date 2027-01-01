@@ -1,54 +1,25 @@
-import { useCallback, useState } from 'react'
-import { Alert, Button, Input, Modal, Select } from 'antd'
+import { useMemo, useState } from 'react'
+import { Button } from 'antd'
 import { fetchAssigneeOptions } from '../test-drive-booking/api/staffingApi'
 import RescheduleModal from '../test-drive-booking/components/RescheduleModal'
-import { useLoad } from '../sell-car/useLoad'
-import { Field } from '../sell-car/SellCarCommon'
+import { ReasonModal, ReassignModal } from '../sell-car/ActionDialogs'
 import { staffPurchaseApi } from './purchaseApi'
 import { MAX_NOTE, staffActions } from './purchaseRules'
-import sell from '../sell-car/SellCar.module.css'
 import styles from './CarPurchase.module.css'
 
-/** @ears .sdd/features/car-purchase/SPEC.md#REQ-F15 */
-function CancelDialog({ busy, onClose, onConfirm }) {
-  const [reason, setReason] = useState('')
-  const [missing, setMissing] = useState(false)
-  return (
-    <Modal open title="Khách không mua, hủy lịch?" okText="Hủy đơn và lịch" cancelText="Đóng" okButtonProps={{ danger: true }}
-      cancelButtonProps={{ disabled: busy }} confirmLoading={busy} onCancel={busy ? undefined : onClose}
-      onOk={() => (reason.trim() ? onConfirm(reason.trim()) : setMissing(true))}>
-      <div className={sell.stack}>
-        <p>Đơn đã hủy không mở lại được. Lịch xem xe cũng bị hủy và khách được báo.</p>
-        <Field id="staff-cancel-reason" label="Lý do" required error={missing ? 'Nhập lý do.' : ''}>
-          <Input.TextArea id="staff-cancel-reason" rows={3} maxLength={MAX_NOTE} value={reason} disabled={busy} status={missing ? 'error' : undefined}
-            aria-invalid={missing} onChange={(event) => { setReason(event.target.value); setMissing(false) }} />
-        </Field>
-      </div>
-    </Modal>
-  )
+const CANCEL = {
+  title: 'Khách không mua, hủy lịch?', okText: 'Hủy đơn và lịch', maxLength: MAX_NOTE,
+  text: 'Đơn đã hủy không mở lại được. Lịch xem xe cũng bị hủy và khách được báo.',
 }
 
 /** Chỉ nhân viên đi làm và rảnh ở giờ hẹn mới nhận được đơn, theo đúng quy tắc của lịch hẹn. */
-function ReassignDialog({ request, busy, onClose, onConfirm }) {
-  const { appointmentId } = request.visit
-  const { loading, data, error, reload } = useLoad(useCallback(({ signal }) => fetchAssigneeOptions(appointmentId, signal), [appointmentId]))
-  const [assigneeId, setAssigneeId] = useState(null)
-  const options = (data?.options ?? []).filter(({ current }) => !current)
-    .map(({ _id, fullName, busy: taken }) => ({ value: _id, label: taken ? `${fullName} (bận khung giờ này)` : fullName, disabled: taken }))
-  return (
-    <Modal open title="Giao lại đơn mua" okText="Giao đơn" cancelText="Đóng" okButtonProps={{ disabled: !assigneeId }}
-      cancelButtonProps={{ disabled: busy }} confirmLoading={busy} onCancel={busy ? undefined : onClose} onOk={() => onConfirm(assigneeId)}>
-      <div className={sell.stack}>
-        <p>Lịch xem xe cũng chuyển sang người này. Danh sách gồm nhân viên đi làm ngày hẹn.</p>
-        <Field id="purchase-assignee" label="Người phụ trách mới" required>
-          <Select id="purchase-assignee" size="large" className={sell.fullWidth} showSearch={{ optionFilterProp: 'label' }} loading={loading} disabled={busy}
-            placeholder="Chọn nhân viên" options={options} value={assigneeId} onChange={setAssigneeId} notFoundContent={loading ? 'Đang tải…' : 'Không có nhân viên phù hợp'} />
-        </Field>
-        {error && <Alert showIcon type="error" title="Chưa tải được danh sách nhân viên" action={<Button size="small" onClick={reload}>Thử lại</Button>} />}
-      </div>
-    </Modal>
-  )
-}
+const reassignFor = (appointmentId) => ({
+  title: 'Giao lại đơn mua', okText: 'Giao đơn',
+  text: 'Lịch xem xe cũng chuyển sang người này. Danh sách gồm nhân viên đi làm ngày hẹn.',
+  load: ({ signal }) => fetchAssigneeOptions(appointmentId, signal),
+  optionsOf: (data) => (data?.options ?? []).filter(({ current }) => !current)
+    .map(({ _id, fullName, busy }) => ({ value: _id, label: busy ? `${fullName} (bận khung giờ này)` : fullName, disabled: busy })),
+})
 
 /** Hộp đổi giờ có sẵn nhận một lượt hẹn; đơn mua chỉ giữ một lịch của một xe. */
 const visitOf = ({ code, visit, car }) => ({
@@ -65,6 +36,8 @@ export default function StaffPurchaseActions({ request, user, record }) {
   const [dialog, setDialog] = useState('')
   const can = staffActions(request, user)
   const { id, version } = request
+  const { appointmentId } = request.visit
+  const reassignTo = useMemo(() => reassignFor(appointmentId), [appointmentId])
   const close = () => setDialog('')
 
   async function send(call, done) {
@@ -94,9 +67,9 @@ export default function StaffPurchaseActions({ request, user, record }) {
         {can.reassign && <Button size="large" disabled={busy} onClick={() => setDialog('reassign')}>Giao lại</Button>}
         {can.cancel && <Button danger size="large" disabled={busy} onClick={() => setDialog('cancel')}>Khách không mua, hủy lịch</Button>}
       </div>
-      {dialog === 'cancel' && <CancelDialog busy={busy} onClose={close}
+      {dialog === 'cancel' && <ReasonModal dialog={CANCEL} busy={busy} onCancel={close}
         onConfirm={(reason) => send(() => staffPurchaseApi.cancel(id, { version, reason }), 'Đã hủy đơn và lịch xem xe.')} />}
-      {dialog === 'reassign' && <ReassignDialog request={request} busy={busy} onClose={close}
+      {dialog === 'reassign' && <ReassignModal dialog={reassignTo} request={request} busy={busy} onCancel={close}
         onConfirm={(assigneeId) => send(() => staffPurchaseApi.reassign(id, { version, assigneeId }), 'Đã giao lại đơn mua.')} />}
       {dialog === 'move' && <RescheduleModal visit={visitOf(request)} audience="staff" onClose={close} onDone={moved} onStale={stale} />}
     </>

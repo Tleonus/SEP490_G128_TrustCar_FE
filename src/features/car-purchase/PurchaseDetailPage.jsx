@@ -1,13 +1,14 @@
 import { useCallback, useState } from 'react'
-import { Alert, Button, Input, Modal, Skeleton } from 'antd'
+import { Alert, Button, Skeleton } from 'antd'
 import { ArrowLeftOutlined, CalendarOutlined, PhoneOutlined } from '@ant-design/icons'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { formatPrice } from '../../utils/format'
 import { createVnpayPaymentUrl } from '../deposits/api/depositApi'
 import useVnpayPolicy from '../deposits/hooks/useVnpayPolicy'
+import { ReasonModal } from '../sell-car/ActionDialogs'
 import ContactPanel from '../sell-car/ContactPanel'
 import DetailLayout from '../sell-car/DetailLayout'
-import { Field, Section } from '../sell-car/SellCarCommon'
+import { Section } from '../sell-car/SellCarCommon'
 import { formatVisit } from '../sell-car/visitTime'
 import DepositChoice from './DepositChoice'
 import DepositReceipt from './DepositReceipt'
@@ -16,24 +17,14 @@ import { customerPurchaseApi } from './purchaseApi'
 import { PurchaseCar, PurchaseLoadError, PurchaseStatusTag } from './PurchaseParts'
 import { customerActions, MAX_NOTE, nextStep, paymentPlanLabel, purchaseErrorText } from './purchaseRules'
 import { PurchaseHistory, PurchaseSteps } from './PurchaseTimeline'
-import { useNow } from './useNow'
+import { useNow } from '../../hooks/useNow'
 import { usePurchaseRecord } from './usePurchaseRecord'
 import sell from '../sell-car/SellCar.module.css'
 import styles from './CarPurchase.module.css'
 
-function CancelDialog({ busy, onClose, onConfirm }) {
-  const [reason, setReason] = useState('')
-  return (
-    <Modal open title="Hủy đơn mua xe?" okText="Hủy đơn" cancelText="Giữ đơn" okButtonProps={{ danger: true }}
-      cancelButtonProps={{ disabled: busy }} confirmLoading={busy} onCancel={busy ? undefined : onClose} onOk={() => onConfirm(reason.trim())}>
-      <div className={sell.stack}>
-        <p>Lịch xem xe của đơn này cũng bị hủy. Bạn có thể gửi đơn mới nếu xe còn bán.</p>
-        <Field id="cancel-reason" label="Lý do (không bắt buộc)">
-          <Input.TextArea id="cancel-reason" rows={3} maxLength={MAX_NOTE} value={reason} disabled={busy} onChange={(event) => setReason(event.target.value)} />
-        </Field>
-      </div>
-    </Modal>
-  )
+const CANCEL = {
+  title: 'Hủy đơn mua xe?', okText: 'Hủy đơn', cancelText: 'Giữ đơn', optional: true, maxLength: MAX_NOTE,
+  text: 'Lịch xem xe của đơn này cũng bị hủy. Bạn có thể gửi đơn mới nếu xe còn bán.',
 }
 
 function Summary({ request }) {
@@ -141,7 +132,7 @@ function PurchaseDetail({ id, sent }) {
       <DepositReceipt request={request} />
       <PurchaseHistory history={request.history} />
       <EndPurchase request={request} busy={busy} onCancel={() => setCancelling(true)} />
-      {cancelling && <CancelDialog busy={busy} onClose={() => setCancelling(false)} onConfirm={cancel} />}
+      {cancelling && <ReasonModal dialog={CANCEL} busy={busy} onCancel={() => setCancelling(false)} onConfirm={cancel} />}
     </DetailLayout>
   )
 }

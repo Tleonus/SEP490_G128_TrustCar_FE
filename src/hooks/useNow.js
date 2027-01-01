@@ -1,13 +1,11 @@
 import { useEffect, useState } from 'react'
 
-const REFRESH_MS = 30000
-
 /** Giờ hiện tại (mili giây), tự cập nhật để nút và câu chữ theo giờ không bị cũ khi trang mở lâu. */
-export function useNow() {
+export function useNow(stepMs = 30000) {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), REFRESH_MS)
+    const timer = setInterval(() => setNow(Date.now()), stepMs)
     return () => clearInterval(timer)
-  }, [])
+  }, [stepMs])
   return now
 }

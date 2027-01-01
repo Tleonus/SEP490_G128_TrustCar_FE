@@ -1,13 +1,10 @@
 import api from '../../services/api'
-import { cachedPhoto } from '../sell-car/photoCache'
+import { dataOf, imageOf, itemPath, pageOf } from '../sell-car/sellRequestApi'
 
 /** Contract `purchase-requests` 1.0.0. Envelope backend: { success, message, data, meta? }. */
 const CUSTOMER_ROOT = '/customer/purchase-requests'
 const STAFF_ROOT = '/staff/purchase-requests'
 
-const itemPath = (root, id, action) => [root, encodeURIComponent(id), action].filter(Boolean).join('/')
-const dataOf = ({ data }) => data?.data
-const pageOf = ({ data }) => ({ items: data?.data ?? [], meta: data?.meta ?? null })
 const post = (root, action) => async (id, command) => dataOf(await api.post(itemPath(root, id, action), command))
 
 export const customerPurchaseApi = {
@@ -36,11 +33,5 @@ export const staffPurchaseApi = {
     body.append('file', file)
     return dataOf(await api.post(itemPath(STAFF_ROOT, id, 'policy-slips'), body, { timeout: 60000 }))
   },
-  /** `size` là 'thumb' hoặc 'view'; bỏ trống để lấy ảnh gốc. */
-  readPolicySlip(id, slipId, { signal, size } = {}) {
-    const url = itemPath(STAFF_ROOT, id, `policy-slips/${encodeURIComponent(slipId)}`)
-    return cachedPhoto(`${url}#${size ?? ''}`, async () => (
-      await api.get(url, { params: { size }, responseType: 'blob', signal })
-    ).data)
-  },
+  readPolicySlip: (id, slipId, options) => imageOf(STAFF_ROOT, id, `policy-slips/${encodeURIComponent(slipId)}`, options),
 }

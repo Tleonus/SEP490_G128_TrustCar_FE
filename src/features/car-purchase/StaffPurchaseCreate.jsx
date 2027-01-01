@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Alert, Button, Input, Modal, Radio, Steps } from 'antd'
+import { newId } from '../../utils/newId'
 import { Field, PriceInput } from '../sell-car/SellCarCommon'
 import { submissionFor } from '../sell-car/sellRequestRules'
 import CarPicker from '../test-drive-booking/components/CarPicker'
@@ -15,7 +16,6 @@ import { errorCode, MAX_NOTE, PAYMENT_PLANS, purchaseErrorText, purchaseFormErro
 import sell from '../sell-car/SellCar.module.css'
 import styles from './CarPurchase.module.css'
 
-const newId = () => globalThis.crypto?.randomUUID?.() || `ref-${Date.now()}-${Math.random().toString(16).slice(2)}`
 const STEPS = [{ title: 'Tìm khách' }, { title: 'Chọn xe' }, { title: 'Hẹn và gửi' }]
 const EMPTY = { contactPhone: '', paymentPlan: 'UNDECIDED', desiredPriceVnd: null, note: '' }
 

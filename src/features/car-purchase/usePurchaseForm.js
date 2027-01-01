@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { newId } from '../../utils/newId'
 import { submissionFor } from '../sell-car/sellRequestRules'
 import { useLoad } from '../sell-car/useLoad'
 import { fetchMyVisits } from '../test-drive-booking/api/appointmentApi'
@@ -10,7 +11,6 @@ import { fetchProfile } from '../user-profile-settings/api/profileApi'
 import { customerPurchaseApi } from './purchaseApi'
 import { errorCode, openVisitFor, purchaseErrorText, purchaseFormErrors } from './purchaseRules'
 
-const newId = () => globalThis.crypto?.randomUUID?.() || `ref-${Date.now()}-${Math.random().toString(16).slice(2)}`
 const EMPTY = { contactPhone: '', paymentPlan: 'UNDECIDED', desiredPriceVnd: null, note: '' }
 const ERROR_LINKS = {
   PURCHASE_ALREADY_OPEN: { to: '/don-mua', label: 'Xem đơn mua của tôi' },

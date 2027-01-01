@@ -1,7 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
+import { useFocusRefresh } from '../test-drive-booking/hooks/useFocusRefresh'
 import { useRunOnce } from '../test-drive-booking/hooks/useRunOnce'
 import { useLoad } from '../sell-car/useLoad'
 import { needsFreshCopy, purchaseErrorText } from './purchaseRules'
+
+/** Lần tải trước coi như đã lâu, nên lần nào quay lại tab cũng tải: trạng thái cọc đổi được bất cứ lúc nào. */
+const ALWAYS = 0
 
 /**
  * Một đơn mua đang mở: tải, tải lại khi quay về tab, và chạy từng thao tác một lần.
@@ -15,11 +19,7 @@ export function usePurchaseRecord(load) {
   const { busy, run } = useRunOnce()
   const [message, setMessage] = useState(null)
 
-  useEffect(() => {
-    const refresh = () => { if (document.visibilityState === 'visible') reload() }
-    document.addEventListener('visibilitychange', refresh)
-    return () => document.removeEventListener('visibilitychange', refresh)
-  }, [reload])
+  useFocusRefresh(ALWAYS, reload)
 
   const show = useCallback((type, title) => setMessage({ type, title }), [])
 

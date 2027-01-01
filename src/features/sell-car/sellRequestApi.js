@@ -6,10 +6,10 @@ import { cachedPhoto } from './photoCache'
 const CUSTOMER_ROOT = '/customer/sell-requests'
 const STAFF_ROOT = '/staff/sell-requests'
 
-const itemPath = (root, id, action) => [root, encodeURIComponent(id), action].filter(Boolean).join('/')
-const dataOf = ({ data }) => data?.data
+export const itemPath = (root, id, action) => [root, encodeURIComponent(id), action].filter(Boolean).join('/')
+export const dataOf = ({ data }) => data?.data
 /** `size` là 'thumb' hoặc 'view'; bỏ trống để lấy ảnh gốc. */
-const imageOf = (root, id, path, { signal, size } = {}) => {
+export const imageOf = (root, id, path, { signal, size } = {}) => {
   const url = itemPath(root, id, path)
   return cachedPhoto(`${url}#${size ?? ''}`, async () => (
     await api.get(url, { params: { size }, responseType: 'blob', signal })
@@ -18,7 +18,7 @@ const imageOf = (root, id, path, { signal, size } = {}) => {
 const photoPath = (photoId) => ['inspection/photos', photoId && encodeURIComponent(photoId)].filter(Boolean).join('/')
 const handoverPath = (list, fileId) => ['handover', list, fileId && encodeURIComponent(fileId)].filter(Boolean).join('/')
 const slipPath = (slipId) => ['decision/slips', slipId && encodeURIComponent(slipId)].filter(Boolean).join('/')
-const pageOf = ({ data }) => ({ items: data?.data ?? [], meta: data?.meta ?? null })
+export const pageOf = ({ data }) => ({ items: data?.data ?? [], meta: data?.meta ?? null })
 
 export const customerSellRequestApi = {
   submit: async (command) => dataOf(await api.post(CUSTOMER_ROOT, command)),
