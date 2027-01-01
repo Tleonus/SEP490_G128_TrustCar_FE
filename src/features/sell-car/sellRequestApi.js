@@ -2,14 +2,14 @@ import api from '../../services/api'
 import { PAGE_ITEM } from './handoverRules'
 import { cachedPhoto } from './photoCache'
 
-/** Contract `sell-requests` 2.0.0. Envelope backend: { success, message, data, meta? }. */
+/** Contract `sell-requests` 2.1.0. Envelope backend: { success, message, data, meta? }. */
 const CUSTOMER_ROOT = '/customer/sell-requests'
 const STAFF_ROOT = '/staff/sell-requests'
 
-const itemPath = (root, id, action) => [root, encodeURIComponent(id), action].filter(Boolean).join('/')
-const dataOf = ({ data }) => data?.data
+export const itemPath = (root, id, action) => [root, encodeURIComponent(id), action].filter(Boolean).join('/')
+export const dataOf = ({ data }) => data?.data
 /** `size` là 'thumb' hoặc 'view'; bỏ trống để lấy ảnh gốc. */
-const imageOf = (root, id, path, { signal, size } = {}) => {
+export const imageOf = (root, id, path, { signal, size } = {}) => {
   const url = itemPath(root, id, path)
   return cachedPhoto(`${url}#${size ?? ''}`, async () => (
     await api.get(url, { params: { size }, responseType: 'blob', signal })
@@ -17,7 +17,8 @@ const imageOf = (root, id, path, { signal, size } = {}) => {
 }
 const photoPath = (photoId) => ['inspection/photos', photoId && encodeURIComponent(photoId)].filter(Boolean).join('/')
 const handoverPath = (list, fileId) => ['handover', list, fileId && encodeURIComponent(fileId)].filter(Boolean).join('/')
-const pageOf = ({ data }) => ({ items: data?.data ?? [], meta: data?.meta ?? null })
+const slipPath = (slipId) => ['decision/slips', slipId && encodeURIComponent(slipId)].filter(Boolean).join('/')
+export const pageOf = ({ data }) => ({ items: data?.data ?? [], meta: data?.meta ?? null })
 
 export const customerSellRequestApi = {
   submit: async (command) => dataOf(await api.post(CUSTOMER_ROOT, command)),
@@ -34,9 +35,13 @@ export const customerSellRequestApi = {
   decide: async (id, command) => dataOf(await api.post(itemPath(CUSTOMER_ROOT, id, 'decision'), command)),
   readInspectionPhoto: (id, photoId, options) => imageOf(CUSTOMER_ROOT, id, photoPath(photoId), options),
   readHandoverPhoto: (id, photoId, options) => imageOf(CUSTOMER_ROOT, id, handoverPath('photos', photoId), options),
+  readDecisionSlip: (id, slipId, options) => imageOf(CUSTOMER_ROOT, id, slipPath(slipId), options),
   /** Giờ mở cửa thật của showroom, dùng để chọn ngày mang xe đến. */
   businessHours: async ({ signal } = {}) => dataOf(await api.get('/public/base-settings', { signal }))?.businessHours,
 }
+
+/** Tên và địa chỉ showroom để in trên phiếu. Thiếu cũng in được. */
+export const readShowroom = async () => dataOf(await api.get('/public/base-settings').catch(() => null) ?? {})?.contact ?? null
 
 export const staffSellRequestApi = {
   list: async ({ page, status, mine, contractMine, handoverMine, visitDate, signal }) => pageOf(await api.get(STAFF_ROOT, {
@@ -63,6 +68,7 @@ export const staffSellRequestApi = {
     dataOf(await api.delete(itemPath(STAFF_ROOT, id, photoPath(photoId)), { params: { version } }))
   ),
   readInspectionPhoto: (id, photoId, options) => imageOf(STAFF_ROOT, id, photoPath(photoId), options),
+  delayInspection: async (id, command) => dataOf(await api.post(itemPath(STAFF_ROOT, id, 'inspection/delay'), command)),
   offer: async (id, command) => dataOf(await api.post(itemPath(STAFF_ROOT, id, 'offer'), command)),
   returnCar: async (id, command) => dataOf(await api.post(itemPath(STAFF_ROOT, id, 'return'), command)),
   sendPurchase: async (id, command) => dataOf(await api.post(itemPath(STAFF_ROOT, id, 'purchase-review'), command)),
@@ -72,6 +78,20 @@ export const staffSellRequestApi = {
 
 const pagePath = (pageId) => ['contract/pages', pageId && encodeURIComponent(pageId)].filter(Boolean).join('/')
 const staffPost = (action) => async (id, command) => dataOf(await api.post(itemPath(STAFF_ROOT, id, action), command))
+
+/** Câu trả lời khách ký trên phiếu tại showroom. */
+export const decisionApi = {
+  record: staffPost('decision'),
+  cancel: staffPost('decision/cancel'),
+  async addSlip(id, { version, file }) {
+    const body = new FormData()
+    body.append('version', version)
+    body.append('file', file)
+    return dataOf(await api.post(itemPath(STAFF_ROOT, id, slipPath()), body, { timeout: 60000 }))
+  },
+  removeSlip: async (id, slipId, { version }) => dataOf(await api.delete(itemPath(STAFF_ROOT, id, slipPath(slipId)), { data: { version } })),
+  readSlip: (id, slipId, options) => imageOf(STAFF_ROOT, id, slipPath(slipId), options),
+}
 
 /** Hợp đồng ký gửi và ghi nhận tiền. Mỗi thao tác trả về cả hồ sơ ở bản mới nhất. */
 export const contractApi = {

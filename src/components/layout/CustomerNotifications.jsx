@@ -41,11 +41,11 @@ function useNotifications() {
 
 function List({ items, fresh, failed, onPick }) {
   if (!items) return <p className={styles.empty}>{failed ? 'Chưa tải được thông báo. Hệ thống sẽ tự thử lại.' : 'Đang tải…'}</p>
-  if (!items.length) return <p className={styles.empty}>Chưa có thông báo nào về hồ sơ bán xe.</p>
+  if (!items.length) return <p className={styles.empty}>Chưa có thông báo nào về đơn mua hoặc hồ sơ bán xe.</p>
   return (
     <ul className={styles.list}>
       {items.map((item) => (
-        <li key={`${item.requestId}-${item.at}-${item.event}`} data-unread={item.unread || fresh.includes(item.at)}>
+        <li key={`${item.kind}-${item.requestId}-${item.at}-${item.event}`} data-unread={item.unread || fresh.includes(item.at)}>
           <Link to={notificationLink(item)} onClick={onPick}>
             <strong>{notificationText(item)}</strong>
             <span>{item.code} · <time dateTime={item.at}>{dateTime.format(new Date(item.at))}</time></span>
@@ -79,6 +79,7 @@ export default function CustomerNotifications() {
 
   return (
     <Popover open={open} onOpenChange={toggle} trigger="click" placement="bottomRight" title="Thông báo"
+      align={{ overflow: { shiftX: 8, adjustY: true } }}
       content={<List items={data?.items} fresh={fresh} failed={failed} onPick={() => toggle(false)} />}>
       <button type="button" className={`${header.wishlistBtn} ${styles.bell}`} aria-label={unread ? `Thông báo, ${unread} chưa đọc` : 'Thông báo'} aria-expanded={open}>
         <BellOutlined />

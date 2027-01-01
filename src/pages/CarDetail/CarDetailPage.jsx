@@ -19,6 +19,7 @@ import {
   StarFilled,
   ArrowDownOutlined,
   ZoomInOutlined,
+  ShoppingCartOutlined,
 } from '@ant-design/icons'
 import { useCarDetail } from '../../hooks/useCarDetail'
 import { formatPrice, formatMileage } from '../../utils/format'
@@ -34,7 +35,6 @@ import PublicCertificateSection from '../../features/cpo-certificates/components
 import ShareButtons from '../../features/car-share/components/ShareButtons'
 import InstallmentWidget from '../../features/installment-calculator/components/InstallmentWidget'
 import CarImageLightbox from '../../features/image-lightbox/components/CarImageLightbox'
-import { CarDepositPanel } from '../../features/deposits'
 import { trackEvent } from '../../utils/trackEvent'
 import styles from './CarDetailPage.module.css'
 import { CONTACT_INFO } from '../../config/contactInfo'
@@ -522,16 +522,19 @@ export default function CarDetailPage() {
                 <Button
                   type="primary"
                   size="large"
-                  icon={<PhoneOutlined />}
-                  href={CONTACT_INFO.phoneHref}
+                  icon={<ShoppingCartOutlined />}
+                  onClick={() => navigate(`/xe/${encodeURIComponent(car.vehicleCode || car._id)}/mua`)}
                   block
                   className={styles.callHeroBtn}
                 >
-                  Gọi tư vấn ngay: {CONTACT_INFO.phoneDisplay}
+                  Mua xe này
                 </Button>
               </div>
 
               <div className={styles.ctaRow}>
+                <Button size="large" icon={<PhoneOutlined />} href={CONTACT_INFO.phoneHref} block>
+                  Gọi {CONTACT_INFO.phoneDisplay}
+                </Button>
                 <Button size="large" icon={<MessageOutlined />} onClick={() => setContactOpen(true)} block>
                   Yêu cầu tư vấn
                 </Button>
@@ -542,10 +545,6 @@ export default function CarDetailPage() {
 
               {/* KAN-67: chia sẻ Facebook / Zalo / Copy link, dùng link Backend /share/car/:code */}
               <ShareButtons car={car} />
-
-              {/* KAN-22/KAN-99: đặt cọc giữ xe online + thanh toán VNPay.
-                  Panel tự ẩn khi xe không bán được hoặc API hold-status lỗi. */}
-              <CarDepositPanel car={car} />
             </div>
 
             {/* SCR-M05: chứng nhận CPO (trang đích của mã QR); hiện khi xe có cpoCertificateId */}

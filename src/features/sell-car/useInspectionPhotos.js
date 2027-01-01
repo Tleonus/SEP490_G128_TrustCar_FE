@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { newId } from '../../utils/newId'
 import { preparePhoto } from './photoFile'
 import { canRetryPhoto, photoErrorText } from './photoRules'
 import { needsFreshCopy } from './sellRequestRules'
 
-const newKey = () => globalThis.crypto?.randomUUID?.() || `photo-${Date.now()}-${Math.random().toString(16).slice(2)}`
+const newKey = () => newId('photo')
 
 /**
  * Ảnh của lần thẩm định thứ hai, của bản hợp đồng đã ký và của biên bản nhận xe. `api` có `add` và `remove`. Mỗi lần ghi đổi số bản của hồ sơ, nên ảnh được gửi lần lượt và số bản

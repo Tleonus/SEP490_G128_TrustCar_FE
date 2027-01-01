@@ -27,9 +27,12 @@ import guestStyles from '../styles/BookingGuest.module.css'
  * @param {string} [lockedLabel]    Nhãn của xe cố định
  * @param {boolean} [disabled]
  * @param {'guest'} [variant]       Bộ giao diện mới cho modal khách
+ * @param {string} [label]          Tên của ô chọn xe
+ * @param {number} [max]            Số xe tối đa (đơn mua chỉ có một xe)
  */
 export default function CarPicker({
   selected, lockedId, onAdd, onRemove, heldIds, lockedIds, lockedLabel = 'Xe đang xem', disabled = false, variant,
+  label = 'Xe muốn lái thử', max = MAX_CARS,
 }) {
   const guest = variant === 'guest'
   const [query, setQuery] = useState('')
@@ -37,7 +40,7 @@ export default function CarPicker({
   const [loading, setLoading] = useState(false)
   const text = query.trim()
   const searching = text.length >= SEARCH_MIN_CHARS
-  const full = selected.length >= MAX_CARS
+  const full = selected.length >= max
 
   useEffect(() => {
     if (!searching || full) return undefined
@@ -64,19 +67,19 @@ export default function CarPicker({
   const results = found.query === text ? found.items.filter((item) => canAdd(selected, item.id) === 'ok') : []
 
   return (
-    <section className={styles.wrap} aria-label="Xe muốn lái thử">
+    <section className={styles.wrap} aria-label={label}>
       {guest ? (
         <div className={guestStyles.stepRow}>
           <span className={guestStyles.stepBadge} aria-hidden>1</span>
           <span className={guestStyles.stepText}>
-            <span className={guestStyles.stepTitle}>Xe muốn lái thử</span>
+            <span className={guestStyles.stepTitle}>{label}</span>
           </span>
-          <span className={guestStyles.stepSide}>{selected.length}/{MAX_CARS} xe</span>
+          <span className={guestStyles.stepSide}>{selected.length}/{max} xe</span>
         </div>
       ) : (
         <div className={styles.head}>
-          <span>Xe muốn lái thử</span>
-          <span className={styles.count}>{selected.length}/{MAX_CARS} xe</span>
+          <span>{label}</span>
+          <span className={styles.count}>{selected.length}/{max} xe</span>
         </div>
       )}
 
@@ -106,19 +109,19 @@ export default function CarPicker({
       </ul>
 
       {full ? (
-        <p className={guest ? guestStyles.hint : styles.hint}>Tối đa {MAX_CARS} xe mỗi lượt.</p>
+        <p className={guest ? guestStyles.hint : styles.hint}>{max === 1 ? 'Mỗi đơn chỉ có một xe. Bỏ xe này để chọn xe khác.' : `Tối đa ${max} xe mỗi lượt.`}</p>
       ) : (
         <>
           <Input.Search
             className={guest ? guestStyles.search : undefined}
-            placeholder="Tìm thêm xe theo tên hoặc mã xe"
+            placeholder={max === 1 ? 'Tìm xe theo tên hoặc mã xe' : 'Tìm thêm xe theo tên hoặc mã xe'}
             size={guest ? 'large' : undefined}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             loading={loading}
             allowClear
             disabled={disabled}
-            aria-label="Tìm thêm xe để lái thử cùng lượt"
+            aria-label={max === 1 ? 'Tìm xe đang bán' : 'Tìm thêm xe để lái thử cùng lượt'}
           />
           {searching && found.failed && found.query === text && (
             <p className={guest ? guestStyles.hint : styles.hint}>Không thể tìm xe lúc này.</p>
@@ -137,7 +140,7 @@ export default function CarPicker({
                       className={guest ? guestStyles.carResult : styles.result}
                       onClick={() => { onAdd(item); setQuery('') }}
                       disabled={disabled || held}
-                      aria-label={held ? `${item.title} - bạn đã có lịch cho xe này` : `Thêm ${item.title} vào lượt lái thử`}
+                      aria-label={held ? `${item.title} - bạn đã có lịch cho xe này` : max === 1 ? `Chọn ${item.title}` : `Thêm ${item.title} vào lượt lái thử`}
                     >
                       {item.image && (
                         <img className={guest ? guestStyles.carThumb : styles.thumb} src={item.image} alt="" />

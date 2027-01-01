@@ -8,6 +8,7 @@ import ContactPanel from './ContactPanel'
 import CustomerContract from './CustomerContract'
 import CustomerHandover from './CustomerHandover'
 import DetailLayout from './DetailLayout'
+import { CustomerDelay } from './InspectionDelay'
 import OfferPanel, { DecisionModal } from './OfferPanel'
 import { OFFER_CHOICES } from './inspectionRules'
 import PriceComparison from './PriceComparison'
@@ -17,7 +18,7 @@ import { Field, Section, StatusTag, Timestamp } from './SellCarCommon'
 import { customerSellRequestApi } from './sellRequestApi'
 import {
   actionLabel, canEditRequest, customerActions, customerNextStep, isReappraising, MAX_TEXT_LENGTH,
-  needsFreshCopy, priceChanged, QUOTE_NOTICE, quotePrice, reappraisalsLeft, sellRequestErrorText, vehicleFacts, vehicleTitle,
+  needsFreshCopy, offerExpired, priceChanged, QUOTE_NOTICE, quotePrice, reappraisalsLeft, sellRequestErrorText, vehicleFacts, vehicleTitle,
 } from './sellRequestRules'
 import { useLoad } from './useLoad'
 import VisitPicker from './VisitPicker'
@@ -143,6 +144,7 @@ function RequestFacts({ request }) {
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F119
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F123
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F128
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F130
  */
 function RequestDetail({ id, onBack, onEdit }) {
   const load = useCallback((options) => customerSellRequestApi.get(id, options), [id])
@@ -166,9 +168,9 @@ function RequestDetail({ id, onBack, onEdit }) {
       setDialog(null)
       setNotice({ type: 'success', text: done })
     } catch (failure) {
-      if (needsFreshCopy(failure)) {
+      if (needsFreshCopy(failure) || offerExpired(failure)) {
         setDialog(null)
-        setNotice({ type: 'warning', text: priceChanged(failure)
+        setNotice({ type: 'warning', text: priceChanged(failure) || offerExpired(failure)
           ? sellRequestErrorText(failure) : 'Hồ sơ vừa thay đổi. Dưới đây là bản mới nhất.' })
         reload()
       } else setDialogError(sellRequestErrorText(failure))
@@ -181,15 +183,16 @@ function RequestDetail({ id, onBack, onEdit }) {
   if (!request) return <div className={styles.stack}><div>{back}</div>{loading
     ? <Section title="Đang mở hồ sơ"><Skeleton active /></Section> : <LoadError error={error} onRetry={reload} />}</div>
 
-  const { version, status, quote, visit, offer, contract, handover, desiredPriceVnd, reviewDueAt } = request
+  const { version, status, quote, visit, offer, contract, handover, desiredPriceVnd, reviewDueAt, inspectionDueAt, inspectionDelay } = request
   const waitingReview = ['SUBMITTED', 'IN_REVIEW'].includes(status)
   const again = isReappraising(request)
   const can = customerActions(request, openedAt)
   const locked = loading || busy
   const choice = offer && OFFER_CHOICES.find(({ value }) => value === dialog)
   const due = waitingReview && reviewDueAt && `Chậm nhất ${formatVisit(reviewDueAt)}.`
+  const checking = status === 'INSPECTING' && !inspectionDelay && inspectionDueAt && `Dự kiến có kết quả và giá trước ${formatVisit(inspectionDueAt)}.`
   const closed = ['REJECTED', 'RETURNED'].includes(status) && request.closedReason && `Lý do: ${request.closedReason}`
-  const nextDetail = due || closed || undefined
+  const nextDetail = due || checking || closed || undefined
   const side = <>
     <RequestFacts request={request} />
     <Section title="Các mốc đã qua" icon={<HistoryOutlined />}>
@@ -204,7 +207,7 @@ function RequestDetail({ id, onBack, onEdit }) {
       <div ref={heading} className={live.requestHeading}>{back}<StatusTag status={status} /></div>
       {error && <LoadError error={error} onRetry={reload} />}
       {notice && <Alert showIcon type={notice.type} title={notice.text} />}
-      <Alert showIcon type="info" title={customerNextStep(status, { atShowroom: Boolean(handover), again })} description={nextDetail} />
+      <Alert showIcon type="info" title={customerNextStep(status, { atShowroom: Boolean(handover), again, expired: Boolean(offer?.expired) })} description={nextDetail} />
       <DetailLayout side={side}>
         {can.edit && <Section title="Cần sửa thông tin hoặc ảnh?" icon={<EditOutlined />}
           description="Bạn sửa được cho tới khi showroom tiếp nhận. Hồ sơ giữ nguyên cho đến khi bạn gửi bản sửa.">
@@ -220,6 +223,7 @@ function RequestDetail({ id, onBack, onEdit }) {
           {visit && <p>Lịch đã lỡ: {formatVisit(visit.scheduledAt)}</p>}
           <Button type="primary" disabled={locked} onClick={() => open('visit')}>Chọn ngày mới</Button>
         </Section>}
+        {status === 'INSPECTING' && inspectionDelay && <CustomerDelay dueAt={inspectionDueAt} delay={inspectionDelay} />}
         {handover && <CustomerHandover requestId={id} handover={handover} />}
         {contract && <CustomerContract contract={contract} status={status} />}
         {offer && <OfferPanel request={request} canDecide={can.decide} disabled={locked} onChoose={(value) => open(value)} />}

@@ -116,7 +116,7 @@ export default function DepositSuccessPage() {
         <>
           <CrownFilled style={{ color: '#2563eb', marginRight: 6 }} />
           Xe <strong>{deposit?.carTitle || '…'}</strong> đã được giữ cho bạn.
-          Showroom sẽ liên hệ trong vòng 24 giờ để hẹn hoàn tất phần còn lại.
+          {deposit?.purchaseRequestId ? 'Hẹn gặp bạn tại showroom đúng giờ đã hẹn.' : 'Showroom sẽ liên hệ trong vòng 24 giờ để hẹn hoàn tất phần còn lại.'}
         </>
       )}
       extra={[
@@ -124,8 +124,8 @@ export default function DepositSuccessPage() {
           Số tiền cọc: <strong>{formatVnd(deposit?.depositAmount || 0)}</strong> —
           Mã giao dịch VNPay: <strong>{deposit?.paymentReference || vnpTransactionNo}</strong>
         </div>,
-        <Button key="view" type="primary" onClick={() => navigate(DEPOSIT_PATHS.myDeposits)}>
-          Xem các lượt giữ xe của tôi
+        <Button key="view" type="primary" onClick={() => navigate(deposit?.purchaseRequestId ? `/don-mua/${deposit.purchaseRequestId}` : DEPOSIT_PATHS.myDeposits)}>
+          {deposit?.purchaseRequestId ? 'Xem đơn mua' : 'Xem các lượt giữ xe của tôi'}
         </Button>,
         <Button key="home" onClick={() => navigate('/')}>Về trang chủ</Button>,
       ]}

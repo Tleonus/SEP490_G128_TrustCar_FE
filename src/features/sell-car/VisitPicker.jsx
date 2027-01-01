@@ -12,6 +12,7 @@ const loadHours = (options) => customerSellRequestApi.businessHours(options)
  * Chọn ngày giờ mang xe đến. Chỉ đưa ra thời điểm showroom mở cửa.
  *
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F06
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F129
  */
 export default function VisitPicker({ title, okText, busy, error, onCancel, onConfirm }) {
   const { loading, data: hours, error: loadError, reload } = useLoad(loadHours)
@@ -39,6 +40,7 @@ export default function VisitPicker({ title, okText, busy, error, onCancel, onCo
             <Select id="visit-time" size="large" placeholder="Chọn giờ" value={time} disabled={busy || !date}
               options={times.map((value) => ({ value, label: value }))} onChange={setTime} />
           </Field>
+          <p>Buổi hẹn mất khoảng <strong>2 giờ</strong>. Bạn có kết quả và giá mua ngay trong ngày, nên giờ đến cuối cùng cách giờ đóng cửa 2 giờ.</p>
           <p>Giờ Việt Nam. Bạn có thể đổi ngày trước giờ hẹn.</p>
         </div>
       ) : <Alert showIcon type="info" title="Showroom chưa mở lịch trong 30 ngày tới. Vui lòng liên hệ trực tiếp." />)}

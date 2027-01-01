@@ -26,6 +26,10 @@ export const APPOINTMENT_ERROR = Object.freeze({
   ADD_CAR_NOT_ALLOWED: 'ADD_CAR_NOT_ALLOWED',
   CAR_LIMIT: 'CAR_LIMIT',
   CONFIRMED_CALL: 'CONFIRMED_CALL',
+  // Lịch thuộc một đơn mua xe
+  PURCHASE_PAID: 'PURCHASE_PAID',
+  PURCHASE_CHANGED: 'PURCHASE_CHANGED',
+  PURCHASE_TOO_FAR: 'PURCHASE_TOO_FAR',
 })
 
 const K = APPOINTMENT_ERROR
@@ -55,6 +59,9 @@ const KIND_BY_CODE = {
   APPOINTMENT_ADD_CAR_NOT_ALLOWED: K.ADD_CAR_NOT_ALLOWED,
   APPOINTMENT_CAR_LIMIT_REACHED: K.CAR_LIMIT,
   APPOINTMENT_CONFIRMED_CALL_SHOWROOM: K.CONFIRMED_CALL,
+  PURCHASE_DEPOSIT_PAID: K.PURCHASE_PAID,
+  PURCHASE_STATE_CONFLICT: K.PURCHASE_CHANGED,
+  VISIT_TOO_FAR_FOR_DEPOSIT: K.PURCHASE_TOO_FAR,
 }
 
 /** Cần tải lại gì sau lỗi: lưới khung, dữ liệu lượt, hay không cần. */
@@ -72,6 +79,8 @@ const RELOAD = {
   [K.ADD_CAR_NOT_ALLOWED]: 'visit',
   [K.CAR_LIMIT]: 'visit',
   [K.CONFIRMED_CALL]: 'visit',
+  [K.PURCHASE_PAID]: 'visit',
+  [K.PURCHASE_CHANGED]: 'visit',
 }
 
 const ACTION = {
@@ -114,6 +123,11 @@ const MESSAGE = {
   [K.ADD_CAR_NOT_ALLOWED]: () => 'Lượt này đã được xác nhận hoặc đã đổi trạng thái nên không thêm xe được nữa. Nếu cần, xin gọi showroom.',
   [K.CAR_LIMIT]: () => 'Lượt này đã đủ 3 xe.',
   [K.CONFIRMED_CALL]: () => 'Lịch đã được xác nhận. Muốn hủy hoặc đổi lịch, xin gọi showroom.',
+  [K.PURCHASE_PAID]: (_errors, _names, options) => (options.audience === 'staff'
+    ? 'Lịch này thuộc đơn mua đã đặt cọc. Hãy xử lý tiền cọc trước khi hủy lịch.'
+    : 'Lịch này thuộc đơn mua đã đặt cọc. Xin gọi showroom.'),
+  [K.PURCHASE_CHANGED]: () => 'Đơn mua của lịch này đang chờ trả cọc hoặc vừa thay đổi. Hãy xem đơn mua rồi thử lại.',
+  [K.PURCHASE_TOO_FAR]: () => 'Đơn mua đã đặt cọc chỉ dời lịch được trong 7 ngày tới. Hãy chọn giờ sớm hơn.',
 }
 
 /** 404 của một đường dẫn chưa có trên BE (BE cũ): `Route … not found.` hoặc không có thân JSON của BE. */

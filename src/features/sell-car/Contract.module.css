@@ -108,3 +108,21 @@
   font-size: 13px;
   overflow-wrap: anywhere;
 }
+
+/* Ba câu trả lời luôn thẳng hàng; màn hình hẹp thì xếp dọc. */
+.answers {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 8px;
+  max-width: 760px;
+}
+
+.answers > label {
+  border-width: 1px !important;
+  border-radius: 10px !important;
+  text-align: center;
+}
+
+.answers > label::before {
+  display: none !important;
+}

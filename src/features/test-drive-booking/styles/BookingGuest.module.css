@@ -583,6 +583,11 @@
 
 /* ── Màn hẹp ─────────────────────────────────────────────────── */
 @media (max-width: 560px) {
+  /* Lịch và khung giờ không đủ chỗ nằm cạnh nhau trên điện thoại. */
+  .picker {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .headIcon {
     width: 34px;
     height: 34px;

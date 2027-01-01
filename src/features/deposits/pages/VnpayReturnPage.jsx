@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Button, Result, Spin, Typography } from 'antd'
 import { CheckCircleFilled, InfoCircleFilled, WarningFilled } from '@ant-design/icons'
 import {
+  DEPOSIT_PATHS,
   VNPAY_MESSAGE_BY_CODE,
   VNPAY_RESPONSE_CODE,
 } from '../constants/depositConstants'
@@ -98,8 +99,8 @@ export default function VnpayReturnPage() {
           </Typography.Text>
         }
         extra={[
-          <Button key="back" type="primary" onClick={() => navigate('/xe-da-luu')}>
-            Xem danh sách xe đã giữ
+          <Button key="back" type="primary" onClick={() => navigate('/don-mua')}>
+            Xem đơn mua của tôi
           </Button>,
           <Button key="home" onClick={() => navigate('/')}>Về trang chủ</Button>,
         ]}
@@ -119,7 +120,7 @@ export default function VnpayReturnPage() {
         </>
       }
       extra={[
-        <Button key="retry" type="primary" onClick={() => navigate(-1)}>Thử thanh toán lại</Button>,
+        <Button key="retry" type="primary" onClick={() => navigate(DEPOSIT_PATHS.myDeposits)}>Thử thanh toán lại</Button>,
         <Button key="home" onClick={() => navigate('/')}>Về trang chủ</Button>,
       ]}
     />

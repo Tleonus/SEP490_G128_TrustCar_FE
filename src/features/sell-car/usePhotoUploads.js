@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { newId } from '../../utils/newId'
 import { liveValuationApi } from './liveValuationApi'
 import { preparePhoto } from './photoFile'
 import { canRetryPhoto, photoErrorText } from './photoRules'
 
-const newKey = () => globalThis.crypto?.randomUUID?.() || `photo-${Date.now()}-${Math.random().toString(16).slice(2)}`
+const newKey = () => newId('photo')
 
 /**
  * Gửi và xóa ảnh lần lượt từng việc, vì hai lần ghi cùng lúc vào một bản nháp sẽ bị backend từ chối.

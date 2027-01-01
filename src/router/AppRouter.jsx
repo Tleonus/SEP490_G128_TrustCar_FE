@@ -71,6 +71,11 @@ const AdminBlogPage = lazy(() => import('../features/blog/pages/AdminBlogPage.js
 const LiveSellCarPage = lazy(() => import('../features/sell-car/LiveSellCarPage.jsx'))
 const SellRequestsPage = lazy(() => import('../features/sell-car/SellRequestsPage.jsx'))
 // Hộp thư chat tư vấn trực tuyến khách hàng <-> nhân viên showroom
+// Khách mua xe: gửi đơn, theo dõi, chọn cọc; nhân viên xử lý đơn
+const PurchasePage = lazy(() => import('../features/car-purchase/PurchasePage.jsx'))
+const MyPurchasesPage = lazy(() => import('../features/car-purchase/MyPurchasesPage.jsx'))
+const PurchaseDetailPage = lazy(() => import('../features/car-purchase/PurchaseDetailPage.jsx'))
+const StaffPurchasesPage = lazy(() => import('../features/car-purchase/StaffPurchasesPage.jsx'))
 const AdminLiveChatPage = lazy(() => import('../features/live-chat/pages/AdminLiveChatPage.jsx'))
 
 export default function AppRouter() {
@@ -80,6 +85,9 @@ export default function AppRouter() {
         <Route path="/" element={<HomePage />} />
         <Route path="/xe" element={<CarsPage />} />
         <Route path="/xe/:stockCode" element={<CarDetailPage />} />
+        <Route path="/xe/:stockCode/mua" element={<PrivateRoute><Suspense fallback={<LoadingState />}><PurchasePage /></Suspense></PrivateRoute>} />
+        <Route path="/don-mua" element={<PrivateRoute><Suspense fallback={<LoadingState />}><MyPurchasesPage /></Suspense></PrivateRoute>} />
+        <Route path="/don-mua/:id" element={<PrivateRoute><Suspense fallback={<LoadingState />}><PurchaseDetailPage /></Suspense></PrivateRoute>} />
         {/* KAN-22: trang đặt cọc riêng. Cần vì /public/cars/:id chỉ trả xe AVAILABLE,
             nên khi xe RESERVED trang chi tiết không tải được còn trang này thì có. */}
         <Route
@@ -182,6 +190,9 @@ export default function AppRouter() {
         {/* Hồ sơ bán xe: mọi vai trò nhân sự đọc được (AdminRoute đã chặn phần còn lại), trang tự ẩn nút theo vai trò. */}
         <Route path="yeu-cau-ban" element={<Suspense fallback={<LoadingState />}><SellRequestsPage /></Suspense>} />
         <Route path="yeu-cau-ban/:requestId" element={<Suspense fallback={<LoadingState />}><SellRequestsPage /></Suspense>} />
+        {/* Đơn khách mua xe: MANAGER, SALES_STAFF. Backend kiểm người phụ trách. */}
+        <Route path="don-mua" element={<StaffRoute><Suspense fallback={<LoadingState />}><StaffPurchasesPage /></Suspense></StaffRoute>} />
+        <Route path="don-mua/:id" element={<StaffRoute><Suspense fallback={<LoadingState />}><StaffPurchasesPage /></Suspense></StaffRoute>} />
         {/* Hộp thư chat tư vấn trực tuyến (real-time Socket.IO): MANAGER, SALES_STAFF */}
         <Route path="tu-van" element={<StaffRoute><Suspense fallback={<LoadingState />}><AdminLiveChatPage /></Suspense></StaffRoute>} />
         {/* KAN-22: quản lý đặt cọc. BE cho MANAGER + SALES_STAFF đọc/xác nhận;

@@ -17,14 +17,16 @@ export function StatusTag({ status, staff = false, atShowroom }) {
 }
 
 /**
- * Hạn trả kết quả lần 1 và nhãn quá hạn, chỉ khi hồ sơ còn chờ kết quả.
+ * Hạn trả kết quả của lần thẩm định đang làm và nhãn quá hạn.
  * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F119
+ * @ears .sdd/features/used-car-consignment/SPEC.md#REQ-F136
  */
 export function DueTag({ request }) {
-  const { status, reviewDueAt, overdue } = request
-  if (!reviewDueAt || !['SUBMITTED', 'IN_REVIEW'].includes(status)) return null
-  if (overdue) return <Tag className={styles.status} data-status="fail">Quá hạn từ <Timestamp value={reviewDueAt} /></Tag>
-  return <small>Hạn trả kết quả <Timestamp value={reviewDueAt} /></small>
+  const { status, reviewDueAt, inspectionDueAt, overdue } = request
+  const dueAt = { SUBMITTED: reviewDueAt, IN_REVIEW: reviewDueAt, INSPECTING: inspectionDueAt }[status]
+  if (!dueAt) return null
+  if (overdue) return <Tag className={styles.status} data-status="fail">Quá hạn từ <Timestamp value={dueAt} /></Tag>
+  return <small>Hạn trả kết quả <Timestamp value={dueAt} /></small>
 }
 
 export function Section({ title, description, icon, children, className = '' }) {

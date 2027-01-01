@@ -46,6 +46,12 @@ export async function getManagedCar(carId) {
   return data?.data
 }
 
+/** Xe đang được giữ bởi tiền cọc của một khách hay không (xe nhân viên tự giữ chỗ thì không tính). */
+export async function isHeldByDeposit(vehicleKey) {
+  const { data } = await api.get(`/deposits/cars/${encodeURIComponent(vehicleKey)}/hold-status`)
+  return data?.data?.hold?.source === 'ONLINE_DEPOSIT'
+}
+
 export async function updateCarStatus(carId, status, reason) {
   const body = reason ? { status, reason } : { status }
   const { data } = await api.patch(`/manage/cars/${encodeURIComponent(carId)}/status`, body)

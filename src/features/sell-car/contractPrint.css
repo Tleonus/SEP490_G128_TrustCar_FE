@@ -132,3 +132,35 @@
     font-style: italic;
   }
 }
+
+/* Phiếu trả lời giá mua: mỗi thông tin một dòng, ô vuông để khách đánh dấu bằng tay. */
+@media print {
+  .decision-slip dl {
+    grid-template-columns: 1fr;
+  }
+
+  .decision-slip .decision-slip-answer {
+    display: flex;
+    gap: 3mm;
+    margin-top: 3mm;
+    text-align: left;
+  }
+
+  .decision-slip .decision-slip-box {
+    flex: none;
+    width: 5mm;
+    height: 5mm;
+    margin-top: 0.8mm;
+    border: 0.4mm solid #000;
+  }
+
+  .decision-slip footer > div {
+    grid-template-rows: auto auto 1fr;
+    align-content: stretch;
+  }
+
+  .decision-slip footer .decision-slip-name {
+    align-self: end;
+    font-style: normal;
+  }
+}
